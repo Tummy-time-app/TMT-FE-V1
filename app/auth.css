@@ -293,6 +293,23 @@
   text-align: center;
 }
 
+/* Boxed notice above a form, e.g. /login?verified=true after the emailed
+   verification link redirects back. */
+.auth-alert {
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.auth-alert--success {
+  background: #ecfdf3;
+  border: 1px solid #abefc6;
+  color: #027a48;
+}
+
 /* ── Post-register / blocked-login "check your email" state ── */
 
 .auth-verify-notice {

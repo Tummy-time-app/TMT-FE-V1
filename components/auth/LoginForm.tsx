@@ -108,6 +108,14 @@ export function LoginForm({
       <h1 className="auth-heading">{heading}</h1>
       <p className="auth-subtext">{subtext}</p>
 
+      {/* TMT-BE-V1's GET /user/auth/verify-email redirects here with
+          ?verified=true after confirming the emailed link. */}
+      {searchParams.get("verified") === "true" && (
+        <p className="auth-alert auth-alert--success" role="status">
+          Your email has been verified. Log in to continue.
+        </p>
+      )}
+
       <form className="auth-form" onSubmit={handleSubmit(onSubmit)} noValidate>
         <div className="auth-field">
           <label htmlFor="email" className="auth-label">
