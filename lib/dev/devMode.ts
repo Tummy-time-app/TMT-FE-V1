@@ -10,7 +10,12 @@ const isProduction = process.env.NODE_ENV === "production";
  * counts as "configured" here.
  */
 const hasBackendConfigured = Boolean(
-  env.apiUrl || env.userServiceUrl || env.restaurantServiceUrl || env.orderServiceUrl || env.notificationServiceUrl
+  env.apiUrl ||
+    env.userServiceUrl ||
+    env.restaurantServiceUrl ||
+    env.orderServiceUrl ||
+    env.notificationServiceUrl ||
+    env.rewardsServiceUrl
 );
 
 /**
