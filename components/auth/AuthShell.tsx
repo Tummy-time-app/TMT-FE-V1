@@ -48,7 +48,7 @@ export function AuthShell({ children, variant = "customer" }: { children: ReactN
   const dark = variant !== "vendor";
   return (
     <div
-      className="grid min-h-dvh lg:grid-cols-[1.05fr_1fr]"
+      className="page-enter grid min-h-dvh lg:grid-cols-[1.05fr_1fr]"
       data-accent={variant === "customer" ? undefined : variant}
     >
       <aside className={`grain relative hidden overflow-hidden p-10 lg:flex lg:flex-col ${c.bg} ${dark ? "text-paper" : "text-ink"}`}>

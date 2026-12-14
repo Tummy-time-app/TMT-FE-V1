@@ -7,6 +7,7 @@ import { StoreProvider } from "@/store/provider";
 import { MiniCartBar } from "@/components/cart/MiniCartBar";
 import { ToastProvider } from "@/components/ds/Toast";
 import { CommandPalette } from "@/components/search/CommandPalette";
+import { SmoothScroll } from "@/components/shell/SmoothScroll";
 import "./globals.css";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
@@ -38,6 +39,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body
         className={`${geistSans.variable} ${geistMono.variable} ${bricolage.variable} ${instrument.variable}`}
       >
+        <SmoothScroll />
         <StoreProvider>
           <AuthProvider>
             <ProfileProvider>

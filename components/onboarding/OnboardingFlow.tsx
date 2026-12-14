@@ -26,7 +26,7 @@ const TITLES = ["About you", "Where to deliver", "How you eat"];
 
 function Frame({ step, onBack, aside, children }: { step: Step; onBack?: () => void; aside: ReactNode; children: ReactNode }) {
   return (
-    <div className="grid min-h-screen lg:grid-cols-[1fr_minmax(420px,40%)]">
+    <div className="page-enter grid min-h-screen lg:grid-cols-[1fr_minmax(420px,40%)]">
       <div className="flex flex-col px-5 py-6 sm:px-12">
         <header className="flex items-center justify-between">
           <Logo />

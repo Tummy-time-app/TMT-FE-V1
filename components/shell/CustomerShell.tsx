@@ -19,7 +19,7 @@ export function CustomerShell({
   return (
     <>
       <SiteHeader />
-      <main className={cn("mx-auto min-h-[70vh] px-4 pb-10 pt-8 sm:px-6 sm:pt-12", w, className)}>{children}</main>
+      <main className={cn("page-enter mx-auto min-h-[70vh] px-4 pb-10 pt-8 sm:px-6 sm:pt-12", w, className)}>{children}</main>
       {footer && <SiteFooter />}
     </>
   );

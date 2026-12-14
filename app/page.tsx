@@ -13,7 +13,7 @@ export default function Home() {
       <Suspense>
         <VerifiedBanner />
       </Suspense>
-      <main>
+      <main className="page-enter">
         {/* Desktop: hero + ticker together fill the first screen below the header (40px strip + 76px island). */}
         <div className="lg:flex lg:min-h-[calc(100svh-116px)] lg:flex-col">
           <HomeHero />

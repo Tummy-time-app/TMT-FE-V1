@@ -72,7 +72,7 @@ export function WizardFrame({
         </div>
         <p className="mt-3 text-[13px] text-paper/60 lg:hidden">Step {idx + 1} of {steps.length} · {steps[idx]?.label}</p>
       </aside>
-      <main className="px-5 py-10 sm:px-12 lg:py-16">
+      <main className="page-enter px-5 py-10 sm:px-12 lg:py-16">
         <div className="mx-auto max-w-2xl">{children}</div>
       </main>
     </div>

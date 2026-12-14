@@ -68,6 +68,16 @@
   from { opacity: 0; }
   to { opacity: 1; }
 }
+@keyframes page-in {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: none; }
+}
+/* Page entrance: every page's content area glides in on navigation instead of cutting.
+   `backwards` fill so no transform lingers afterwards (keeps sticky/fixed children sane).
+   Reduced-motion users get it instantly via the global prefers-reduced-motion rule. */
+.page-enter {
+  animation: page-in 0.6s var(--ease-out-expo) backwards;
+}
 @keyframes streak {
   0% { transform: translateX(40%); opacity: 0; }
   30% { opacity: 1; }
@@ -115,6 +125,12 @@
     -webkit-text-size-adjust: 100%;
     text-rendering: optimizeLegibility;
     scroll-behavior: smooth;
+    /* Anchor jumps land below the sticky header (40px strip scrolls away; 76px island stays). */
+    scroll-padding-top: 96px;
+  }
+  /* Lenis (components/shell/SmoothScroll) does the smoothing once mounted; native smooth would fight it. */
+  html.lenis {
+    scroll-behavior: auto;
   }
   body {
     background: var(--color-paper);
