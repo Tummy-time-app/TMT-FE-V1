@@ -47,7 +47,8 @@ export function CartView() {
     if (!addr.line1 && addresses.length) {
       const d = addresses.find((a) => a.isDefault) ?? addresses[0];
       updateProfile({
-        address: { label: "Other", line1: d.address, city: d.landmark ?? "", lat: d.latitude ? Number(d.latitude) : undefined, lng: d.longitude ? Number(d.longitude) : undefined },
+        // Saved addresses carry no city field; leave it blank rather than passing the landmark off as one.
+        address: { label: "Other", line1: d.address, city: "", lat: d.latitude ? Number(d.latitude) : undefined, lng: d.longitude ? Number(d.longitude) : undefined },
       });
     }
   }, [addresses, addr.line1, updateProfile]);
