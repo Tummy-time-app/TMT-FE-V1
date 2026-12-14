@@ -1,3 +1,4 @@
+import type { FetchBaseQueryError } from "@reduxjs/toolkit/query/react";
 import { baseApi } from "@/store/api/baseApi";
 import { isDevMode } from "@/lib/dev/devMode";
 import { toQueryError } from "@/lib/utils/apiError";
@@ -130,6 +131,45 @@ export const authApi = baseApi.injectEndpoints({
     }),
 
     /**
+     * Google sign-in (TMT-BE-V1 POST /api/v1/{user,vendor,rider}/auth/google).
+     * Takes the ID token ("credential") from Google's button and returns a
+     * normal session. The first sign-in creates the account, so consent
+     * versions are always sent; the backend only records them for new
+     * accounts. `requiresPhone` is true when the account has no phone yet.
+     */
+    googleSignIn: builder.mutation<
+      AuthResponse & { isNewUser: boolean; requiresPhone: boolean },
+      GoogleSignInPayload
+    >({
+      queryFn: async ({ portal, ...body }, _api, _extra, fetchWithBQ) => {
+        try {
+          if (isDevMode) {
+            return {
+              error: {
+                status: "CUSTOM_ERROR",
+                error: "Backend not connected",
+                data: { message: "Google sign-in needs the live API. Set NEXT_PUBLIC_API_URL to the TummyTime gateway." },
+              } as FetchBaseQueryError,
+            };
+          }
+          const result = await fetchWithBQ({ url: `/api/v1/${portal}/auth/google`, method: "POST", body });
+          if (result.error) return { error: result.error };
+          const data = result.data as BackendAuthResponse & { isNewUser?: boolean; requiresPhone?: boolean };
+          return {
+            data: {
+              ...toAuthResponse(data),
+              isNewUser: Boolean(data.isNewUser),
+              requiresPhone: Boolean(data.requiresPhone),
+            },
+          };
+        } catch (error) {
+          return { error: toQueryError(error) };
+        }
+      },
+      invalidatesTags: ["Auth"],
+    }),
+
+    /**
      * Validates a persisted access token and returns the current user.
      * Used by AuthProvider on boot. Since GET /users/me can't refresh a
      * dead token itself, a 401 here is followed by one POST /users/refresh
@@ -196,5 +236,18 @@ export const {
   useLoginMutation,
   useRegisterMutation,
   useResendVerificationMutation,
+  useGoogleSignInMutation,
   useLazyGetSessionQuery,
 } = authApi;
+
+/** Which user-service portal a Google sign-in targets. */
+export type GooglePortal = "user" | "vendor" | "rider";
+
+export interface GoogleSignInPayload {
+  portal: GooglePortal;
+  idToken: string;
+  termsVersion: string;
+  privacyVersion: string;
+  deviceId?: string;
+  deviceName?: string;
+}

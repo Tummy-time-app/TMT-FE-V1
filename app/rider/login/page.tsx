@@ -17,6 +17,7 @@ export default function RiderLoginPage() {
           signupPrompt="Not riding with us yet?"
           signupLabel="Become a rider"
           allowPhone={false}
+          googlePortal="rider"
         />
       </Suspense>
     </AuthShell>

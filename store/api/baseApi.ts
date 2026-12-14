@@ -48,6 +48,8 @@ const SERVICE_ROUTES: readonly (readonly [prefix: string, url: string])[] = [
   // Versioned (/api/v1) surface — Sprint 1/2 endpoints. Same per-service
   // split as the gateway's own routing table (TMT-BE-V1/api-gateway/src/app.ts).
   ["/api/v1/user/auth", env.userServiceUrl],
+  ["/api/v1/vendor/auth", env.userServiceUrl],
+  ["/api/v1/rider/auth", env.userServiceUrl],
   ["/api/v1/user/addresses", env.userServiceUrl],
   ["/api/v1/user/restaurants", env.restaurantServiceUrl],
   ["/api/v1/user/locations", env.restaurantServiceUrl],

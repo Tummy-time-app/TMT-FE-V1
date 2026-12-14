@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { setCredentials } from "@/features/auth/authSlice";
-import { useLoginMutation } from "@/features/auth/authApi";
+import { useLoginMutation, type GooglePortal } from "@/features/auth/authApi";
 import { defaultRouteForRole } from "@/features/auth/roleHome";
 import { loginSchema, type LoginFormValues } from "@/features/auth/schemas";
 import type { AuthResponse, UnverifiedLoginError } from "@/features/auth/types";
@@ -17,6 +17,7 @@ import { Notice, PasswordInput, TextInput } from "@/components/ds/Form";
 import { Spinner } from "@/components/ds/Feedback";
 import { Icon } from "@/components/ds/Icon";
 import { AuthHeading } from "./AuthShell";
+import { GoogleSignInButton, googleSignInDestination, type GoogleSignInResult } from "./GoogleSignInButton";
 import { PhoneOtpFlow } from "./PhoneOtpFlow";
 import { ResendVerificationNotice } from "./ResendVerificationNotice";
 
@@ -28,6 +29,7 @@ export function LoginForm({
   signupPrompt = "New to TummyTime?",
   signupLabel = "Create an account",
   allowPhone = true,
+  googlePortal = "user",
 }: {
   heading?: string;
   subtext?: string;
@@ -36,6 +38,7 @@ export function LoginForm({
   signupPrompt?: string;
   signupLabel?: string;
   allowPhone?: boolean;
+  googlePortal?: GooglePortal;
 } = {}) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -54,6 +57,12 @@ export function LoginForm({
   const finish = (response: AuthResponse) => {
     dispatch(setCredentials(response));
     router.push(safeRedirectPath(searchParams.get("redirect"), defaultRouteForRole(response.user.role)));
+  };
+
+  const finishGoogle = (result: GoogleSignInResult) => {
+    dispatch(setCredentials(result));
+    const fallback = safeRedirectPath(searchParams.get("redirect"), defaultRouteForRole(result.user.role));
+    router.push(googleSignInDestination(result, fallback));
   };
 
   const onSubmit = async (values: LoginFormValues) => {
@@ -95,6 +104,8 @@ export function LoginForm({
           Sign in with your new password.
         </Notice>
       )}
+
+      <GoogleSignInButton portal={googlePortal} text="signin_with" onAuthenticated={finishGoogle} />
 
       {allowPhone && (
         <div className="segmented mb-6 w-full">
