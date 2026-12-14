@@ -1,22 +1,11 @@
 import type { Metadata } from "next";
 import { VendorStoreShell } from "@/components/vendor-portal/VendorStoreShell";
 import { StoreStaff } from "@/components/vendor-portal/StoreStaff";
-import "@/app/vendors-listing.css";
-import "@/app/orders.css";
-import "@/app/vendor-portal.css";
 
-export const metadata: Metadata = {
-  title: "Staff — TummyTime",
-  description: "Manage your store's team on TummyTime.",
-};
+export const metadata: Metadata = { title: "Staff" };
 
-export default async function VendorStoreStaffPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
+export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-
   return (
     <VendorStoreShell storeId={id} active="staff">
       <StoreStaff storeId={id} />

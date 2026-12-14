@@ -1,6 +1,6 @@
 "use client";
 
-import { RouteError } from "@/components/ui/RouteError";
+import { RouteError } from "@/components/ds/RouteError";
 
 export default function RestaurantDetailError({
   error,

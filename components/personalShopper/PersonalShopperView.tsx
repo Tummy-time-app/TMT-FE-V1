@@ -1,243 +1,150 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
-import { useAuth } from "@/features/auth/hooks";
+import { useRef, useState, type FormEvent } from "react";
+import { useCreateShopperRequestMutation, useListMyShopperRequestsQuery } from "@/features/personalShopper/personalShopperApi";
+import type { ShopperRequest, ShopperRequestStatus } from "@/features/personalShopper/types";
+import type { User } from "@/features/auth/types";
 import { useProfile } from "@/lib/ProfileContext";
-import {
-  useCreateShopperRequestMutation,
-  useListMyShopperRequestsQuery,
-} from "@/features/personalShopper/personalShopperApi";
-import type { ShopperRequest } from "@/features/personalShopper/types";
+import { dateShort, naira, shortId } from "@/lib/format";
 import { normalizeApiError } from "@/lib/utils/apiError";
+import { cn } from "@/lib/utils/cn";
+import { Icon } from "@/components/ds/Icon";
+import { Empty, Spinner, Stamp } from "@/components/ds/Feedback";
+import { Notice, TextInput } from "@/components/ds/Form";
+import { useToast } from "@/components/ds/Toast";
+import { AuthGate } from "@/components/shell/AuthGate";
 
-const STATUS_TONE: Record<ShopperRequest["status"], string> = {
-  submitted: "pending",
-  assigned: "active",
-  shopping: "active",
-  completed: "success",
-  cancelled: "stopped",
-};
+const FLOW: ShopperRequestStatus[] = ["submitted", "assigned", "shopping", "completed"];
+const LABEL: Record<ShopperRequestStatus, string> = { submitted: "Received", assigned: "Shopper assigned", shopping: "Shopping", completed: "Delivered", cancelled: "Cancelled" };
 
-function formatDate(iso?: string) {
-  if (!iso) return "";
-  return new Date(iso).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" });
+function RequestCard({ r, fresh }: { r: ShopperRequest; fresh: boolean }) {
+  const idx = FLOW.indexOf(r.status);
+  return (
+    <article className={cn("ticket p-5", fresh && "ring-2 ring-pepper")}>
+      <div className="flex items-start gap-4">
+        {r.photoDataUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={r.photoDataUrl} alt="" className="size-14 rounded-[12px] object-cover" />
+        ) : (
+          <span className="grid size-14 place-items-center rounded-[12px] bg-paper-2"><Icon name="basket" size={22} /></span>
+        )}
+        <div className="min-w-0 flex-1">
+          <p className="font-display text-[18px] font-bold leading-tight">{r.quantity}× {r.itemName}</p>
+          <p className="text-[13px] text-mute">{[r.preferredBrand, r.preferredStore].filter(Boolean).join(" · ") || "Any brand, any store"}</p>
+          <p className="t-num mt-1 text-[12px] text-mute-2">{shortId(r.id)} · {dateShort(r.createdAt ?? "")}</p>
+        </div>
+        <Stamp status={r.status} live={r.status === "shopping"}>{LABEL[r.status]}</Stamp>
+      </div>
+      {r.status !== "cancelled" && (
+        <div className="mt-4 flex gap-1">
+          {FLOW.map((s, i) => <span key={s} className={cn("h-1 flex-1 rounded-full", i <= idx ? "bg-ink" : "bg-paper-3")} />)}
+        </div>
+      )}
+      <div className="ticket-tear" />
+      <div className="flex items-center justify-between text-[13px]">
+        <span className="truncate text-mute"><Icon name="pin" size={13} className="mr-1 inline" />{r.deliveryAddress}</span>
+        {r.budget ? <span className="t-num shrink-0 font-semibold">≤ {naira(Number(r.budget))}</span> : null}
+      </div>
+      {r.assignedShopperName && <p className="mt-2 text-[13px]">Shopper: <b>{r.assignedShopperName}</b></p>}
+    </article>
+  );
 }
 
-const EMPTY_FORM = {
-  itemName: "",
-  quantity: "1",
-  preferredBrand: "",
-  budget: "",
-  preferredStore: "",
-  deliveryAddress: "",
-  photoDataUrl: "",
-};
-
-/**
- * Blueprint §40-42's Personal Shopper: a request form → status view, no
- * fake shopper photo/rating/ETA UI since there's no real shopper workforce —
- * status only advances through the admin dashboard's manual stand-in (see
- * components/admin-portal/AdminShopperRequestsView.tsx).
- */
-export function PersonalShopperView() {
-  const router = useRouter();
-  const { user, isAuthenticated, isSessionLoading } = useAuth();
+function Body({ user }: { user: User }) {
   const { profile } = useProfile();
+  const toast = useToast();
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [f, setF] = useState({ itemName: "", quantity: 1, preferredBrand: "", budget: "", preferredStore: "", deliveryAddress: profile.address.line1 ?? "", photoDataUrl: "" });
+  const [error, setError] = useState<string | null>(null);
+  const [freshId, setFreshId] = useState<string | null>(null);
+  const [create, { isLoading }] = useCreateShopperRequestMutation();
+  const { data = [], isLoading: loading } = useListMyShopperRequestsQuery(user.id);
+  const set = (p: Partial<typeof f>) => setF((x) => ({ ...x, ...p }));
 
-  useEffect(() => {
-    if (!isSessionLoading && !isAuthenticated) {
-      router.replace("/login?redirect=/personal-shopper");
-    }
-  }, [isSessionLoading, isAuthenticated, router]);
-
-  const [form, setForm] = useState(EMPTY_FORM);
-  const [formError, setFormError] = useState<string | null>(null);
-  const [justSubmittedId, setJustSubmittedId] = useState<string | null>(null);
-  const [createRequest, { isLoading: isSubmitting }] = useCreateShopperRequestMutation();
-  const { data: requests = [], isLoading, isError } = useListMyShopperRequestsQuery(user?.id ?? "", { skip: !user });
-
-  const patch = (update: Partial<typeof EMPTY_FORM>) => setForm((prev) => ({ ...prev, ...update }));
-
-  const handlePhoto = (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => patch({ photoDataUrl: reader.result as string });
-    reader.readAsDataURL(file);
-  };
-
-  const handleSubmit = async (e: FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
-    setFormError(null);
-    if (!user) return;
-    if (!form.itemName.trim() || !form.deliveryAddress.trim()) {
-      setFormError("Item name and delivery address are required.");
-      return;
-    }
+    setError(null);
+    if (!f.itemName.trim() || !f.deliveryAddress.trim()) return setError("Tell us the item and where to bring it.");
     try {
-      const created = await createRequest({
+      const r = await create({
         customerId: user.id,
-        itemName: form.itemName.trim(),
-        quantity: Number(form.quantity) || 1,
-        preferredBrand: form.preferredBrand.trim() || undefined,
-        budget: form.budget ? Number(form.budget) : undefined,
-        preferredStore: form.preferredStore.trim() || undefined,
-        deliveryAddress: form.deliveryAddress.trim(),
-        photoDataUrl: form.photoDataUrl || undefined,
+        itemName: f.itemName.trim(),
+        quantity: f.quantity,
+        preferredBrand: f.preferredBrand || undefined,
+        budget: f.budget ? Number(f.budget) : undefined,
+        preferredStore: f.preferredStore || undefined,
+        deliveryAddress: f.deliveryAddress.trim(),
+        photoDataUrl: f.photoDataUrl || undefined,
       }).unwrap();
-      setJustSubmittedId(created.id);
-      setForm({ ...EMPTY_FORM, deliveryAddress: form.deliveryAddress });
+      setFreshId(r.id);
+      toast.success("Request sent", "We’ll assign a shopper shortly.");
+      set({ itemName: "", quantity: 1, preferredBrand: "", budget: "", preferredStore: "", photoDataUrl: "" });
     } catch (err) {
-      setFormError(normalizeApiError(err as never).message);
+      setError(normalizeApiError(err as never).message);
     }
   };
-
-  if (isSessionLoading || !isAuthenticated) {
-    return (
-      <main className="ps-root">
-        <p className="vp-empty">Loading…</p>
-      </main>
-    );
-  }
 
   return (
-    <main className="ps-root">
-      <header className="ps-header">
-        <h1 className="ps-title">Personal Shopper</h1>
-        <p className="ps-subtitle">Tell us what you need — a TummyTime shopper will pick and deliver it.</p>
-      </header>
-
-      {justSubmittedId && (
-        <p className="ps-success">
-          Request submitted! We&apos;ll assign a shopper shortly — track its status in &quot;My Requests&quot; below.
-        </p>
-      )}
-
-      <div className="ps-card">
-        <form className="ps-form" onSubmit={handleSubmit}>
-          <div className="ps-field">
-            <label htmlFor="itemName">What do you need?</label>
-            <input
-              id="itemName"
-              type="text"
-              placeholder="e.g. Basmati rice, 5kg"
-              value={form.itemName}
-              onChange={(e) => patch({ itemName: e.target.value })}
-              required
-            />
-          </div>
-
-          <div className="ps-row">
-            <div className="ps-field">
-              <label htmlFor="quantity">Quantity</label>
-              <input
-                id="quantity"
-                type="number"
-                min={1}
-                value={form.quantity}
-                onChange={(e) => patch({ quantity: e.target.value })}
-              />
-            </div>
-            <div className="ps-field">
-              <label htmlFor="budget">Budget (optional)</label>
-              <input
-                id="budget"
-                type="number"
-                min={0}
-                placeholder="₦"
-                value={form.budget}
-                onChange={(e) => patch({ budget: e.target.value })}
-              />
+    <div className="grid gap-10 lg:grid-cols-[1.05fr_1fr]">
+      <form onSubmit={submit} className="panel space-y-4 p-6 sm:p-8">
+        <p className="t-eyebrow">New request</p>
+        <div className="grid grid-cols-[1fr_auto] items-end gap-3">
+          <TextInput label="What do you need?" icon="basket" value={f.itemName} onChange={(e) => set({ itemName: e.target.value })} placeholder="Peak milk, 400g tin" />
+          <div className="field">
+            <label className="field-label">Qty</label>
+            <div className="flex h-12 items-center gap-1 rounded-[14px] border hairline bg-chalk px-1">
+              <button type="button" className="btn btn-icon btn-sm btn-bare" onClick={() => set({ quantity: Math.max(1, f.quantity - 1) })}><Icon name="minus" size={15} /></button>
+              <span className="t-num w-6 text-center font-semibold">{f.quantity}</span>
+              <button type="button" className="btn btn-icon btn-sm btn-bare" onClick={() => set({ quantity: f.quantity + 1 })}><Icon name="plus" size={15} /></button>
             </div>
           </div>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <TextInput label="Brand (optional)" value={f.preferredBrand} onChange={(e) => set({ preferredBrand: e.target.value })} placeholder="Any" />
+          <TextInput label="Store (optional)" icon="store" value={f.preferredStore} onChange={(e) => set({ preferredStore: e.target.value })} placeholder="Shoprite Lekki" />
+        </div>
+        <div className="field">
+          <label className="field-label">Budget cap (optional)</label>
+          <div className="input-group"><span className="input-adorn t-num">₦</span><input className="input t-num" inputMode="numeric" value={f.budget} onChange={(e) => set({ budget: e.target.value.replace(/\D/g, "") })} placeholder="5,000" /></div>
+        </div>
+        <TextInput label="Deliver to" icon="pin" value={f.deliveryAddress} onChange={(e) => set({ deliveryAddress: e.target.value })} />
+        <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => { const file = e.target.files?.[0]; if (!file) return; const rd = new FileReader(); rd.onload = () => set({ photoDataUrl: rd.result as string }); rd.readAsDataURL(file); }} />
+        <button type="button" onClick={() => fileRef.current?.click()} className="flex w-full items-center gap-3 rounded-[14px] border-2 border-dashed border-paper-3 p-3 text-left text-[14px] text-mute hover:border-ink">
+          {f.photoDataUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={f.photoDataUrl} alt="" className="size-12 rounded-[10px] object-cover" />
+          ) : (
+            <span className="grid size-12 place-items-center rounded-[10px] bg-paper-2"><Icon name="upload" size={18} /></span>
+          )}
+          {f.photoDataUrl ? "Photo attached. Tap to replace." : "Add a photo so the shopper gets the exact thing"}
+        </button>
+        {error && <Notice tone="error">{error}</Notice>}
+        <button className="btn btn-primary btn-lg btn-block" disabled={isLoading}>{isLoading ? <Spinner size={16} /> : <>Send to a shopper <Icon name="arrowRight" size={18} /></>}</button>
+      </form>
 
-          <div className="ps-row">
-            <div className="ps-field">
-              <label htmlFor="preferredBrand">Preferred brand (optional)</label>
-              <input
-                id="preferredBrand"
-                type="text"
-                value={form.preferredBrand}
-                onChange={(e) => patch({ preferredBrand: e.target.value })}
-              />
-            </div>
-            <div className="ps-field">
-              <label htmlFor="preferredStore">Preferred store (optional)</label>
-              <input
-                id="preferredStore"
-                type="text"
-                value={form.preferredStore}
-                onChange={(e) => patch({ preferredStore: e.target.value })}
-              />
-            </div>
-          </div>
-
-          <div className="ps-field">
-            <label htmlFor="deliveryAddress">Delivery address</label>
-            <input
-              id="deliveryAddress"
-              type="text"
-              placeholder={profile.address.line1 || "Where should we deliver this?"}
-              value={form.deliveryAddress}
-              onChange={(e) => patch({ deliveryAddress: e.target.value })}
-              required
-            />
-          </div>
-
-          <div className="ps-field">
-            <label htmlFor="photo">Photo of the item (optional)</label>
-            <input id="photo" type="file" accept="image/*" onChange={handlePhoto} />
-            {form.photoDataUrl && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={form.photoDataUrl} alt="Item preview" className="ps-photo-preview" />
-            )}
-          </div>
-
-          {formError && <p className="op-error">{formError}</p>}
-
-          <button type="submit" className="ps-submit" disabled={isSubmitting}>
-            {isSubmitting ? "Submitting…" : "Submit request"}
-          </button>
-        </form>
+      <div>
+        <h2 className="mb-4 text-[24px]">Your requests</h2>
+        {loading ? (
+          <div className="space-y-3">{[0, 1].map((i) => <div key={i} className="skel h-40 rounded-[20px]" />)}</div>
+        ) : data.length === 0 ? (
+          <Empty compact icon="bag" title="No requests yet" body="Anything from a pharmacy run to a full market list." />
+        ) : (
+          <div className="space-y-4">{[...data].sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? "")).map((r) => <RequestCard key={r.id} r={r} fresh={r.id === freshId} />)}</div>
+        )}
       </div>
+    </div>
+  );
+}
 
-      <h2 className="ps-section-title">My Requests</h2>
-
-      {isLoading ? (
-        <p className="vp-empty">Loading your requests…</p>
-      ) : isError ? (
-        <div className="vp-empty">
-          <p className="vp-empty-title">Couldn&apos;t load your requests</p>
-          <p className="vp-empty-sub">Please check your connection and try again.</p>
-        </div>
-      ) : requests.length === 0 ? (
-        <div className="vp-empty">
-          <div className="vp-empty-icon">🛍️</div>
-          <p className="vp-empty-title">No requests yet</p>
-          <p className="vp-empty-sub">Submit one above and it&apos;ll show up here.</p>
-        </div>
-      ) : (
-        <div className="op-list">
-          {requests.map((r) => (
-            <div key={r.id} className="op-card">
-              <div className="op-card__top">
-                <div>
-                  <p className="op-card__vendor">
-                    {r.quantity}× {r.itemName}
-                  </p>
-                  <p className="op-card__date">{formatDate(r.createdAt)}</p>
-                </div>
-                <span className={`op-badge op-badge--${STATUS_TONE[r.status]}`}>{r.status}</span>
-              </div>
-              <p className="op-card__items">
-                Delivering to {r.deliveryAddress}
-                {r.assignedShopperName && ` · Shopper: ${r.assignedShopperName}`}
-              </p>
-            </div>
-          ))}
-        </div>
-      )}
-    </main>
+export function PersonalShopperView() {
+  return (
+    <div>
+      <p className="t-eyebrow">Personal shopper</p>
+      <h1 className="t-display mt-2 max-w-4xl text-[clamp(48px,8vw,112px)]">
+        Send a list. <span className="t-serif text-pepper">We’ll do the run.</span>
+      </h1>
+      <p className="mt-4 max-w-xl text-[16px] text-mute">A real person shops it, checks it, and brings it to your door. You pay for what’s bought.</p>
+      <div className="mt-12"><AuthGate>{(u) => <Body user={u} />}</AuthGate></div>
+    </div>
   );
 }

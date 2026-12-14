@@ -1,33 +1,24 @@
 import { Suspense } from "react";
-import { Navigation } from "@/components/nav/Navigation";
-import { RestaurantsList } from "@/components/vendor/RestaurantsList";
-import "@/app/vendors-listing.css";
+import { CustomerShell } from "@/components/shell/CustomerShell";
+import { StorefrontDirectory } from "@/components/discovery/StorefrontDirectory";
 
-/**
- * A named market's stall list — same RestaurantsList used everywhere else,
- * filtered to businessType="market" rows sharing this businessCategory
- * (see components/vendor/MarketsIndex.tsx, which links here). A name with
- * no matching stalls (e.g. a stale link) just renders RestaurantsList's own
- * "No stalls found" empty state rather than a hard 404.
- */
 export default async function MarketDetailPage({ params }: { params: Promise<{ marketName: string }> }) {
   const { marketName } = await params;
-  const decodedName = decodeURIComponent(marketName);
-
+  const name = decodeURIComponent(marketName);
   return (
-    <>
-      <Navigation />
+    <CustomerShell>
       <Suspense fallback={null}>
-        <RestaurantsList
+        <StorefrontDirectory
           businessType="market"
-          businessCategory={decodedName}
-          heading={decodedName}
-          subtitle="Browse stalls in this market"
+          businessCategory={name}
+          eyebrow="Market"
+          title={name}
+          accent="stall by stall."
+          blurb="Pick a stall, fill your bag, and a rider brings it over."
           noun="stall"
-          searchPlaceholder="Search stalls…"
-          emptyIconKey="store"
+          emptyIcon="store"
         />
       </Suspense>
-    </>
+    </CustomerShell>
   );
 }

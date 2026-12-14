@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
+import { CustomerShell } from "@/components/shell/CustomerShell";
 import { OffersView } from "@/components/offers/OffersView";
 
-export const metadata: Metadata = {
-  title: "Deals & Discounts — TummyTime",
-  description: "₦1,000 off, free delivery, 10% off, first-order offers and loyalty rewards on TummyTime.",
-};
+export const metadata: Metadata = { title: "Offers" };
 
 export default function OffersPage() {
-  return <OffersView />;
+  return (
+    <CustomerShell>
+      <OffersView />
+    </CustomerShell>
+  );
 }

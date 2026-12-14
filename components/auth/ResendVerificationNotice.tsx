@@ -1,52 +1,54 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useResendVerificationMutation } from "@/features/auth/authApi";
 import { getErrorMessage } from "@/lib/utils/apiError";
+import { Icon } from "@/components/ds/Icon";
+import { Notice } from "@/components/ds/Form";
+import { Spinner } from "@/components/ds/Feedback";
 
-/**
- * The "go check your email" state shared by RegisterForm (right after
- * signing up) and LoginForm (when login 403s because the account isn't
- * verified yet — see features/auth/types.ts's UnverifiedLoginError).
- *
- * Not part of the `frontend` branch's design — that branch's verify page
- * was a 6-digit OTP screen, which doesn't match TMT-BE-V1's real
- * verification (an emailed link the backend confirms server-side, not a
- * code the user types into this app). This fills the equivalent role using
- * the same card/typography language as the rest of app/auth.css.
- */
+/** Envelope card + resend with a cooldown so the button can't be hammered. */
 export function ResendVerificationNotice({ email }: { email: string }) {
-  const [resendVerification, { isLoading }] = useResendVerificationMutation();
-  const [result, setResult] = useState<{ kind: "success" | "error"; message: string } | null>(null);
+  const [resend, { isLoading }] = useResendVerificationMutation();
+  const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null);
+  const [cooldown, setCooldown] = useState(0);
 
-  const handleResend = async () => {
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const t = setTimeout(() => setCooldown((c) => c - 1), 1000);
+    return () => clearTimeout(t);
+  }, [cooldown]);
+
+  const handle = async () => {
     setResult(null);
     try {
-      const response = await resendVerification({ email }).unwrap();
-      setResult({ kind: "success", message: response.message });
+      const r = await resend({ email }).unwrap();
+      setResult({ ok: true, message: r.message });
+      setCooldown(45);
     } catch (err) {
-      setResult({ kind: "error", message: getErrorMessage(err as never) });
+      setResult({ ok: false, message: getErrorMessage(err as never) });
     }
   };
 
   return (
-    <div className="auth-verify-notice">
-      <p className="auth-verify-email">{email}</p>
-
-      <button
-        type="button"
-        className="auth-submit-btn"
-        onClick={handleResend}
-        disabled={isLoading}
-      >
-        {isLoading ? <span className="auth-spinner" /> : "Resend verification email"}
+    <div className="space-y-4">
+      <div className="ticket p-5 [--ticket-pad:20px]">
+        <div className="flex items-center gap-3">
+          <span className="grid size-11 place-items-center rounded-full bg-pepper-soft text-pepper">
+            <Icon name="mail" size={20} />
+          </span>
+          <div className="min-w-0">
+            <p className="t-eyebrow">Sent to</p>
+            <p className="truncate font-semibold">{email}</p>
+          </div>
+        </div>
+        <div className="ticket-tear" />
+        <p className="text-[13.5px] text-mute">Open the link on this device. It can take a minute — check spam and promotions too.</p>
+      </div>
+      <button type="button" className="btn btn-ghost btn-block" onClick={handle} disabled={isLoading || cooldown > 0}>
+        {isLoading ? <Spinner size={16} /> : cooldown > 0 ? `Resend in ${cooldown}s` : "Resend verification email"}
       </button>
-
-      {result && (
-        <p className={result.kind === "success" ? "auth-success-text" : "auth-error-text"}>
-          {result.message}
-        </p>
-      )}
+      {result && <Notice tone={result.ok ? "success" : "error"}>{result.message}</Notice>}
     </div>
   );
 }

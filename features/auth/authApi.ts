@@ -47,10 +47,10 @@ import type {
  */
 
 /** Mirrors user-service's generateTokens() access-token lifetime. */
-const ACCESS_TOKEN_TTL_MS = 15 * 60 * 1000;
+export const ACCESS_TOKEN_TTL_MS = 15 * 60 * 1000;
 
 /** The exact envelope a *verified* POST /users/login returns. */
-interface BackendAuthResponse {
+export interface BackendAuthResponse {
   message: string;
   accessToken: string;
   refreshToken: string;
@@ -59,7 +59,7 @@ interface BackendAuthResponse {
   user: User;
 }
 
-function toAuthResponse(body: BackendAuthResponse): AuthResponse {
+export function toAuthResponse(body: BackendAuthResponse): AuthResponse {
   return {
     user: body.user,
     session: {

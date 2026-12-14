@@ -1,6 +1,6 @@
 "use client";
 
-import { RouteError } from "@/components/ui/RouteError";
+import { RouteError } from "@/components/ds/RouteError";
 
 export default function ShopsListError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   return <RouteError error={error} reset={reset} message="We hit an unexpected error loading shops." />;

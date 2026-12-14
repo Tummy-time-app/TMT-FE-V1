@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
-import { HelpCentreView } from "@/components/help/HelpCentreView";
+import { CustomerShell } from "@/components/shell/CustomerShell";
+import { HelpCentreView } from "@/components/marketing/Marketing";
 
-export const metadata: Metadata = {
-  title: "Help Centre — TummyTime",
-  description: "Answers to common questions about ordering on TummyTime.",
-};
+export const metadata: Metadata = { title: "Help centre" };
 
-export default function HelpPage() {
-  return <HelpCentreView />;
+export default function Page() {
+  return (
+    <CustomerShell>
+      <HelpCentreView />
+    </CustomerShell>
+  );
 }

@@ -1,41 +1,25 @@
 "use client";
 
 import Link from "next/link";
-import type { ReactNode } from "react";
-import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useState, type ReactNode } from "react";
+import { useGetMyStoresQuery, useUpdateStoreStatusMutation } from "@/features/vendor/vendorApi";
+import { useGetVendorDashboardQuery } from "@/features/vendor/vendorOrdersApi";
+import type { StoreStatus, VendorRestaurant } from "@/features/vendor/types";
+import { cn } from "@/lib/utils/cn";
+import { Icon } from "@/components/ds/Icon";
+import { useToast } from "@/components/ds/Toast";
+import { normalizeApiError } from "@/lib/utils/apiError";
+import { PortalLoading, PortalShell, WrongRole, type PortalNavGroup } from "@/components/shell/PortalShell";
 import { useVendorGuard } from "./useVendorGuard";
-import { VendorTopBar } from "./VendorTopBar";
-import {
-  HomeIcon,
-  ReceiptIcon,
-  UtensilsIcon,
-  BasketIcon,
-  DiscountIcon,
-  StarIcon,
-  WalletIcon,
-  UsersIcon,
-  SettingsIcon,
-  MenuIcon,
-  CloseIcon,
-  ArrowLeftIcon,
-  ChevronDownIcon,
-  type IconComponent,
-} from "@/components/icons";
 
-/**
- * Growing alongside the phased build-out of the vendor portal — add a tab
- * here only once its route actually exists, so this never links to a dead
- * page. Currently covers every section: Overview (index), Orders, Menu
- * (a primary item with its own All/New/Edit secondary links, WP/Shopify-
- * admin-submenu style), Inventory, Promotions, Reviews, Earnings, Staff,
- * Settings.
- */
 export type VendorSection =
   | "overview"
   | "orders"
   | "menu"
   | "menu-new"
   | "menu-edit"
+  | "menu-history"
   | "inventory"
   | "promotions"
   | "reviews"
@@ -43,250 +27,162 @@ export type VendorSection =
   | "staff"
   | "settings";
 
-interface SidebarChild {
-  id: VendorSection;
-  label: string;
-  href: (storeId: string) => string;
-}
+const TITLES: Record<VendorSection, string> = {
+  overview: "Overview",
+  orders: "Orders",
+  menu: "Menu",
+  "menu-new": "New item",
+  "menu-edit": "Edit menu",
+  "menu-history": "Menu history",
+  inventory: "Inventory",
+  promotions: "Promotions",
+  reviews: "Reviews",
+  earnings: "Earnings",
+  staff: "Staff",
+  settings: "Settings",
+};
 
-interface SidebarItem {
-  id: VendorSection;
-  label: string;
-  icon: IconComponent;
-  href: (storeId: string) => string;
-  /** Secondary links shown under this item, WP/Shopify-admin style — e.g. Menu's All/New/Edit. Only Menu has these today. */
-  children?: SidebarChild[];
-}
+const STATUS: Record<StoreStatus, { label: string; dot: string }> = {
+  OPEN: { label: "Open", dot: "bg-leaf-bright" },
+  TEMPORARILY_CLOSED: { label: "Busy / paused", dot: "bg-palm" },
+  CLOSED: { label: "Closed", dot: "bg-pepper" },
+};
 
-const SECTIONS: SidebarItem[] = [
-  { id: "overview", label: "Overview", icon: HomeIcon, href: (id) => `/vendor/${id}` },
-  { id: "orders", label: "Orders", icon: ReceiptIcon, href: (id) => `/vendor/${id}/orders` },
-  {
-    id: "menu",
-    label: "Menu",
-    icon: UtensilsIcon,
-    href: (id) => `/vendor/${id}/menu`,
-    children: [
-      { id: "menu", label: "All Menus", href: (id) => `/vendor/${id}/menu` },
-      { id: "menu-new", label: "New Menu", href: (id) => `/vendor/${id}/menu/new` },
-      { id: "menu-edit", label: "Edit Menu", href: (id) => `/vendor/${id}/menu/edit` },
-    ],
-  },
-  { id: "inventory", label: "Inventory", icon: BasketIcon, href: (id) => `/vendor/${id}/inventory` },
-  { id: "promotions", label: "Promotions", icon: DiscountIcon, href: (id) => `/vendor/${id}/promotions` },
-  { id: "reviews", label: "Reviews", icon: StarIcon, href: (id) => `/vendor/${id}/reviews` },
-  { id: "earnings", label: "Earnings", icon: WalletIcon, href: (id) => `/vendor/${id}/earnings` },
-  { id: "staff", label: "Staff", icon: UsersIcon, href: (id) => `/vendor/${id}/staff` },
-  { id: "settings", label: "Settings", icon: SettingsIcon, href: (id) => `/vendor/${id}/settings` },
-];
-
-function findActiveLabel(active: VendorSection): string {
-  for (const section of SECTIONS) {
-    if (section.id === active) return section.label;
-    const child = section.children?.find((c) => c.id === active);
-    if (child) return child.label;
-  }
-  return "Dashboard";
-}
-
-/** Persists the desktop sidebar's minimized/expanded state across page navigations — VendorStoreShell remounts fresh on every route change (no shared layout.tsx), so plain useState alone would reset it every click. */
-const SIDEBAR_COLLAPSED_KEY = "tummytime_vendor_sidebar_collapsed";
-
-/**
- * Shared by every /vendor/[id]/* page — an admin-dashboard-style shell
- * (persistent left sidebar + content pane, in the shape of a Shopify/
- * WordPress admin, restyled in TummyTime's own crimson/white brand rather
- * than copying either product's literal color scheme or list-table
- * conventions) replacing the earlier horizontal-tabs shell.
- *
- * Owns the vendor guard (loading / "not a vendor" branches, previously
- * duplicated in every section component), the sidebar's active-link
- * state, and the mobile drawer toggle (same open/backdrop/close pattern
- * as components/nav/Navigation.tsx's mobile drawer, just for this
- * secondary nav instead of the main site one). `active` is passed
- * explicitly rather than derived from usePathname() — every page already
- * statically knows its own section.
- *
- * Renders `children` only once ready+vendor — section components
- * (StoreOverview, StoreOrders, StoreSettings, etc.) don't need their own
- * copy of this guard.
- */
-export function VendorStoreShell({
-  storeId,
-  active,
-  children,
-}: {
-  storeId: string;
-  active: VendorSection;
-  children: ReactNode;
-}) {
-  const { isReady, isSessionLoading, isVendor } = useVendorGuard();
-  const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  // Which primary items' secondary-link lists (currently just Menu) are
-  // expanded. Pre-expand whichever one owns the active section — set once
-  // from `active` at mount, which is safe here since VendorStoreShell has
-  // no shared layout.tsx and remounts fresh on every navigation, so this
-  // never goes stale against a changed `active` prop.
-  const [expandedGroups, setExpandedGroups] = useState<Set<VendorSection>>(() => {
-    const owner = SECTIONS.find((s) => s.children?.some((c) => c.id === active));
-    return new Set(owner ? [owner.id] : []);
-  });
-
-  const toggleGroup = (id: VendorSection) => {
-    setExpandedGroups((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  };
-
-  // Hydrate from localStorage post-mount (not in the useState initializer)
-  // to avoid a server/client hydration mismatch — same pattern as
-  // lib/CartContext.tsx / lib/ProfileContext.tsx.
-  useEffect(() => {
-    try {
-      if (window.localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === "1") setSidebarCollapsed(true);
-    } catch {
-      // unavailable storage — keep the default expanded state
-    }
-  }, []);
-
-  const toggleSidebar = () => {
-    setSidebarCollapsed((prev) => {
-      const next = !prev;
-      try {
-        window.localStorage.setItem(SIDEBAR_COLLAPSED_KEY, next ? "1" : "0");
-      } catch {
-        // unavailable storage — the toggle still works for this render, just won't persist
-      }
-      return next;
-    });
-  };
-
-  if (isSessionLoading || !isReady) {
-    return (
-      <>
-        <VendorTopBar />
-        <div className="vd-root">
-          <p className="vp-empty">Loading…</p>
-        </div>
-      </>
-    );
-  }
-
-  if (!isVendor) {
-    return (
-      <>
-        <VendorTopBar />
-        <div className="vd-root">
-          <div className="vp-empty">
-            <div className="vp-empty-icon">🏪</div>
-            <p className="vp-empty-title">This isn&apos;t a vendor account</p>
-            <p className="vp-empty-sub">Register a restaurant account to manage a store on TummyTime.</p>
-            <Link href="/vendor/signup" className="vp-empty-cta">
-              Register your restaurant
+function StoreSwitcher({ stores, current }: { stores: VendorRestaurant[]; current?: VendorRestaurant }) {
+  const [open, setOpen] = useState(false);
+  const router = useRouter();
+  return (
+    <div className="relative">
+      <button onClick={() => setOpen((o) => !o)} className="flex w-full items-center gap-3 rounded-[14px] bg-paper/[0.06] p-2.5 text-left hover:bg-paper/[0.1]">
+        <span className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-[var(--accent)] font-display text-[16px] font-bold text-[var(--accent-ink)]">
+          {current?.name?.[0] ?? "?"}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-[14px] font-semibold">{current?.name ?? "Store"}</span>
+          {current && (
+            <span className="flex items-center gap-1.5 text-[11.5px] text-paper/50">
+              <span className={cn("size-1.5 rounded-full", STATUS[current.storeStatus]?.dot)} /> {STATUS[current.storeStatus]?.label}
+            </span>
+          )}
+        </span>
+        <Icon name="chevronDown" size={14} className="text-paper/40" />
+      </button>
+      {open && (
+        <>
+          <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
+          <div className="absolute inset-x-0 z-20 mt-1.5 overflow-hidden rounded-[14px] border border-paper/10 bg-[#211b17] p-1 shadow-2xl">
+            {stores.map((s) => (
+              <button key={s.id} onClick={() => { setOpen(false); router.push(`/vendor/${s.id}`); }} className="flex w-full items-center gap-2 rounded-[10px] px-3 py-2 text-left text-[13.5px] hover:bg-paper/10">
+                <span className={cn("size-1.5 rounded-full", STATUS[s.storeStatus]?.dot)} />
+                <span className="flex-1 truncate">{s.name}</span>
+                {s.id === current?.id && <Icon name="check" size={14} />}
+              </button>
+            ))}
+            <Link href="/vendor/onboarding?new=1" className="flex items-center gap-2 rounded-[10px] px-3 py-2 text-[13.5px] text-paper/60 hover:bg-paper/10 hover:text-paper">
+              <Icon name="plus" size={14} /> Add a store
             </Link>
           </div>
-        </div>
-      </>
-    );
-  }
+        </>
+      )}
+    </div>
+  );
+}
 
-  const closeMobileNav = () => setMobileNavOpen(false);
+function StatusControl({ store }: { store: VendorRestaurant }) {
+  const [update, { isLoading }] = useUpdateStoreStatusMutation();
+  const toast = useToast();
+  const set = async (s: StoreStatus) => {
+    try {
+      await update({ id: store.id, storeStatus: s }).unwrap();
+      toast.success(s === "OPEN" ? "You’re open for orders" : s === "TEMPORARILY_CLOSED" ? "Paused new orders" : "Store closed");
+    } catch (e) {
+      toast.error("Couldn’t change status", normalizeApiError(e as never).message);
+    }
+  };
+  return (
+    <div className={cn("segmented hidden md:inline-flex", isLoading && "opacity-60")}>
+      {(["OPEN", "TEMPORARILY_CLOSED", "CLOSED"] as StoreStatus[]).map((s) => (
+        <button key={s} data-active={store.storeStatus === s || undefined} onClick={() => store.storeStatus !== s && set(s)} disabled={isLoading}>
+          <span className={cn("mr-1.5 inline-block size-1.5 rounded-full", STATUS[s].dot)} />
+          {s === "TEMPORARILY_CLOSED" ? "Busy" : STATUS[s].label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Every /vendor/[id]/* page: guard, store switcher, sections. */
+export function VendorStoreShell({ storeId, active, children }: { storeId: string; active: VendorSection; children: ReactNode }) {
+  const { user, isReady, isSessionLoading, isVendor } = useVendorGuard();
+  const { data: stores = [] } = useGetMyStoresQuery(user?.id ?? "", { skip: !isReady || !isVendor });
+  const { data: dash } = useGetVendorDashboardQuery(storeId, { skip: !isReady || !isVendor, pollingInterval: 30000 });
+  const store = stores.find((s) => s.id === storeId);
+
+  if (isSessionLoading || !isReady) return <PortalLoading />;
+  if (!isVendor)
+    return <WrongRole accent="vendor" title="Not a vendor account" body="Register a business account to manage a store on TummyTime." cta={{ href: "/vendor/signup", label: "Register your business" }} />;
+
+  const base = `/vendor/${storeId}`;
+  const nav: PortalNavGroup[] = [
+    {
+      items: [
+        { href: base, label: "Overview", icon: "grid", exact: true },
+        { href: `${base}/orders`, label: "Orders", icon: "receipt", badge: dash?.actionRequired.newOrdersCount || null },
+      ],
+    },
+    {
+      label: "Catalogue",
+      items: [
+        {
+          href: `${base}/menu`,
+          label: "Menu",
+          icon: "utensils",
+          children: [
+            { href: `${base}/menu`, label: "All items" },
+            { href: `${base}/menu/new`, label: "Add item" },
+            { href: `${base}/menu/edit`, label: "Categories & options" },
+            { href: `${base}/menu/history`, label: "Change history" },
+          ],
+        },
+        { href: `${base}/inventory`, label: "Inventory", icon: "box", badge: dash?.actionRequired.lowStockAlertsCount || null },
+        { href: `${base}/promotions`, label: "Promotions", icon: "tag" },
+      ],
+    },
+    {
+      label: "Business",
+      items: [
+        { href: `${base}/reviews`, label: "Reviews", icon: "star" },
+        { href: `${base}/earnings`, label: "Earnings", icon: "wallet" },
+        { href: `${base}/staff`, label: "Staff", icon: "users" },
+        { href: `${base}/settings`, label: "Settings", icon: "settings" },
+      ],
+    },
+  ];
 
   return (
-    <>
-      <VendorTopBar onToggleSidebar={toggleSidebar} sidebarCollapsed={sidebarCollapsed} />
-      <div className="vd-shell">
-        <div className="vd-shell__mobile-bar">
-          <button type="button" className="vd-shell__menu-btn" onClick={() => setMobileNavOpen(true)} aria-label="Open store menu">
-            <MenuIcon width={20} height={20} />
-          </button>
-          <span className="vd-shell__mobile-title">{findActiveLabel(active)}</span>
-        </div>
-
-        <div
-          className={`vd-shell__backdrop ${mobileNavOpen ? "vd-shell__backdrop--visible" : ""}`}
-          onClick={closeMobileNav}
-          aria-hidden
-        />
-
-        <aside
-          className={`vd-sidebar ${mobileNavOpen ? "vd-sidebar--open" : ""} ${sidebarCollapsed ? "vd-sidebar--collapsed" : ""}`}
-          aria-label="Store sections"
-        >
-          <div className="vd-sidebar__header">
-            <Link href="/vendor" className="vd-sidebar__back" onClick={closeMobileNav} title="My stores">
-              <ArrowLeftIcon width={13} height={13} />
-              <span className="vd-sidebar__back-label">My stores</span>
-            </Link>
-            <button type="button" className="vd-sidebar__close" onClick={closeMobileNav} aria-label="Close menu">
-              <CloseIcon width={13} height={13} />
-            </button>
-          </div>
-
-          <nav className="vd-sidebar__nav">
-            {SECTIONS.map((section) => {
-              const isGroupActive = section.children ? section.children.some((c) => c.id === active) : active === section.id;
-              const isExpanded = section.children ? expandedGroups.has(section.id) : false;
-
-              return (
-                <div key={section.id} className={section.children ? "vd-sidebar__group" : undefined}>
-                  {section.children ? (
-                    <button
-                      type="button"
-                      className={`vd-sidebar__link ${isGroupActive ? "vd-sidebar__link--active" : ""}`}
-                      aria-expanded={isExpanded}
-                      onClick={() => toggleGroup(section.id)}
-                      title={section.label}
-                    >
-                      <section.icon width={18} height={18} className="vd-sidebar__icon" aria-hidden />
-                      <span className="vd-sidebar__label">{section.label}</span>
-                      <ChevronDownIcon
-                        width={14}
-                        height={14}
-                        className={`vd-sidebar__chevron ${isExpanded ? "vd-sidebar__chevron--expanded" : ""}`}
-                        aria-hidden
-                      />
-                    </button>
-                  ) : (
-                    <Link
-                      href={section.href(storeId)}
-                      className={`vd-sidebar__link ${isGroupActive ? "vd-sidebar__link--active" : ""}`}
-                      aria-current={isGroupActive ? "page" : undefined}
-                      onClick={closeMobileNav}
-                      title={section.label}
-                    >
-                      <section.icon width={18} height={18} className="vd-sidebar__icon" aria-hidden />
-                      <span className="vd-sidebar__label">{section.label}</span>
-                    </Link>
-                  )}
-
-                  {section.children && (
-                    <div className={`vd-sidebar__subnav ${isExpanded ? "vd-sidebar__subnav--open" : ""}`}>
-                      {section.children.map((child) => (
-                        <Link
-                          key={child.id}
-                          href={child.href(storeId)}
-                          className={`vd-sidebar__sublink ${active === child.id ? "vd-sidebar__sublink--active" : ""}`}
-                          aria-current={active === child.id ? "page" : undefined}
-                          onClick={closeMobileNav}
-                        >
-                          {child.label}
-                        </Link>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </nav>
-        </aside>
-
-        <main className="vd-content">{children}</main>
-      </div>
-    </>
+    <PortalShell
+      accent="vendor"
+      role="Vendor"
+      nav={nav}
+      switcher={<StoreSwitcher stores={stores} current={store} />}
+      title={
+        <span className="flex items-center gap-2">
+          <span className="hidden text-mute sm:inline">{store?.name ?? "Store"}</span>
+          <Icon name="chevronRight" size={14} className="hidden text-mute-2 sm:inline" />
+          {TITLES[active]}
+        </span>
+      }
+      actions={store ? <StatusControl store={store} /> : undefined}
+      footer={
+        store?.verificationStatus && store.verificationStatus !== "VERIFIED" ? (
+          <Link href="/vendor/onboarding" className="block rounded-[14px] bg-[var(--accent)]/15 p-3 text-[12.5px] text-paper/80 hover:bg-[var(--accent)]/25">
+            <b className="block text-[var(--accent)]">{store.verificationStatus === "REJECTED" ? "Verification needs changes" : "Verification pending"}</b>
+            Finish onboarding to go live →
+          </Link>
+        ) : undefined
+      }
+    >
+      {children}
+    </PortalShell>
   );
 }

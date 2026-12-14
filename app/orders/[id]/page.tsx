@@ -1,20 +1,11 @@
-import { Navigation } from "@/components/nav/Navigation";
+import { CustomerShell } from "@/components/shell/CustomerShell";
 import { OrderDetail } from "@/components/orders/OrderDetail";
-import "@/app/vendors-listing.css";
-import "@/app/orders.css";
-import "@/app/rewards.css";
 
-export default async function OrderDetailPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
+export default async function OrderPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-
   return (
-    <>
-      <Navigation />
+    <CustomerShell>
       <OrderDetail orderId={id} />
-    </>
+    </CustomerShell>
   );
 }

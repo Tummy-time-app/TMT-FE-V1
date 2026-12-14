@@ -45,6 +45,22 @@ const SERVICE_ROUTES: readonly (readonly [prefix: string, url: string])[] = [
   ["/api/admin/orders", env.orderServiceUrl],
   ["/api/admin/restaurants", env.restaurantServiceUrl],
   ["/api/admin/rewards", env.rewardsServiceUrl],
+  // Versioned (/api/v1) surface — Sprint 1/2 endpoints. Same per-service
+  // split as the gateway's own routing table (TMT-BE-V1/api-gateway/src/app.ts).
+  ["/api/v1/user/auth", env.userServiceUrl],
+  ["/api/v1/user/addresses", env.userServiceUrl],
+  ["/api/v1/user/restaurants", env.restaurantServiceUrl],
+  ["/api/v1/user/locations", env.restaurantServiceUrl],
+  ["/api/v1/user/home", env.restaurantServiceUrl],
+  ["/api/v1/user/search", env.restaurantServiceUrl],
+  ["/api/v1/user/orders", env.orderServiceUrl],
+  ["/api/v1/vendor/restaurants", env.restaurantServiceUrl],
+  ["/api/v1/rider/onboarding", env.userServiceUrl],
+  ["/api/v1/rider/profile", env.userServiceUrl],
+  ["/api/v1/admin/restaurants", env.restaurantServiceUrl],
+  ["/api/v1/admin/locations", env.restaurantServiceUrl],
+  ["/api/v1/admin/orders", env.orderServiceUrl],
+  ["/api/v1/admin", env.userServiceUrl],
 ];
 
 /**
@@ -149,6 +165,19 @@ export const baseApi = createApi({
     "RiderEarnings",
     "Users",
     "AdminRewards",
+    "Sessions",
+    "Consents",
+    "Addresses",
+    "HomeFeed",
+    "RiderOnboarding",
+    "MenuAudit",
+    "Approvals",
+    "AuditLogs",
+    "PlatformConfig",
+    "Rbac",
+    "Zones",
+    "Synonyms",
+    "AdminAnalytics",
   ],
   endpoints: () => ({}),
 });

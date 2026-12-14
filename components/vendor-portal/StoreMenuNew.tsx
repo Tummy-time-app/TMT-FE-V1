@@ -1,148 +1,103 @@
 "use client";
 
-import Link from "next/link";
-import { useState } from "react";
-import {
-  useCreateCategoryMutation,
-  useCreateMenuItemMutation,
-  useGetCategoriesQuery,
-} from "@/features/vendor/menuApi";
+import { useRouter } from "next/navigation";
+import { useState, type FormEvent } from "react";
+import { useCreateCategoryMutation, useCreateMenuItemMutation, useGetCategoriesQuery } from "@/features/vendor/menuApi";
+import { naira } from "@/lib/format";
 import { normalizeApiError } from "@/lib/utils/apiError";
+import { Icon } from "@/components/ds/Icon";
+import { Spinner } from "@/components/ds/Feedback";
+import { Notice, TextArea, TextInput } from "@/components/ds/Form";
+import { ImageField } from "@/components/ds/ImageField";
+import { useToast } from "@/components/ds/Toast";
+import { Cover } from "@/components/discovery/Cover";
 
-/**
- * "New Menu" — secondary link under the Menu primary nav item (see
- * VendorStoreShell.tsx), split out of what used to be one combined
- * StoreMenu.tsx: category management + the add-item form, both creation
- * flows. Listing/editing existing items live in StoreMenu.tsx (All
- * Menus) and StoreMenuEdit.tsx instead.
- *
- * Rendered inside VendorStoreShell, which already guarantees a signed-in
- * vendor before mounting this.
- */
 export function StoreMenuNew({ storeId }: { storeId: string }) {
-  const { data: categories = [] } = useGetCategoriesQuery(storeId);
-  const [createCategory, { isLoading: isCreatingCategory }] = useCreateCategoryMutation();
-  const [createMenuItem, { isLoading: isCreatingItem }] = useCreateMenuItemMutation();
+  const router = useRouter();
+  const toast = useToast();
+  const { data: cats = [] } = useGetCategoriesQuery(storeId);
+  const [createCategory, cc] = useCreateCategoryMutation();
+  const [createItem, ci] = useCreateMenuItemMutation();
+  const [f, setF] = useState({ name: "", description: "", price: "", category: "", imageUrl: "" });
+  const [newCat, setNewCat] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const set = (p: Partial<typeof f>) => setF((x) => ({ ...x, ...p }));
 
-  const [categoryName, setCategoryName] = useState("");
-  const [categoryError, setCategoryError] = useState<string | null>(null);
-
-  const [itemName, setItemName] = useState("");
-  const [itemDescription, setItemDescription] = useState("");
-  const [itemPrice, setItemPrice] = useState("");
-  const [itemCategory, setItemCategory] = useState("");
-  const [itemError, setItemError] = useState<string | null>(null);
-  const [itemAdded, setItemAdded] = useState(false);
-
-  const handleAddCategory = async (e: React.FormEvent) => {
+  const submit = async (e: FormEvent, again = false) => {
     e.preventDefault();
-    setCategoryError(null);
+    setError(null);
+    if (!f.name.trim()) return setError("Name the dish.");
+    if (!(Number(f.price) > 0)) return setError("Set a price above ₦0.");
     try {
-      await createCategory({ restaurantId: storeId, name: categoryName }).unwrap();
-      setCategoryName("");
+      await createItem({ restaurantId: storeId, name: f.name.trim(), description: f.description || undefined, price: Number(f.price), category: f.category || undefined, imageUrl: f.imageUrl || undefined }).unwrap();
+      toast.success(`${f.name} is on the menu`);
+      if (again) setF({ name: "", description: "", price: "", category: f.category, imageUrl: "" });
+      else router.push(`/vendor/${storeId}/menu`);
     } catch (err) {
-      setCategoryError(normalizeApiError(err as never).message);
-    }
-  };
-
-  const handleAddItem = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setItemError(null);
-    setItemAdded(false);
-    try {
-      await createMenuItem({
-        restaurantId: storeId,
-        name: itemName,
-        description: itemDescription || undefined,
-        price: Number(itemPrice),
-        category: itemCategory || undefined,
-      }).unwrap();
-      setItemName("");
-      setItemDescription("");
-      setItemPrice("");
-      setItemCategory("");
-      setItemAdded(true);
-    } catch (err) {
-      setItemError(normalizeApiError(err as never).message);
+      setError(normalizeApiError(err as never).message);
     }
   };
 
   return (
-    <>
-      <header className="vd-header">
-        <h1 className="vd-title">New Menu</h1>
-        <p className="vd-subtitle">Add categories and menu items.</p>
-      </header>
+    <div className="grid gap-10 xl:grid-cols-[1fr_360px]">
+      <form onSubmit={submit} className="space-y-6">
+        <h1 className="t-display text-[clamp(32px,4vw,48px)]">Add an item</h1>
+        <section className="panel space-y-4 p-6">
+          <TextInput label="Name" value={f.name} onChange={(e) => set({ name: e.target.value })} placeholder="Smoky party jollof" autoFocus />
+          <TextArea label="Description" rows={3} value={f.description} onChange={(e) => set({ description: e.target.value })} placeholder="What’s in it, portion size, spice level" />
+          <div className="field">
+            <label className="field-label">Price</label>
+            <div className="input-group max-w-xs"><span className="input-adorn t-num">₦</span><input className="input t-num !text-[20px]" inputMode="numeric" value={f.price} onChange={(e) => set({ price: e.target.value.replace(/\D/g, "") })} placeholder="3500" /></div>
+          </div>
+        </section>
+        <section className="panel p-6">
+          <p className="field-label mb-3">Category</p>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className="chip" data-active={!f.category || undefined} onClick={() => set({ category: "" })}>None</button>
+            {cats.map((c) => <button type="button" key={c.id} className="chip" data-active={f.category === c.name || undefined} onClick={() => set({ category: c.name })}>{c.name}</button>)}
+          </div>
+          <div className="mt-4 flex max-w-sm gap-2">
+            <input className="input" placeholder="New category" value={newCat} onChange={(e) => setNewCat(e.target.value)} />
+            <button
+              type="button"
+              className="btn btn-ghost"
+              disabled={!newCat.trim() || cc.isLoading}
+              onClick={async () => {
+                try {
+                  await createCategory({ restaurantId: storeId, name: newCat.trim(), displayOrder: cats.length }).unwrap();
+                  set({ category: newCat.trim() });
+                  setNewCat("");
+                } catch (err) {
+                  toast.error("Couldn’t add category", normalizeApiError(err as never).message);
+                }
+              }}
+            >
+              <Icon name="plus" size={15} /> Add
+            </button>
+          </div>
+        </section>
+        <section className="panel p-6">
+          <ImageField label="Photo" folder="menu-items" value={f.imageUrl} onChange={(u) => set({ imageUrl: u })} hint="Dishes with photos sell noticeably better." />
+        </section>
+        {error && <Notice tone="error">{error}</Notice>}
+        <div className="flex flex-wrap gap-2">
+          <button className="btn btn-accent btn-lg" disabled={ci.isLoading}>{ci.isLoading ? <Spinner size={16} /> : "Add to menu"}</button>
+          <button type="button" className="btn btn-ghost btn-lg" disabled={ci.isLoading} onClick={(e) => submit(e as unknown as FormEvent, true)}>Save & add another</button>
+        </div>
+        <p className="text-[13px] text-mute">Add sizes and add-ons after saving, from the item’s edit panel.</p>
+      </form>
 
-      <div className="vd-section">
-        <h2 className="vd-section-title">Categories</h2>
-        {categories.length > 0 && (
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
-            {categories.map((c) => (
-              <span key={c.id} className="op-badge op-badge--active">
-                {c.name}
-              </span>
-            ))}
+      <aside className="hidden xl:block">
+        <div className="sticky top-[100px]">
+          <p className="t-eyebrow mb-3">Customer preview</p>
+          <div className="w-[260px]">
+            <Cover src={f.imageUrl} name={f.name || "New dish"} className="aspect-square" rounded="rounded-[22px]" />
+            <p className="mt-3 font-display text-[17px] font-bold">{f.name || "Dish name"}</p>
+            <p className="line-clamp-2 text-[13px] text-mute">{f.description || "Description shows here."}</p>
+            <p className="t-num mt-1 font-semibold">{f.price ? naira(Number(f.price)) : "₦—"}</p>
           </div>
-        )}
-        <form onSubmit={handleAddCategory} style={{ display: "flex", gap: 8 }}>
-          <input
-            className="vd-input"
-            placeholder="New category name"
-            value={categoryName}
-            onChange={(e) => setCategoryName(e.target.value)}
-          />
-          <button
-            type="submit"
-            className="vd-submit-btn"
-            style={{ marginTop: 0, flexShrink: 0, width: "auto", padding: "11px 20px" }}
-            disabled={isCreatingCategory || !categoryName.trim()}
-          >
-            Add
-          </button>
-        </form>
-        {categoryError && <p className="vd-error" style={{ marginTop: 8 }}>{categoryError}</p>}
-      </div>
-
-      <div className="vd-section">
-        <h2 className="vd-section-title">Add a menu item</h2>
-        <form onSubmit={handleAddItem}>
-          <div className="vd-field">
-            <label htmlFor="item-name">Name</label>
-            <input id="item-name" className="vd-input" value={itemName} onChange={(e) => setItemName(e.target.value)} required />
-          </div>
-          <div className="vd-field">
-            <label htmlFor="item-desc">Description</label>
-            <input id="item-desc" className="vd-input" value={itemDescription} onChange={(e) => setItemDescription(e.target.value)} />
-          </div>
-          <div className="vd-field-row">
-            <div className="vd-field">
-              <label htmlFor="item-price">Price (₦)</label>
-              <input id="item-price" type="number" min={0} className="vd-input" value={itemPrice} onChange={(e) => setItemPrice(e.target.value)} required />
-            </div>
-            <div className="vd-field">
-              <label htmlFor="item-cat">Category</label>
-              <select id="item-cat" className="vd-select" value={itemCategory} onChange={(e) => setItemCategory(e.target.value)}>
-                <option value="">Main</option>
-                {categories.map((c) => (
-                  <option key={c.id} value={c.name}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-          {itemError && <p className="vd-error">{itemError}</p>}
-          {itemAdded && <p className="vd-success">Added! Find it in All Menus.</p>}
-          <button type="submit" className="vd-submit-btn" disabled={isCreatingItem || !itemName.trim() || !itemPrice}>
-            {isCreatingItem ? "Adding…" : "Add menu item"}
-          </button>
-        </form>
-      </div>
-
-      <Link href={`/vendor/${storeId}/menu`} className="vd-back-link">
-        View all menus →
-      </Link>
-    </>
+        </div>
+      </aside>
+    </div>
   );
 }

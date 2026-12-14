@@ -3,112 +3,71 @@
 import { useState } from "react";
 import { useGetStaffQuery, useRemoveStaffMutation } from "@/features/vendor/staffApi";
 import type { StaffMember } from "@/features/vendor/types";
+import { titleCase } from "@/lib/format";
 import { normalizeApiError } from "@/lib/utils/apiError";
+import { Icon } from "@/components/ds/Icon";
+import { Empty, ErrorState } from "@/components/ds/Feedback";
+import { Avatar } from "@/components/ds/Layout";
+import { ConfirmDialog } from "@/components/ds/Modal";
+import { useToast } from "@/components/ds/Toast";
 
-const ROLE_LABELS: Record<string, string> = {
-  vendor_owner: "Owner",
-  restaurant_owner: "Owner",
-  vendor_manager: "Manager",
-  vendor_kitchen: "Kitchen staff",
-  vendor_accountant: "Accountant",
+const ROLE_NOTE: Record<string, string> = {
+  vendor_manager: "Runs the store day to day",
+  vendor_kitchen: "Sees and updates orders",
+  vendor_accountant: "Sees earnings and settlements",
 };
 
-function roleLabel(role: string) {
-  return ROLE_LABELS[role] ?? role;
-}
-
-function StaffRow({ member, restaurantId }: { member: StaffMember; restaurantId: string }) {
-  const [removeStaff, { isLoading }] = useRemoveStaffMutation();
-  const [confirming, setConfirming] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const handleRemove = async () => {
-    setError(null);
-    try {
-      await removeStaff({ id: member.id, restaurantId }).unwrap();
-    } catch (err) {
-      setError(normalizeApiError(err as never).message);
-    }
-  };
-
-  return (
-    <div className="vd-form-card">
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
-        <div>
-          <p className="vd-form-card__title" style={{ marginBottom: 2 }}>{member.name}</p>
-          <p className="vd-form-card__sub" style={{ marginBottom: 0 }}>{member.email}</p>
-        </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 10, flexShrink: 0 }}>
-          <span className="op-badge op-badge--active">{roleLabel(member.role)}</span>
-          {!confirming && (
-            <button type="button" className="vd-back-link" style={{ marginBottom: 0 }} onClick={() => setConfirming(true)}>
-              Remove
-            </button>
-          )}
-        </div>
-      </div>
-
-      {confirming && (
-        <div className="vd-inline-panel">
-          <p style={{ fontSize: "0.85rem", color: "var(--text-dark)", marginBottom: 10 }}>
-            Remove {member.name} from this store&apos;s team?
-          </p>
-          <div style={{ display: "flex", gap: 8 }}>
-            <button
-              type="button"
-              className="vd-submit-btn"
-              style={{ marginTop: 0, width: "auto", padding: "10px 18px" }}
-              disabled={isLoading}
-              onClick={handleRemove}
-            >
-              {isLoading ? "Removing…" : "Confirm remove"}
-            </button>
-            <button type="button" className="vd-back-link" style={{ marginBottom: 0 }} onClick={() => setConfirming(false)}>
-              Cancel
-            </button>
-          </div>
-          {error && <p className="vd-error" style={{ marginTop: 10, marginBottom: 0 }}>{error}</p>}
-        </div>
-      )}
-    </div>
-  );
-}
-
-/** Rendered inside VendorStoreShell, which already guarantees a signed-in vendor before mounting this. */
 export function StoreStaff({ storeId }: { storeId: string }) {
-  const { data: staff = [], isLoading, isError } = useGetStaffQuery(storeId);
+  const { data = [], isLoading, isError, error, refetch } = useGetStaffQuery(storeId);
+  const [remove, { isLoading: removing }] = useRemoveStaffMutation();
+  const [target, setTarget] = useState<StaffMember | null>(null);
+  const toast = useToast();
+
+  if (isError) return <ErrorState message={normalizeApiError(error as never).message} onRetry={refetch} />;
 
   return (
-    <>
-      <header className="vd-header">
-        <h1 className="vd-title">Staff</h1>
-        <p className="vd-subtitle">Your store&apos;s team.</p>
-      </header>
-
-      <div className="vd-form-card" style={{ marginBottom: 20, background: "rgba(172, 0, 0, 0.04)" }}>
-        <p style={{ fontSize: "0.82rem", color: "#777", margin: 0 }}>
-          Inviting new staff isn&apos;t available yet — check back once account lookup is supported.
-        </p>
-      </div>
-
-      <div className="vd-section">
+    <div className="max-w-4xl">
+      <h1 className="t-display text-[clamp(32px,4vw,48px)]">Staff</h1>
+      <p className="mt-1 text-mute">People with access to this store.</p>
+      <div className="mt-8">
         {isLoading ? (
-          <p className="vp-empty">Loading staff…</p>
-        ) : isError ? (
-          <div className="vp-empty">
-            <p className="vp-empty-title">Couldn&apos;t load staff</p>
-            <p className="vp-empty-sub">Please check your connection and try again.</p>
-          </div>
-        ) : staff.length === 0 ? (
-          <p className="vp-empty">No staff added yet.</p>
+          <div className="skel h-48 rounded-[20px]" />
+        ) : data.length === 0 ? (
+          <Empty icon="users" title="Just you for now" body="Staff accounts linked to this store will show here." />
         ) : (
-          <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-            {staff.map((member) => (
-              <StaffRow key={member.id} member={member} restaurantId={storeId} />
+          <ul className="grid gap-3 sm:grid-cols-2">
+            {data.map((m) => (
+              <li key={m.id} className="panel flex items-center gap-4 p-4">
+                <Avatar name={m.name} size={44} tone="accent" />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-semibold">{m.name}</p>
+                  <p className="truncate text-[13px] text-mute">{m.email}</p>
+                  <p className="mt-1 text-[12px]"><b>{titleCase(m.role.replace(/^vendor_/, "").replace(/_/g, " "))}</b> <span className="text-mute">· {ROLE_NOTE[m.role] ?? "Store access"}</span></p>
+                </div>
+                <button className="btn btn-icon btn-sm btn-bare text-pepper" aria-label={`Remove ${m.name}`} onClick={() => setTarget(m)}><Icon name="trash" size={15} /></button>
+              </li>
             ))}
-          </div>
+          </ul>
         )}
       </div>
-    </>
+      <ConfirmDialog
+        open={!!target}
+        onClose={() => setTarget(null)}
+        danger
+        busy={removing}
+        title={`Remove ${target?.name}?`}
+        body="They lose access to this store right away."
+        confirmLabel="Remove access"
+        onConfirm={async () => {
+          if (!target) return;
+          try {
+            await remove({ id: target.id, restaurantId: storeId }).unwrap();
+            setTarget(null);
+          } catch (e) {
+            toast.error("Couldn’t remove", normalizeApiError(e as never).message);
+          }
+        }}
+      />
+    </div>
   );
 }

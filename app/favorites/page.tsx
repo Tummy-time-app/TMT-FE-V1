@@ -1,18 +1,13 @@
 import type { Metadata } from "next";
-import { HeartIcon } from "@/components/icons";
-import { ComingSoonPage } from "@/components/ui/ComingSoon";
+import { CustomerShell } from "@/components/shell/CustomerShell";
+import { FavoritesView } from "@/components/discovery/FavoritesView";
 
-export const metadata: Metadata = {
-  title: "Favorites — TummyTime",
-  description: "Save your favourite restaurants, shops and dishes on TummyTime.",
-};
+export const metadata: Metadata = { title: "Saved" };
 
 export default function FavoritesPage() {
   return (
-    <ComingSoonPage
-      icon={HeartIcon}
-      title="Favorites"
-      message="Save your favourite restaurants, shops and dishes for quick reorder — coming soon."
-    />
+    <CustomerShell>
+      <FavoritesView />
+    </CustomerShell>
   );
 }

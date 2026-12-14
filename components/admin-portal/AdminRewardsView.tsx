@@ -1,88 +1,48 @@
 "use client";
 
 import { useGetAdminRewardsSummaryQuery } from "@/features/admin/adminRewardsApi";
+import { naira, num } from "@/lib/format";
+import { normalizeApiError } from "@/lib/utils/apiError";
+import { ErrorState } from "@/components/ds/Feedback";
+import { Stat } from "@/components/ds/Layout";
+import { AdminHeader } from "./AdminKit";
 
-function formatNaira(n: number) {
-  return `₦${n.toLocaleString("en-NG")}`;
-}
-
-/** Rendered inside AdminPortalShell. Read-only platform-wide rewards totals — blueprint §28. */
 export function AdminRewardsView() {
-  const { data, isLoading, isError } = useGetAdminRewardsSummaryQuery();
+  const { data: d, isLoading, isError, error, refetch } = useGetAdminRewardsSummaryQuery();
+  if (isError) return <ErrorState message={normalizeApiError(error as never).message} onRetry={refetch} />;
+  if (isLoading || !d) return <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">{Array.from({ length: 8 }).map((_, i) => <div key={i} className="skel h-[130px] rounded-[20px]" />)}</div>;
+  const fdTotal = Math.max(1, d.freeDeliveriesEarned);
 
   return (
-    <>
-      <header className="vd-header">
-        <h1 className="vd-title">Rewards</h1>
-        <p className="vd-subtitle">Financial impact of the loyalty program, platform-wide.</p>
-      </header>
-
-      {isLoading ? (
-        <p className="vp-empty">Loading…</p>
-      ) : isError || !data ? (
-        <div className="vp-empty">
-          <p className="vp-empty-title">Couldn&apos;t load rewards totals</p>
-          <p className="vp-empty-sub">Please check your connection and try again.</p>
-        </div>
-      ) : (
-        <>
-          <div className="vd-section">
-            <h2 className="vd-section-title">Cashback</h2>
-            <div className="vd-metrics-grid">
-              <div className="vd-metric-card">
-                <p className="vd-metric-card__value">{formatNaira(data.totalCashbackIssued)}</p>
-                <p className="vd-metric-card__label">Total issued</p>
-              </div>
-            </div>
+    <div className="space-y-8">
+      <AdminHeader title="Rewards ledger" sub="Money and points the platform owes or has paid out." />
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <Stat tone="ink" label="Held in wallets" value={naira(d.totalWalletBalance)} icon="wallet" sub="current liability" />
+        <Stat label="Wallet top-ups" value={naira(d.totalWalletDeposits)} icon="plus" />
+        <Stat label="Cashback issued" value={naira(d.totalCashbackIssued)} icon="percent" />
+        <Stat tone="accent" label="Rider earnings paid" value={naira(d.totalRiderEarningsPaid)} icon="bike" />
+      </div>
+      <div className="grid gap-6 lg:grid-cols-2">
+        <section className="panel p-6">
+          <p className="t-eyebrow">Loyalty points outstanding</p>
+          <p className="t-num mt-3 text-[44px] font-semibold leading-none">{num(d.loyaltyPointsOutstanding)}</p>
+          <p className="mt-2 text-[14px] text-mute">Worth {naira(Math.floor(d.loyaltyPointsOutstanding * 0.1))} if every point were redeemed today.</p>
+        </section>
+        <section className="panel p-6">
+          <p className="t-eyebrow mb-4">Free-delivery credits</p>
+          <div className="flex h-3 overflow-hidden rounded-full bg-paper-2">
+            <span className="bg-leaf" style={{ width: `${(d.freeDeliveriesUsed / fdTotal) * 100}%` }} />
+            <span className="bg-pepper" style={{ width: `${(d.freeDeliveriesExpired / fdTotal) * 100}%` }} />
           </div>
-
-          <div className="vd-section">
-            <h2 className="vd-section-title">Loyalty points</h2>
-            <div className="vd-metrics-grid">
-              <div className="vd-metric-card">
-                <p className="vd-metric-card__value">{data.loyaltyPointsOutstanding.toLocaleString("en-NG")}</p>
-                <p className="vd-metric-card__label">Outstanding</p>
-              </div>
-            </div>
+          <div className="mt-4 grid grid-cols-3 text-center">
+            {[
+              { k: "Earned", v: d.freeDeliveriesEarned },
+              { k: "Used", v: d.freeDeliveriesUsed },
+              { k: "Expired", v: d.freeDeliveriesExpired },
+            ].map((x) => <div key={x.k}><p className="t-num text-[26px] font-semibold">{num(x.v)}</p><p className="text-[12px] text-mute">{x.k}</p></div>)}
           </div>
-
-          <div className="vd-section">
-            <h2 className="vd-section-title">Free delivery</h2>
-            <div className="vd-metrics-grid">
-              <div className="vd-metric-card">
-                <p className="vd-metric-card__value">{data.freeDeliveriesEarned}</p>
-                <p className="vd-metric-card__label">Earned</p>
-              </div>
-              <div className="vd-metric-card">
-                <p className="vd-metric-card__value">{data.freeDeliveriesUsed}</p>
-                <p className="vd-metric-card__label">Used</p>
-              </div>
-              <div className="vd-metric-card">
-                <p className="vd-metric-card__value">{data.freeDeliveriesExpired}</p>
-                <p className="vd-metric-card__label">Expired</p>
-              </div>
-            </div>
-          </div>
-
-          <div className="vd-section">
-            <h2 className="vd-section-title">Wallet &amp; rider payouts</h2>
-            <div className="vd-metrics-grid">
-              <div className="vd-metric-card">
-                <p className="vd-metric-card__value">{formatNaira(data.totalWalletDeposits)}</p>
-                <p className="vd-metric-card__label">Total deposits</p>
-              </div>
-              <div className="vd-metric-card">
-                <p className="vd-metric-card__value">{formatNaira(data.totalWalletBalance)}</p>
-                <p className="vd-metric-card__label">Held in wallets</p>
-              </div>
-              <div className="vd-metric-card">
-                <p className="vd-metric-card__value">{formatNaira(data.totalRiderEarningsPaid)}</p>
-                <p className="vd-metric-card__label">Rider earnings paid</p>
-              </div>
-            </div>
-          </div>
-        </>
-      )}
-    </>
+        </section>
+      </div>
+    </div>
   );
 }

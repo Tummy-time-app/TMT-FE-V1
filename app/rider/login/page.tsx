@@ -3,21 +3,20 @@ import { Suspense } from "react";
 import { AuthShell } from "@/components/auth/AuthShell";
 import { LoginForm } from "@/components/auth/LoginForm";
 
-export const metadata: Metadata = {
-  title: "Rider login — TummyTime",
-  description: "Log in to start delivering with TummyTime.",
-};
+export const metadata: Metadata = { title: "Rider sign in" };
 
-/** Mirrors app/vendor/login/page.tsx — same shared login flow (see LoginForm's doc comment), just parameterized. A rider account lands on /rider either way (features/auth/roleHome.ts). */
 export default function RiderLoginPage() {
   return (
-    <AuthShell>
+    <AuthShell variant="rider">
       <Suspense>
         <LoginForm
-          heading="Log in to deliver"
-          subtext="Accept deliveries and track your earnings"
+          eyebrow="Rider app"
+          heading="Ready to ride?"
+          subtext="Go online, take trips, watch the naira stack up."
           signupHref="/rider/signup"
+          signupPrompt="Not riding with us yet?"
           signupLabel="Become a rider"
+          allowPhone={false}
         />
       </Suspense>
     </AuthShell>

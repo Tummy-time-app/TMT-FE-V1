@@ -1,109 +1,81 @@
 "use client";
 
 import { useGetEarningsSummaryQuery, useGetSettlementsQuery } from "@/features/vendor/earningsApi";
+import { dateShort, naira } from "@/lib/format";
+import { normalizeApiError } from "@/lib/utils/apiError";
+import { Empty, ErrorState, Stamp } from "@/components/ds/Feedback";
+import { Stat } from "@/components/ds/Layout";
 
-function formatNaira(n: number) {
-  return `₦${n.toLocaleString("en-NG")}`;
-}
-
-function formatDate(iso?: string) {
-  if (!iso) return "—";
-  return new Date(iso).toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" });
-}
-
-/** Rendered inside VendorStoreShell, which already guarantees a signed-in vendor before mounting this. */
 export function StoreEarnings({ storeId }: { storeId: string }) {
-  const { data: summary, isLoading: isLoadingSummary, isError: isSummaryError } = useGetEarningsSummaryQuery(storeId);
-  const { data: settlements = [], isLoading: isLoadingSettlements, isError: isSettlementsError } = useGetSettlementsQuery(storeId);
+  const s = useGetEarningsSummaryQuery(storeId);
+  const st = useGetSettlementsQuery(storeId);
+  if (s.isError) return <ErrorState message={normalizeApiError(s.error as never).message} onRetry={s.refetch} />;
+  const rows = st.data ?? [];
+  const pending = rows.filter((r) => r.status === "pending").reduce((a, r) => a + Number(r.netEarnings), 0);
+  const commission = rows.reduce((a, r) => a + Number(r.platformCommission), 0);
+  const gross = rows.reduce((a, r) => a + Number(r.grossAmount), 0);
 
   return (
-    <>
-      <header className="vd-header">
-        <h1 className="vd-title">Earnings</h1>
-        <p className="vd-subtitle">Track what you&apos;ve made and what&apos;s been paid out.</p>
-      </header>
-
-      <div className="vd-section">
-        <h2 className="vd-section-title">Summary</h2>
-        {isLoadingSummary ? (
-          <p className="vp-empty">Loading…</p>
-        ) : isSummaryError || !summary ? (
-          <div className="vp-empty">
-            <p className="vp-empty-title">Couldn&apos;t load earnings</p>
-            <p className="vp-empty-sub">Please check your connection and try again.</p>
-          </div>
+    <div className="space-y-8">
+      <h1 className="t-display text-[clamp(32px,4vw,48px)]">Earnings</h1>
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        {!s.data ? (
+          [0, 1, 2, 3].map((i) => <div key={i} className="skel h-[130px] rounded-[20px]" />)
         ) : (
           <>
-            <div className="vd-metrics-grid">
-              <div className="vd-metric-card">
-                <p className="vd-metric-card__value">{formatNaira(summary.todayEarnings)}</p>
-                <p className="vd-metric-card__label">Today</p>
-              </div>
-              <div className="vd-metric-card">
-                <p className="vd-metric-card__value">{formatNaira(summary.thisWeekEarnings)}</p>
-                <p className="vd-metric-card__label">This week</p>
-              </div>
-              <div className="vd-metric-card">
-                <p className="vd-metric-card__value">{formatNaira(summary.thisMonthEarnings)}</p>
-                <p className="vd-metric-card__label">This month</p>
-              </div>
-              <div className="vd-metric-card">
-                <p className="vd-metric-card__value">{formatNaira(summary.totalNetEarnings)}</p>
-                <p className="vd-metric-card__label">Total net (settled)</p>
-              </div>
-            </div>
-            <p className="vd-subtitle" style={{ marginTop: 10 }}>
-              Today / this week / this month are estimates — TummyTime doesn&apos;t compute these from your real
-              settlement history yet. Only &quot;Total net&quot; reflects the settlements below.
-            </p>
+            <Stat tone="ink" label="Net, all time" value={naira(s.data.totalNetEarnings)} icon="wallet" sub={`${s.data.settlementsCount} settlements`} />
+            <Stat label="Today" value={naira(s.data.todayEarnings)} icon="clock" />
+            <Stat label="This week" value={naira(s.data.thisWeekEarnings)} icon="trend" />
+            <Stat tone="accent" label="This month" value={naira(s.data.thisMonthEarnings)} icon="chart" />
           </>
         )}
       </div>
 
-      <div className="vd-section">
-        <h2 className="vd-section-title">Settlements</h2>
-        {isLoadingSettlements ? (
-          <p className="vp-empty">Loading settlements…</p>
-        ) : isSettlementsError ? (
-          <div className="vp-empty">
-            <p className="vp-empty-title">Couldn&apos;t load settlements</p>
-            <p className="vp-empty-sub">Please check your connection and try again.</p>
+      {rows.length > 0 && (
+        <div className="panel grid gap-6 p-6 sm:grid-cols-3">
+          <div>
+            <p className="t-eyebrow">Awaiting payout</p>
+            <p className="t-num mt-2 text-[28px] font-semibold">{naira(pending)}</p>
           </div>
-        ) : settlements.length === 0 ? (
-          <p className="vp-empty">No settlements yet.</p>
+          <div>
+            <p className="t-eyebrow">Gross sales settled</p>
+            <p className="t-num mt-2 text-[28px] font-semibold">{naira(gross)}</p>
+          </div>
+          <div>
+            <p className="t-eyebrow">Platform commission</p>
+            <p className="t-num mt-2 text-[28px] font-semibold">{naira(commission)}</p>
+            {gross > 0 && <p className="text-[12.5px] text-mute">{((commission / gross) * 100).toFixed(1)}% effective rate</p>}
+          </div>
+        </div>
+      )}
+
+      <section>
+        <h2 className="mb-4 text-[24px]">Settlements</h2>
+        {st.isLoading ? (
+          <div className="skel h-48 rounded-[20px]" />
+        ) : rows.length === 0 ? (
+          <Empty icon="bank" title="No settlements yet" body="Payouts appear here once delivered orders are settled to your bank." />
         ) : (
-          <div className="vd-table-wrap">
-            <table className="vd-table">
-              <thead>
-                <tr>
-                  <th>Reference</th>
-                  <th>Gross</th>
-                  <th>Commission</th>
-                  <th>Other charges</th>
-                  <th>Net</th>
-                  <th>Payout date</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
+          <div className="panel overflow-x-auto p-2">
+            <table className="dtable">
+              <thead><tr><th>Reference</th><th>Date</th><th className="text-right">Gross</th><th className="text-right">Commission</th><th className="text-right">Other</th><th className="text-right">Net</th><th>Status</th></tr></thead>
               <tbody>
-                {settlements.map((s) => (
-                  <tr key={s.id}>
-                    <td>{s.reference}</td>
-                    <td>{formatNaira(Number(s.grossAmount))}</td>
-                    <td>{formatNaira(Number(s.platformCommission))}</td>
-                    <td>{formatNaira(Number(s.otherCharges ?? 0))}</td>
-                    <td>{formatNaira(Number(s.netEarnings))}</td>
-                    <td>{formatDate(s.payoutDate)}</td>
-                    <td>
-                      <span className={`op-badge op-badge--${s.status === "paid" ? "success" : "pending"}`}>{s.status}</span>
-                    </td>
+                {rows.map((r) => (
+                  <tr key={r.id}>
+                    <td className="t-num font-semibold">{r.reference}</td>
+                    <td className="text-mute">{dateShort(r.payoutDate ?? r.createdAt ?? "")}</td>
+                    <td className="t-num text-right">{naira(Number(r.grossAmount))}</td>
+                    <td className="t-num text-right text-pepper">−{naira(Number(r.platformCommission))}</td>
+                    <td className="t-num text-right text-mute">{r.otherCharges ? `−${naira(Number(r.otherCharges))}` : "—"}</td>
+                    <td className="t-num text-right font-bold">{naira(Number(r.netEarnings))}</td>
+                    <td><Stamp status={r.status}>{r.status === "paid" ? "Paid" : "Pending"}</Stamp></td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
         )}
-      </div>
-    </>
+      </section>
+    </div>
   );
 }

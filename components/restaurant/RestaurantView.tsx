@@ -1,578 +1,313 @@
 "use client";
 
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useCart } from "@/lib/CartContext";
-import { useGetMenuQuery, useGetRestaurantQuery } from "@/features/restaurants/restaurantsApi";
-import type { MenuItem } from "@/features/restaurants/types";
-import { getMenuItemDisplayMeta, getRestaurantDisplayMeta } from "@/lib/storefront/displayMeta";
 import { useFavorites } from "@/lib/useFavorites";
-import { normalizeApiError, getErrorMessage } from "@/lib/utils/apiError";
-import { isDummyId } from "@/lib/dummy/isDummyId";
-import { DUMMY_RESTAURANTS, dummyMenuItemsFor } from "@/lib/dummy/restaurants.dummy";
-import { SafeImage } from "@/components/ui/SafeImage";
-import { Rating } from "@/components/ui/Rating";
-import { QuantityStepper } from "@/components/ui/QuantityStepper";
-import { EmptyState } from "@/components/ui/EmptyState";
-import { Skeleton } from "@/components/ui/Skeleton";
-import { DummyBanner } from "@/components/ui/DummyBanner";
-import { DummyStrip } from "@/components/ui/DummyStrip";
-import {
-  ClockIcon,
-  DeliveryIcon,
-  ReceiptIcon,
-  MapPinIcon,
-  HeartIcon,
-  ExternalLinkIcon,
-  SearchIcon,
-  ChevronLeftIcon,
-  CloseIcon,
-  FlameIcon,
-  LeafIcon,
-  AlertTriangleIcon,
-  UtensilsIcon,
-} from "@/components/icons";
-import { Map } from "@/components/maps/Map";
+import { useGetMenuQuery, useGetRestaurantQuery } from "@/features/restaurants/restaurantsApi";
+import { useGetMenuDetailsQuery } from "@/features/discovery/discoveryApi";
+import type { MenuItem } from "@/features/restaurants/types";
+import { naira } from "@/lib/format";
+import { getErrorMessage } from "@/lib/utils/apiError";
+import { cn } from "@/lib/utils/cn";
+import { Icon } from "@/components/ds/Icon";
+import { Empty, ErrorState, Stamp } from "@/components/ds/Feedback";
+import { useToast } from "@/components/ds/Toast";
+import { Cover } from "@/components/discovery/Cover";
+import { ItemSheet } from "./ItemSheet";
+import { ReviewsPanel } from "./ReviewsPanel";
 
-function formatNaira(n: number) {
-  return `₦${n.toLocaleString("en-NG")}`;
+const Map = dynamic(() => import("@/components/maps/Map").then((m) => m.Map), { ssr: false, loading: () => <div className="skel h-[220px]" /> });
+
+function slug(s: string) {
+  return `cat-${s.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
 }
 
-interface ModalState {
-  item: MenuItem;
-  qty: number;
-}
+export function RestaurantView({ restaurantId }: { restaurantId: string }) {
+  const toast = useToast();
+  const { data: r, isLoading, isError, error, refetch } = useGetRestaurantQuery(restaurantId);
+  const { data: menu = [], isLoading: menuLoading } = useGetMenuQuery(restaurantId);
+  const { data: details } = useGetMenuDetailsQuery(restaurantId);
+  const { cart, addItem, updateNote } = useCart();
+  const { isFavorite, toggle } = useFavorites();
+  const [q, setQ] = useState("");
+  const [active, setActive] = useState<string | null>(null);
+  const [open, setOpen] = useState<MenuItem | null>(null);
+  const [tab, setTab] = useState<"menu" | "reviews" | "info">("menu");
+  const sectionRefs = useRef<Record<string, HTMLElement | null>>({});
 
-/** Stable reference for "no real menu yet" — a fresh `[]` literal every render defeats useMemo/the React Compiler's own memoization downstream. */
-const EMPTY_MENU_ITEMS: MenuItem[] = [];
+  // Prefer the nested v1 menu (variants/extras/discounts, hides out-of-stock if the vendor asked).
+  const items: MenuItem[] = useMemo(() => (details?.menu?.length ? (details.menu as MenuItem[]) : menu), [details, menu]);
+  const detailById = useMemo(() => new globalThis.Map((details?.menu ?? []).map((d) => [d.id, d])), [details]);
 
-function RestaurantViewSkeleton() {
-  return (
-    <div className="rp-shell" aria-hidden>
-      <aside className="rp-left">
-        <div className="rp-hero">
-          <Skeleton style={{ width: "100%", height: 300, borderRadius: 0 }} />
-        </div>
-        <div className="rp-hero__card" style={{ marginTop: -20 }}>
-          <Skeleton style={{ width: "70%", height: 22 }} />
-          <Skeleton style={{ width: "45%", height: 14 }} />
-          <Skeleton style={{ width: "100%", height: 70 }} />
-        </div>
-      </aside>
-      <div className="rp-right">
-        <div className="rp-right__menu">
-          <Skeleton style={{ width: "30%", height: 20, margin: "24px 0 16px" }} />
-          {Array.from({ length: 4 }).map((_, i) => (
-            <Skeleton key={i} style={{ height: 92, marginBottom: 12 }} />
+  const grouped = useMemo(() => {
+    const term = q.trim().toLowerCase();
+    const g = new globalThis.Map<string, MenuItem[]>();
+    for (const it of items) {
+      if (term && !`${it.name} ${it.description ?? ""}`.toLowerCase().includes(term)) continue;
+      const c = it.category || "Menu";
+      g.set(c, [...(g.get(c) ?? []), it]);
+    }
+    return [...g.entries()];
+  }, [items, q]);
+
+  useEffect(() => {
+    if (tab !== "menu") return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) if (e.isIntersecting) setActive(e.target.getAttribute("data-cat"));
+      },
+      { rootMargin: "-140px 0px -65% 0px" },
+    );
+    Object.values(sectionRefs.current).forEach((el) => el && io.observe(el));
+    return () => io.disconnect();
+  }, [grouped, tab]);
+
+  if (isLoading) {
+    return (
+      <div>
+        <div className="skel aspect-[21/8] w-full rounded-[28px]" />
+        <div className="skel mt-6 h-10 w-1/2" />
+        <div className="mt-8 grid gap-4 md:grid-cols-2">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <div key={i} className="skel h-32" />
           ))}
         </div>
       </div>
-    </div>
-  );
-}
-
-/**
- * Adapted from the `frontend` branch's app/vendors/restaurants/[id]/
- * RestaurantClient.tsx. Real TMT-BE-V1 data via restaurantsApi instead of
- * the source's lib/restaurantData.ts mock dataset.
- *
- * "TummyTime 2.0" marketplace redesign: layered hero (image → gradient
- * scrim → identity text, floating info card underneath) replaces the old
- * image-then-plain-info-block layout; every emoji (📍🛵📋❤️🤍🔗✕🌶️🌱🔥⚠️)
- * is now a real icon (components/icons.tsx); the category nav is a real
- * sticky scroll-spy (IntersectionObserver — the source branch had this
- * exact pattern, it just wasn't ported when this page was rebuilt against
- * real data) instead of click-to-swap-the-visible-section; all categories
- * render in one continuous scroll now, which is what makes the scroll-spy
- * meaningful. Delivery ETA/fee/min-order/reviews/tags/popular-spicy-
- * vegetarian badges are real fields with a deterministic placeholder
- * fallback (lib/storefront/displayMeta.ts) where the backend doesn't have
- * them yet. Save/Share are genuinely wired (lib/useFavorites.ts, Web
- * Share API / clipboard). The floating cart bar/drawer that used to live
- * here moved to a global MiniCartBar (components/cart/), mounted once in
- * app/layout.tsx — it now follows the customer everywhere, not just this
- * page.
- */
-export function RestaurantView({ restaurantId }: { restaurantId: string }) {
-  const isDummyRestaurantId = isDummyId(restaurantId);
-  const {
-    data: fetchedRestaurant,
-    isLoading: isLoadingRestaurant,
-    isError: isRestaurantError,
-    error: restaurantError,
-    refetch: refetchRestaurant,
-  } = useGetRestaurantQuery(restaurantId, { skip: isDummyRestaurantId });
-  const {
-    data: fetchedMenuItems,
-    isLoading: isLoadingMenu,
-    isError: isMenuError,
-    error: menuError,
-    refetch: refetchMenu,
-  } = useGetMenuQuery(restaurantId, { skip: isDummyRestaurantId });
-  const { cart, addItem } = useCart();
-  const { isFavorite, toggle: toggleFavorite } = useFavorites();
-
-  // A dummy restaurantId (from a dummy card on the listing page) never
-  // hits the real queries above at all — it renders straight from lib/
-  // dummy/restaurants.dummy.ts. A *real* restaurant with a genuinely
-  // empty menu (isSuccess, zero items — never on loading/error) also
-  // falls back to dummy dishes rather than a bare "no menu" message, per
-  // the same "show something rather than nothing, but say so clearly"
-  // rule as every other list/detail page in the marketplace.
-  const restaurant = isDummyRestaurantId
-    ? (DUMMY_RESTAURANTS.find((r) => r.id === restaurantId) ?? DUMMY_RESTAURANTS[0])
-    : fetchedRestaurant;
-  const realMenuItems = fetchedMenuItems ?? EMPTY_MENU_ITEMS;
-  const isMenuDummy = !isDummyRestaurantId && !isLoadingMenu && !isMenuError && Boolean(restaurant) && realMenuItems.length === 0;
-  const isAnyDummy = isDummyRestaurantId || isMenuDummy;
-  // Memoized so this has a stable reference across renders when it's the
-  // real (already-stable) query data — dummyMenuItemsFor() itself returns
-  // a fresh array each call, which would otherwise defeat the `categories`
-  // useMemo (and the React Compiler's own memoization) below.
-  const menuItems = useMemo(() => {
-    if (isDummyRestaurantId) return dummyMenuItemsFor(restaurantId);
-    if (isMenuDummy) return dummyMenuItemsFor(restaurant?.id ?? restaurantId);
-    return realMenuItems;
-  }, [isDummyRestaurantId, isMenuDummy, restaurantId, restaurant, realMenuItems]);
-
-  const [search, setSearch] = useState("");
-  const [activeCategory, setActiveCategory] = useState<string | null>(null);
-  const [modal, setModal] = useState<ModalState | null>(null);
-  const [shareState, setShareState] = useState<"idle" | "copied">("idle");
-
-  const rightPanelRef = useRef<HTMLDivElement>(null);
-  const categoryRefs = useRef<Record<string, HTMLElement | null>>({});
-
-  const categories = useMemo(() => {
-    const set = new Set(menuItems.map((i) => i.category).filter((c): c is string => Boolean(c)));
-    return Array.from(set);
-  }, [menuItems]);
-
-  // Derived at render time, not synced via an effect — categories only
-  // exist once the menu query resolves, so there's no valid initial
-  // useState value to seed. An explicit tab click or a scroll-spy update
-  // (below) still always wins once either has happened.
-  const effectiveCategory = activeCategory ?? categories[0] ?? null;
-
-  // Real scroll-spy: as the menu scrolls, highlight whichever category
-  // section is actually in view. Legitimate use of an effect (subscribing
-  // to a browser API, calling setState from its callback) — not the
-  // sync-on-render anti-pattern `effectiveCategory` above avoids.
-  useEffect(() => {
-    const panel = rightPanelRef.current;
-    if (!panel || categories.length === 0) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) setActiveCategory(entry.target.id);
-        }
-      },
-      { root: panel, rootMargin: "-15% 0px -70% 0px", threshold: 0 },
     );
+  }
+  if (isError || !r) return <ErrorState title="We couldn’t open this kitchen" message={getErrorMessage(error)} onRetry={refetch} />;
 
-    for (const cat of categories) {
-      const el = categoryRefs.current[cat];
-      if (el) observer.observe(el);
-    }
-    return () => observer.disconnect();
-  }, [categories, menuItems]);
+  const isOpen = r.isOpen && (!r.storeStatus || r.storeStatus === "OPEN");
+  const fav = isFavorite(r.id);
+  const inCart = cart.restaurantId === r.id ? cart.entries : [];
+  const cartQty = (id: string) => inCart.filter((e) => (e.item.baseId ?? e.item.id) === id).reduce((s, e) => s + e.qty, 0);
+  const subtotal = inCart.reduce((s, e) => s + Number(e.item.price) * e.qty, 0);
+  const prep = details?.effectivePrepTime;
+  const rating = r.rating != null ? Number(r.rating) : null;
+  const lat = r.lat ?? null;
+  const lng = r.lng ?? null;
 
-  const scrollToCategory = (cat: string) => {
-    setActiveCategory(cat);
-    const el = categoryRefs.current[cat];
-    const panel = rightPanelRef.current;
-    if (el && panel) {
-      panel.scrollTo({ top: el.offsetTop - 8, behavior: "smooth" });
-    }
-  };
-
-  const inThisCart = cart.restaurantId === restaurantId ? cart.entries : [];
-  const getCartQty = (id: string) => inThisCart.find((e) => e.item.id === id)?.qty ?? 0;
-
-  // Never orderable when any of this is sample data — a fake dish added
-  // to a real cart would try to check out against a restaurantId (or
-  // menuItemId) the backend has never heard of.
-  const canOrder = Boolean(restaurant?.isOpen) && !isAnyDummy;
-  const openModal = (item: MenuItem) => {
-    if (!canOrder || !item.available) return;
-    setModal({ item, qty: 1 });
-  };
-  const closeModal = () => setModal(null);
-  const modalTotal = modal ? Number(modal.item.price) * modal.qty : 0;
-
-  const handleAddToCart = () => {
-    if (!modal || !restaurant) return;
-    addItem(restaurantId, restaurant.name, modal.item, modal.qty);
-    closeModal();
-  };
-
-  const handleShare = async () => {
-    const url = typeof window !== "undefined" ? window.location.href : "";
+  const share = async () => {
+    const url = window.location.href;
     try {
-      if (typeof navigator !== "undefined" && navigator.share) {
-        await navigator.share({ title: restaurant?.name, url });
-        return;
+      if (navigator.share) await navigator.share({ title: r.name, url });
+      else {
+        await navigator.clipboard.writeText(url);
+        toast.show("Link copied");
       }
-      await navigator.clipboard.writeText(url);
-      setShareState("copied");
     } catch {
-      // Share sheet dismissed, or clipboard unavailable — neither is worth surfacing.
+      /* user dismissed share sheet */
     }
   };
 
-  useEffect(() => {
-    if (shareState !== "copied") return;
-    const t = setTimeout(() => setShareState("idle"), 2000);
-    return () => clearTimeout(t);
-  }, [shareState]);
-
-  useEffect(() => {
-    document.body.style.overflow = modal ? "hidden" : "";
-    return () => {
-      document.body.style.overflow = "";
-    };
-  }, [modal]);
-
-  const filteredItems = search.trim()
-    ? menuItems.filter(
-        (i) =>
-          i.name.toLowerCase().includes(search.toLowerCase()) ||
-          (i.description ?? "").toLowerCase().includes(search.toLowerCase()),
-      )
-    : menuItems;
-  const itemsForCategory = (cat: string) => filteredItems.filter((i) => i.category === cat);
-
-  if (isLoadingRestaurant) {
-    return <RestaurantViewSkeleton />;
-  }
-
-  if (isRestaurantError || !restaurant) {
-    const normalized = normalizeApiError(restaurantError);
-    const notFound = normalized.status === 404;
-    return (
-      <EmptyState
-        icon={notFound ? UtensilsIcon : AlertTriangleIcon}
-        title={notFound ? "Restaurant not found" : "Couldn't load this restaurant"}
-        message={notFound ? "It may have closed, or the link is wrong." : normalized.message}
-        action={
-          <div style={{ display: "flex", gap: 10, justifyContent: "center" }}>
-            {!notFound && (
-              <button className="vp-empty-cta" onClick={() => refetchRestaurant()}>
-                Try again
-              </button>
-            )}
-            <Link href="/vendors/restaurants" className="vp-empty-cta">
-              ← Back to restaurants
-            </Link>
-          </div>
-        }
-      />
-    );
-  }
-
-  const meta = getRestaurantDisplayMeta(restaurant);
-  const saved = isFavorite(restaurant.id);
+  const jump = (cat: string) => {
+    const el = sectionRefs.current[cat];
+    if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 150, behavior: "smooth" });
+  };
 
   return (
-    <>
-      {isAnyDummy && (
-        <div style={{ padding: "12px 20px 0" }}>
-          <DummyBanner
-            message={
-              isDummyRestaurantId
-                ? "This is a sample restaurant page — not a real listing."
-                : "This restaurant hasn't published a menu yet — showing sample dishes so you can see how this page works."
-            }
-          />
-        </div>
-      )}
-      <div className="rp-shell">
-        <aside className="rp-left">
-          <div className="rp-hero">
-            <div className="rp-hero__media">
-              <SafeImage src={meta.coverImageUrl} alt={restaurant.name} fill className="rp-hero__img" priority />
-              <div className="rp-hero__scrim" aria-hidden />
-              <Link href="/vendors/restaurants" className="rp-hero__back" aria-label="Back to restaurants">
-                <ChevronLeftIcon width={18} height={18} />
-              </Link>
-              {meta.promoLabel && <span className="rp-hero__promo">{meta.promoLabel}</span>}
-              <div className="rp-hero__identity">
-                <h1 className="rp-hero__name">{restaurant.name}</h1>
-                <div className="rp-hero__meta-row">
-                  {restaurant.rating != null && <Rating value={Number(restaurant.rating)} count={meta.reviewCount} />}
-                  {restaurant.rating != null && restaurant.cuisine && <span className="rp-hero__dot" />}
-                  {restaurant.cuisine && <span>{restaurant.cuisine}</span>}
-                </div>
-              </div>
+    <div>
+      {/* Hero */}
+      <Cover src={r.coverImageUrl ?? r.imageUrl} name={r.name} className="aspect-[4/3] w-full sm:aspect-[21/8]" rounded="rounded-[28px]" dim={!isOpen}>
+        <div className="absolute inset-0 bg-gradient-to-t from-ink/85 via-ink/20 to-transparent" />
+        <div className="absolute inset-x-0 bottom-0 flex flex-col gap-4 p-5 text-paper sm:flex-row sm:items-end sm:justify-between sm:p-8">
+          <div style={{ animation: "rise .8s var(--ease-out-expo) both" }}>
+            <div className="flex flex-wrap gap-2">
+              {isOpen ? <Stamp tone="leaf" live className="bg-ink/50 !text-[#7fe0a8] backdrop-blur">Open now</Stamp> : <Stamp tone="pepper" className="bg-ink/50 backdrop-blur">Closed</Stamp>}
+              {r.cuisine && r.cuisine !== "General" && <span className="stamp bg-ink/40 backdrop-blur">{r.cuisine}</span>}
             </div>
-
-            <div className="rp-hero__card">
-              <div className="rp-hero__stats">
-                <span className="rp-hero__stat">
-                  <ClockIcon />
-                  {meta.deliveryEtaMinutes}–{meta.deliveryEtaMinutes + 10} min
-                </span>
-                <span className={`rp-hero__stat ${meta.deliveryFeeNaira === 0 ? "rp-hero__stat--free" : ""}`}>
-                  <DeliveryIcon />
-                  {meta.deliveryFeeNaira === 0 ? "Free delivery" : `${formatNaira(meta.deliveryFeeNaira)} delivery`}
-                </span>
-                <span className="rp-hero__stat">
-                  <ReceiptIcon />
-                  Min {formatNaira(meta.minimumOrderNaira)}
-                </span>
-              </div>
-
-              {!restaurant.isOpen && (
-                <div className="rp-hero__closed" role="status">
-                  <AlertTriangleIcon />
-                  <span>Currently closed — you can browse the menu, but ordering isn&apos;t available right now.</span>
-                </div>
-              )}
-
-              <div className="rp-hero__address">
-                <MapPinIcon width={15} height={15} />
-                <span>{restaurant.address}</span>
-              </div>
-
-              {restaurant.lat != null && restaurant.lng != null && (
-                <div className="rp-hero__map">
-                  <Map
-                    center={{ lat: restaurant.lat, lng: restaurant.lng }}
-                    zoom={15}
-                    markers={[{ id: restaurant.id, kind: "vendor", lat: restaurant.lat, lng: restaurant.lng }]}
-                    height={140}
-                  />
-                </div>
-              )}
-
-              {meta.tags.length > 0 && (
-                <div className="rp-tags">
-                  {meta.tags.map((tag) => (
-                    <span key={tag} className="rp-tag">
-                      {tag}
-                    </span>
-                  ))}
-                </div>
-              )}
-
-              <div className="rp-hero__actions">
-                <button
-                  type="button"
-                  className={`rp-action-btn ${saved ? "rp-action-btn--active" : ""}`}
-                  onClick={() => toggleFavorite(restaurant.id)}
-                  aria-pressed={saved}
-                >
-                  <HeartIcon style={saved ? { color: "var(--crimson-500)" } : undefined} />
-                  {saved ? "Saved" : "Save"}
-                </button>
-                <button type="button" className="rp-action-btn" onClick={() => void handleShare()}>
-                  <ExternalLinkIcon />
-                  {shareState === "copied" ? "Link copied" : "Share"}
-                </button>
-              </div>
-            </div>
+            <h1 className="t-display mt-4 text-[clamp(44px,7vw,96px)]">{r.name}</h1>
+            <p className="mt-2 flex items-center gap-1.5 text-[14px] text-paper/75">
+              <Icon name="pin" size={15} /> {r.address}
+            </p>
           </div>
-        </aside>
+          <div className="flex gap-2">
+            <button onClick={() => toggle(r.id)} className={cn("btn btn-icon", fav ? "bg-pepper text-white" : "bg-paper/15 text-paper backdrop-blur hover:bg-paper/25")} aria-pressed={fav} aria-label="Favourite">
+              <Icon name="heart" size={18} filled={fav} />
+            </button>
+            <button onClick={share} className="btn btn-icon bg-paper/15 text-paper backdrop-blur hover:bg-paper/25" aria-label="Share">
+              <Icon name="arrowUpRight" size={18} />
+            </button>
+          </div>
+        </div>
+      </Cover>
 
-        <div className="rp-right" ref={rightPanelRef}>
-          <div className="rp-right__sticky">
-            <div className="rp-right__search-wrap">
-              <SearchIcon />
-              <input
-                type="text"
-                className="rp-right__search"
-                placeholder={`Search ${restaurant.name.toLowerCase()}…`}
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-              {search && (
-                <button className="rp-search__clear" onClick={() => setSearch("")} aria-label="Clear search">
-                  <CloseIcon width={13} height={13} />
-                </button>
-              )}
-            </div>
+      {/* Fact strip */}
+      <div className="mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-[20px] border hairline bg-[var(--hair)] sm:grid-cols-4">
+        {[
+          { k: "Rating", v: rating && rating > 0 ? `★ ${rating.toFixed(1)}` : "New" },
+          { k: "Prep time", v: prep ? `${prep}–${prep + 10} min` : "—" },
+          { k: "Menu", v: `${items.length} items` },
+          { k: "Status", v: isOpen ? "Taking orders" : "Not taking orders" },
+        ].map((f) => (
+          <div key={f.k} className="bg-chalk px-5 py-4">
+            <p className="t-eyebrow">{f.k}</p>
+            <p className="t-num mt-1 text-[17px] font-semibold">{f.v}</p>
+          </div>
+        ))}
+      </div>
 
-            {categories.length > 0 && (
-              <div className="rp-right__tabs">
-                {categories.map((cat) => (
-                  <button
-                    key={cat}
-                    className={`rp-right__tab ${effectiveCategory === cat ? "rp-right__tab--active" : ""}`}
-                    onClick={() => scrollToCategory(cat)}
-                  >
+      <div className="tabs mt-8">
+        {(["menu", "reviews", "info"] as const).map((t) => (
+          <button key={t} data-active={tab === t} onClick={() => setTab(t)} className="capitalize">
+            {t}
+          </button>
+        ))}
+      </div>
+
+      {tab === "menu" && (
+        <div className="grid gap-10 pt-6 lg:grid-cols-[1fr_340px]">
+          <div>
+            <div className="sticky top-[68px] z-20 -mx-4 flex items-center gap-3 bg-paper/90 px-4 py-3 backdrop-blur-xl sm:-mx-0 sm:px-0">
+              <div className="input-group w-48 shrink-0 sm:w-64">
+                <span className="input-adorn">
+                  <Icon name="search" size={16} />
+                </span>
+                <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search menu" className="input !h-10 !rounded-full !text-[14px]" />
+              </div>
+              <div className="scroll-x flex gap-1.5">
+                {grouped.map(([cat]) => (
+                  <button key={cat} className="chip !h-9" data-active={(active ?? grouped[0]?.[0]) === cat} onClick={() => jump(cat)}>
                     {cat}
                   </button>
                 ))}
               </div>
+            </div>
+
+            {menuLoading && items.length === 0 ? (
+              <div className="mt-6 grid gap-4 md:grid-cols-2">
+                {Array.from({ length: 6 }).map((_, i) => (
+                  <div key={i} className="skel h-32" />
+                ))}
+              </div>
+            ) : grouped.length === 0 ? (
+              <Empty icon="utensils" title={q ? "Nothing on the menu matches" : "The menu is being written"} body={q ? "Try a shorter search." : "This kitchen hasn’t published dishes yet."} />
+            ) : (
+              grouped.map(([cat, list]) => (
+                <section key={cat} id={slug(cat)} data-cat={cat} ref={(el) => { sectionRefs.current[cat] = el; }} className="pt-8">
+                  <h2 className="mb-4 flex items-baseline gap-3 text-[26px]">
+                    {cat} <span className="t-num text-[13px] font-normal text-mute">{list.length}</span>
+                  </h2>
+                  <div className="grid gap-3 md:grid-cols-2">
+                    {list.map((it) => {
+                      const n = cartQty(it.id);
+                      const soldOut = !it.available || detailById.get(it.id)?.stockStatus === "OUT_OF_STOCK";
+                      return (
+                        <button
+                          key={it.id}
+                          onClick={() => setOpen(it)}
+                          disabled={soldOut}
+                          className={cn(
+                            "group relative flex gap-4 rounded-[20px] border bg-chalk p-3 text-left transition-all duration-300",
+                            n > 0 ? "border-ink" : "hairline hover:-translate-y-0.5 hover:shadow-[var(--shadow-2)]",
+                            soldOut && "opacity-55",
+                          )}
+                        >
+                          <div className="min-w-0 flex-1 py-1 pl-1">
+                            <p className="font-semibold leading-snug">{it.name}</p>
+                            {it.description && <p className="mt-1 line-clamp-2 text-[13.5px] text-mute">{it.description}</p>}
+                            <div className="mt-3 flex items-baseline gap-2">
+                              <span className="t-num text-[15px] font-semibold">{naira(it.discountPrice ?? it.price)}</span>
+                              {it.discountPrice && <span className="t-num text-[12.5px] text-mute line-through">{naira(it.price)}</span>}
+                              {soldOut && <span className="stamp text-pepper">Sold out</span>}
+                              {(detailById.get(it.id)?.variants.length ?? 0) > 0 && <span className="text-[12px] text-mute">· options</span>}
+                            </div>
+                          </div>
+                          <Cover src={it.imageUrl} name={it.name} className="size-28 shrink-0" rounded="rounded-[14px]">
+                            <span
+                              className={cn(
+                                "absolute bottom-2 right-2 grid size-8 place-items-center rounded-full shadow-md transition-transform duration-300 group-hover:scale-110",
+                                n > 0 ? "bg-ink text-paper" : "bg-chalk text-ink",
+                              )}
+                            >
+                              {n > 0 ? <span className="t-num text-[12.5px] font-bold">{n}</span> : <Icon name="plus" size={16} strokeWidth={2.4} />}
+                            </span>
+                          </Cover>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </section>
+              ))
             )}
           </div>
 
-          <div className="rp-right__menu">
-            {isLoadingMenu ? (
-              <div aria-hidden style={{ paddingTop: 8 }}>
-                {Array.from({ length: 3 }).map((_, i) => (
-                  <Skeleton key={i} style={{ height: 92, marginBottom: 12 }} />
-                ))}
+          {/* Bag */}
+          <aside className="hidden lg:block">
+            <div className="ticket sticky top-[92px] p-5 [--ticket-pad:20px]">
+              <p className="t-eyebrow">Your bag</p>
+              <p className="mt-1 font-display text-[22px] font-bold">{r.name}</p>
+              <div className="ticket-tear" />
+              {inCart.length === 0 ? (
+                <p className="py-6 text-center text-[14px] text-mute">Tap a dish to start your order.</p>
+              ) : (
+                <ul className="max-h-[320px] space-y-3 overflow-y-auto">
+                  {inCart.map((e) => (
+                    <li key={e.item.id} className="flex items-start gap-3 text-[14px]">
+                      <span className="t-num font-semibold">{e.qty}×</span>
+                      <span className="flex-1">{e.item.name}</span>
+                      <span className="t-num">{naira(Number(e.item.price) * e.qty)}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <div className="ticket-tear" />
+              <div className="flex items-baseline justify-between">
+                <span className="text-mute">Subtotal</span>
+                <span className="t-num text-[22px] font-semibold">{naira(subtotal)}</span>
               </div>
-            ) : isMenuError ? (
-              <EmptyState
-                icon={AlertTriangleIcon}
-                title="Couldn't load the menu"
-                message={getErrorMessage(menuError)}
-                action={
-                  <button className="vp-empty-cta" onClick={() => refetchMenu()}>
-                    Try again
-                  </button>
-                }
-              />
-            ) : menuItems.length === 0 ? (
-              <EmptyState icon={UtensilsIcon} title="No menu items yet" message="This restaurant hasn't added any menu items yet." />
+              <Link href="/cart" className={cn("btn btn-accent btn-lg btn-block mt-4", inCart.length === 0 && "pointer-events-none opacity-40")}>
+                Checkout <Icon name="arrowRight" size={17} />
+              </Link>
+              {!isOpen && <p className="mt-3 text-center text-[12.5px] text-pepper-deep">This kitchen isn’t taking orders right now.</p>}
+            </div>
+          </aside>
+        </div>
+      )}
+
+      {tab === "reviews" && (
+        <div className="pt-8">
+          <ReviewsPanel restaurantId={r.id} />
+        </div>
+      )}
+
+      {tab === "info" && (
+        <div className="grid gap-6 pt-8 lg:grid-cols-2">
+          <div className="panel p-6">
+            <p className="t-eyebrow">Find them</p>
+            <p className="mt-2 text-[16px] font-semibold">{r.address}</p>
+            {r.phone && (
+              <a href={`tel:${r.phone}`} className="btn btn-ghost btn-sm mt-4">
+                <Icon name="phone" size={15} /> {r.phone}
+              </a>
+            )}
+          </div>
+          <div className="overflow-hidden rounded-[20px] border hairline">
+            {lat != null && lng != null ? (
+              <Map center={{ lat: Number(lat), lng: Number(lng) }} zoom={15} markers={[{ id: r.id, kind: "vendor", lat: Number(lat), lng: Number(lng), label: r.name }]} height={260} />
             ) : (
-              categories.map((cat) => {
-                const items = itemsForCategory(cat);
-                if (!items.length) return null;
-                return (
-                  <section
-                    key={cat}
-                    id={cat}
-                    ref={(el) => {
-                      categoryRefs.current[cat] = el;
-                    }}
-                    className="rp-section"
-                  >
-                    <h2 className="rp-section__title">{cat}</h2>
-
-                    <div className="rp-list">
-                      {items.map((item) => {
-                        const qty = getCartQty(item.id);
-                        const itemMeta = getMenuItemDisplayMeta(item);
-                        const orderable = item.available && canOrder;
-                        return (
-                          <div
-                            key={item.id}
-                            className={`rp-list-item ${!orderable && !isAnyDummy ? "rp-list-item--unavailable" : ""}`}
-                            onClick={() => !isAnyDummy && openModal(item)}
-                          >
-                            <div className="rp-list-item__body">
-                              <p className="rp-list-item__name">
-                                {item.name}
-                                <span className="rp-list-item__badges">
-                                  {itemMeta.isSpicy && (
-                                    <span className="rp-tag" title="Spicy">
-                                      Spicy
-                                    </span>
-                                  )}
-                                  {itemMeta.isVegetarian && (
-                                    <LeafIcon
-                                      className="rp-list-item__badge-icon rp-list-item__badge-icon--veg"
-                                      role="img"
-                                      aria-label="Vegetarian"
-                                    />
-                                  )}
-                                </span>
-                              </p>
-                              {item.description && <p className="rp-list-item__desc">{item.description}</p>}
-                              <p className="rp-list-item__price">{formatNaira(Number(item.price))}</p>
-                              {qty > 0 && <span className="rp-list-item__in-cart">{qty} in cart</span>}
-                            </div>
-
-                            <div className="rp-list-item__img-wrap">
-                              {isAnyDummy && <DummyStrip />}
-                              <SafeImage src={item.imageUrl} alt={item.name} fill className="rp-list-item__img" />
-                              {itemMeta.isPopular && !isAnyDummy && (
-                                <span className="rp-list-item__badge">
-                                  <FlameIcon />
-                                  Popular
-                                </span>
-                              )}
-                              {!orderable && !isAnyDummy && (
-                                <div className="rp-list-item__sold-out">{!item.available ? "Sold out" : "Closed"}</div>
-                              )}
-                              {orderable && (
-                                <button
-                                  className="rp-list-item__add"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    openModal(item);
-                                  }}
-                                  aria-label={`Add ${item.name}`}
-                                >
-                                  <span aria-hidden style={{ fontSize: "0.9rem", lineHeight: 1 }}>
-                                    +
-                                  </span>
-                                  Add
-                                </button>
-                              )}
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </section>
-                );
-              })
+              <div className="grid h-[260px] place-items-center bg-paper-2 text-[14px] text-mute">Location pin not set by the vendor</div>
             )}
           </div>
         </div>
-      </div>
-
-      {/* ── ITEM MODAL ── */}
-      {modal && (
-        <>
-          <div className="rp-modal-backdrop" onClick={closeModal} />
-          <div className="rp-modal" role="dialog" aria-modal="true" aria-label={modal.item.name}>
-            <button className="rp-modal__close" onClick={closeModal} aria-label="Close">
-              <CloseIcon width={15} height={15} />
-            </button>
-
-            <div className="rp-modal__img-wrap">
-              <SafeImage src={modal.item.imageUrl} alt={modal.item.name} fill className="rp-modal__img" />
-            </div>
-
-            <div className="rp-modal__body">
-              {(() => {
-                const itemMeta = getMenuItemDisplayMeta(modal.item);
-                if (!itemMeta.isPopular && !itemMeta.isSpicy && !itemMeta.isVegetarian) return null;
-                return (
-                  <div className="rp-modal__badges">
-                    {itemMeta.isPopular && (
-                      <span className="rp-modal__badge">
-                        <FlameIcon />
-                        Popular
-                      </span>
-                    )}
-                    {itemMeta.isSpicy && <span className="rp-modal__badge">Spicy</span>}
-                    {itemMeta.isVegetarian && (
-                      <span className="rp-modal__badge">
-                        <LeafIcon />
-                        Vegetarian
-                      </span>
-                    )}
-                  </div>
-                );
-              })()}
-              <h2 className="rp-modal__name">{modal.item.name}</h2>
-              {modal.item.description && <p className="rp-modal__desc">{modal.item.description}</p>}
-              <p className="rp-modal__base-price">
-                {formatNaira(Number(modal.item.price))} <span>Per item</span>
-              </p>
-            </div>
-
-            <div className="rp-modal__footer">
-              <QuantityStepper
-                value={modal.qty}
-                onDecrease={() => setModal((m) => (m ? { ...m, qty: Math.max(1, m.qty - 1) } : m))}
-                onIncrease={() => setModal((m) => (m ? { ...m, qty: m.qty + 1 } : m))}
-              />
-              <button className="rp-modal__add-btn" onClick={handleAddToCart}>
-                <span>Add to cart</span>
-                <span className="rp-modal__add-price">{formatNaira(modalTotal)}</span>
-              </button>
-            </div>
-          </div>
-        </>
       )}
-    </>
+
+      <ItemSheet
+        item={open}
+        detail={open ? detailById.get(open.id) : undefined}
+        open={!!open}
+        onClose={() => setOpen(null)}
+        canOrder={isOpen}
+        onAdd={(line, qty, note) => {
+          const switching = cart.restaurantId && cart.restaurantId !== r.id;
+          addItem(r.id, r.name, line, qty);
+          if (note) updateNote(line.id, note);
+          setOpen(null);
+          toast.success(`${qty}× ${line.name}`, switching ? "Started a new bag — one kitchen per order." : "Added to your bag");
+        }}
+      />
+    </div>
   );
 }

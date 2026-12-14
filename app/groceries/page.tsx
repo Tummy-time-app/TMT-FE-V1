@@ -1,28 +1,24 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { Navigation } from "@/components/nav/Navigation";
-import { RestaurantsList } from "@/components/vendor/RestaurantsList";
-import "@/app/vendors-listing.css";
+import { CustomerShell } from "@/components/shell/CustomerShell";
+import { StorefrontDirectory } from "@/components/discovery/StorefrontDirectory";
 
-export const metadata: Metadata = {
-  title: "Groceries — TummyTime",
-  description: "Order groceries and household essentials from nearby stores on TummyTime.",
-};
+export const metadata: Metadata = { title: "Groceries" };
 
 export default function GroceriesPage() {
   return (
-    <>
-      <Navigation />
+    <CustomerShell>
       <Suspense fallback={null}>
-        <RestaurantsList
+        <StorefrontDirectory
           businessType="grocery"
-          heading="Groceries near you"
-          subtitle="Order groceries and essentials around {location}"
+          eyebrow="Groceries"
+          title="Fill the fridge"
+          accent="without the traffic."
+          blurb="Supermarket staples from stores near you — rice, oil, noodles, nappies, the lot."
           noun="grocery store"
-          searchPlaceholder="Search grocery stores…"
-          emptyIconKey="basket"
+          emptyIcon="basket"
         />
       </Suspense>
-    </>
+    </CustomerShell>
   );
 }

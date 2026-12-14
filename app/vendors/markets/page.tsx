@@ -1,18 +1,13 @@
 import type { Metadata } from "next";
-import { Navigation } from "@/components/nav/Navigation";
-import { MarketsIndex } from "@/components/vendor/MarketsIndex";
-import "@/app/vendors-listing.css";
+import { CustomerShell } from "@/components/shell/CustomerShell";
+import { MarketsIndex } from "@/components/discovery/MarketsIndex";
 
-export const metadata: Metadata = {
-  title: "Markets — TummyTime",
-  description: "Browse local markets and their vendors near you on TummyTime.",
-};
+export const metadata: Metadata = { title: "Local markets" };
 
 export default function MarketsPage() {
   return (
-    <>
-      <Navigation />
+    <CustomerShell>
       <MarketsIndex />
-    </>
+    </CustomerShell>
   );
 }

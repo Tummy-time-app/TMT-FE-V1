@@ -1,18 +1,13 @@
 import type { Metadata } from "next";
-import { Navigation } from "@/components/nav/Navigation";
-import { FreeDeliveryView } from "@/components/rewards/FreeDeliveryView";
-import "@/app/rewards.css";
+import { CustomerShell } from "@/components/shell/CustomerShell";
+import { FreeDeliveryView } from "@/components/rewards/RewardsViews";
 
-export const metadata: Metadata = {
-  title: "Free Deliveries — TummyTime",
-  description: "Unlock free delivery perks on TummyTime.",
-};
+export const metadata: Metadata = { title: "Free deliveries" };
 
-export default function FreeDeliveriesPage() {
+export default function Page() {
   return (
-    <>
-      <Navigation />
+    <CustomerShell>
       <FreeDeliveryView />
-    </>
+    </CustomerShell>
   );
 }

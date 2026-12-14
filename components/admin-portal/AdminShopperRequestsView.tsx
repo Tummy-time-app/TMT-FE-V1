@@ -2,145 +2,88 @@
 
 import { useState } from "react";
 import { useListShopperRequestsQuery, useUpdateShopperRequestStatusMutation } from "@/features/admin/adminShopperRequestsApi";
-import type { ShopperRequest } from "@/features/personalShopper/types";
-import { AdminTable, type AdminTableColumn } from "./AdminTable";
+import type { ShopperRequest, ShopperRequestStatus } from "@/features/personalShopper/types";
+import { naira, relativeTime, shortId } from "@/lib/format";
 import { normalizeApiError } from "@/lib/utils/apiError";
+import { Empty, ErrorState, Spinner, Stamp } from "@/components/ds/Feedback";
+import { useToast } from "@/components/ds/Toast";
+import { AdminHeader, Pager } from "./AdminKit";
 
-const LIMIT = 20;
+const COLS: ShopperRequestStatus[] = ["submitted", "assigned", "shopping", "completed"];
+const LABEL: Record<ShopperRequestStatus, string> = { submitted: "New", assigned: "Assigned", shopping: "Shopping", completed: "Delivered", cancelled: "Cancelled" };
+const NEXT: Partial<Record<ShopperRequestStatus, ShopperRequestStatus>> = { assigned: "shopping", shopping: "completed" };
 
-const STATUS_TONE: Record<ShopperRequest["status"], string> = {
-  submitted: "pending",
-  assigned: "active",
-  shopping: "active",
-  completed: "success",
-  cancelled: "stopped",
-};
-
-function formatBudget(budget: ShopperRequest["budget"]) {
-  if (budget == null || budget === "") return "No budget set";
-  return `₦${Number(budget).toLocaleString()}`;
-}
-
-/**
- * Closes the same kind of gap the Riders admin page closed for rider
- * verification — Personal Shopper requests had a real create/list backend
- * (services/order-service/src/routes/shopperRequests.ts) but no admin UI to
- * ever advance a request past "submitted". `assignedShopperName` is free
- * text, not a real account — no shopper workforce/app exists.
- */
-export function AdminShopperRequestsView() {
-  const [page, setPage] = useState(1);
-  const [error, setError] = useState<string | null>(null);
-  const [shopperNameDrafts, setShopperNameDrafts] = useState<Record<string, string>>({});
-  const { data, isLoading, isError } = useListShopperRequestsQuery({ page, limit: LIMIT });
-  const [updateStatus, { isLoading: isUpdating }] = useUpdateShopperRequestStatusMutation();
-
-  const handleUpdate = async (id: string, status: ShopperRequest["status"], assignedShopperName?: string) => {
-    setError(null);
+function Card({ r }: { r: ShopperRequest }) {
+  const [update, { isLoading }] = useUpdateShopperRequestStatusMutation();
+  const [name, setName] = useState(r.assignedShopperName ?? "");
+  const toast = useToast();
+  const go = async (status: ShopperRequestStatus, assignedShopperName?: string) => {
     try {
-      await updateStatus({ id, status, assignedShopperName }).unwrap();
-    } catch (err) {
-      setError(normalizeApiError(err as never).message);
+      await update({ id: r.id, status, assignedShopperName }).unwrap();
+      toast.success(`Moved to ${LABEL[status]}`);
+    } catch (e) {
+      toast.error("Couldn’t update", normalizeApiError(e as never).message);
     }
   };
+  return (
+    <article className="ticket p-4">
+      <div className="flex items-start gap-3">
+        {r.photoDataUrl && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={r.photoDataUrl} alt="" className="size-12 rounded-[10px] object-cover" />
+        )}
+        <div className="min-w-0 flex-1">
+          <p className="font-semibold">{r.quantity}× {r.itemName}</p>
+          <p className="truncate text-[12.5px] text-mute">{[r.preferredBrand, r.preferredStore].filter(Boolean).join(" · ") || "Any brand / store"}</p>
+        </div>
+        {r.budget ? <span className="t-num text-[13px] font-semibold">≤{naira(Number(r.budget))}</span> : null}
+      </div>
+      <p className="mt-2 truncate text-[12.5px] text-mute">{r.deliveryAddress}</p>
+      <p className="t-num mt-1 text-[11.5px] text-mute-2">#{shortId(r.id)} · {r.createdAt ? relativeTime(r.createdAt) : ""}</p>
+      {r.status === "submitted" && (
+        <div className="mt-3 flex gap-2">
+          <input className="input !h-9 text-[13px]" placeholder="Shopper name" value={name} onChange={(e) => setName(e.target.value)} />
+          <button className="btn btn-accent btn-sm" disabled={!name.trim() || isLoading} onClick={() => go("assigned", name.trim())}>{isLoading ? <Spinner size={13} /> : "Assign"}</button>
+        </div>
+      )}
+      {r.assignedShopperName && r.status !== "submitted" && <p className="mt-2 text-[12.5px]">Shopper: <b>{r.assignedShopperName}</b></p>}
+      {NEXT[r.status] && <button className="btn btn-primary btn-sm btn-block mt-3" disabled={isLoading} onClick={() => go(NEXT[r.status]!)}>{isLoading ? <Spinner size={13} /> : `Mark ${LABEL[NEXT[r.status]!].toLowerCase()}`}</button>}
+      {r.status !== "completed" && r.status !== "cancelled" && <button className="mt-2 w-full text-center text-[12px] text-mute hover:text-pepper" onClick={() => go("cancelled")}>Cancel request</button>}
+    </article>
+  );
+}
 
-  const columns: AdminTableColumn<ShopperRequest>[] = [
-    {
-      key: "item",
-      label: "Item",
-      render: (r) => (
-        <div>
-          <p style={{ fontWeight: 600 }}>
-            {r.quantity}× {r.itemName}
-          </p>
-          {r.preferredBrand && <p className="vd-subtitle">Brand: {r.preferredBrand}</p>}
-          {r.preferredStore && <p className="vd-subtitle">Store: {r.preferredStore}</p>}
-        </div>
-      ),
-    },
-    { key: "budget", label: "Budget", render: (r) => formatBudget(r.budget) },
-    { key: "address", label: "Delivery to", render: (r) => r.deliveryAddress },
-    {
-      key: "status",
-      label: "Status",
-      render: (r) => (
-        <div>
-          <span className={`op-badge op-badge--${STATUS_TONE[r.status]}`}>{r.status}</span>
-          {r.assignedShopperName && <p className="vd-subtitle">Shopper: {r.assignedShopperName}</p>}
-        </div>
-      ),
-    },
-    {
-      key: "actions",
-      label: "Actions",
-      render: (r) => {
-        if (r.status === "submitted") {
-          const draft = shopperNameDrafts[r.id] ?? "";
-          return (
-            <div className="ad-row-actions">
-              <input
-                type="text"
-                placeholder="Shopper name"
-                value={draft}
-                onChange={(e) => setShopperNameDrafts((prev) => ({ ...prev, [r.id]: e.target.value }))}
-                className="vp-search-input"
-                style={{ width: 140 }}
-              />
-              <button
-                className="rd-btn rd-btn--primary"
-                disabled={isUpdating || !draft.trim()}
-                onClick={() => handleUpdate(r.id, "assigned", draft.trim())}
-              >
-                Assign
-              </button>
-              <button className="rd-btn rd-btn--ghost" disabled={isUpdating} onClick={() => handleUpdate(r.id, "cancelled")}>
-                Cancel
-              </button>
-            </div>
-          );
-        }
-        if (r.status === "assigned") {
-          return (
-            <div className="ad-row-actions">
-              <button className="rd-btn rd-btn--primary" disabled={isUpdating} onClick={() => handleUpdate(r.id, "shopping")}>
-                Start shopping
-              </button>
-              <button className="rd-btn rd-btn--ghost" disabled={isUpdating} onClick={() => handleUpdate(r.id, "cancelled")}>
-                Cancel
-              </button>
-            </div>
-          );
-        }
-        if (r.status === "shopping") {
-          return (
-            <button className="rd-btn rd-btn--primary" disabled={isUpdating} onClick={() => handleUpdate(r.id, "completed")}>
-              Mark completed
-            </button>
-          );
-        }
-        return <span className="vd-subtitle">No action needed</span>;
-      },
-    },
-  ];
+export function AdminShopperRequestsView() {
+  const [page, setPage] = useState(1);
+  const { data, isLoading, isError, error, refetch } = useListShopperRequestsQuery({ page, limit: 50 }, { pollingInterval: 30000 });
+  if (isError) return <ErrorState message={normalizeApiError(error as never).message} onRetry={refetch} />;
+  const rows = data?.data ?? [];
+  const cancelled = rows.filter((r) => r.status === "cancelled");
 
   return (
-    <>
-      <header className="vd-header">
-        <h1 className="vd-title">Shopper Requests</h1>
-        <p className="vd-subtitle">Assign and track Personal Shopper requests.</p>
-      </header>
-
-      {error && <p className="op-error">{error}</p>}
-
-      <AdminTable
-        columns={columns}
-        rows={data?.data ?? []}
-        rowKey={(r) => r.id}
-        isLoading={isLoading}
-        isError={isError}
-        emptyMessage="No shopper requests yet."
-        pagination={data ? { page: data.pagination.page, totalPages: data.pagination.totalPages, onPageChange: setPage } : undefined}
-      />
-    </>
+    <div>
+      <AdminHeader title="Shopper requests" sub="Assign a shopper, then move each request along." />
+      {isLoading ? (
+        <div className="grid gap-4 lg:grid-cols-4">{COLS.map((c) => <div key={c} className="skel h-80 rounded-[22px]" />)}</div>
+      ) : rows.length === 0 ? (
+        <Empty icon="basket" title="No requests yet" body="Personal-shopper requests from customers land here." />
+      ) : (
+        <div className="grid gap-4 lg:grid-cols-4">
+          {COLS.map((c) => {
+            const list = rows.filter((r) => r.status === c);
+            return (
+              <section key={c} className="rounded-[22px] bg-paper-2 p-3">
+                <h2 className="flex items-center justify-between px-2 pb-3 pt-1 font-display text-[17px] font-bold">
+                  {LABEL[c]} <span className="t-num rounded-full bg-ink px-2 text-[12px] text-paper">{list.length}</span>
+                </h2>
+                <div className="space-y-3">{list.length ? list.map((r) => <Card key={r.id} r={r} />) : <p className="py-6 text-center text-[13px] text-mute">Empty</p>}</div>
+              </section>
+            );
+          })}
+        </div>
+      )}
+      {cancelled.length > 0 && <p className="mt-6 text-[13px] text-mute"><Stamp status="cancelled">{cancelled.length} cancelled</Stamp></p>}
+      {data && <div className="mt-6"><Pager page={page} totalPages={data.pagination.totalPages} total={data.pagination.total} onChange={setPage} /></div>}
+    </div>
   );
 }
