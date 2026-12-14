@@ -1,221 +1,248 @@
 "use client";
 
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/features/auth/hooks";
 import { useGetOrderQuery, useUpdateOrderStatusMutation } from "@/features/orders/ordersApi";
+import { useCancelOrderMutation } from "@/features/discovery/discoveryApi";
 import { useGetRestaurantQuery } from "@/features/restaurants/restaurantsApi";
 import { CANCELABLE_STATUSES, ORDER_JOURNEY, ORDER_STATUS_META } from "@/features/orders/statusMeta";
+import type { OrderStatus } from "@/features/orders/types";
+import { isDevMode } from "@/lib/dev/devMode";
+import { dateTime, naira, shortId, timeOnly } from "@/lib/format";
 import { normalizeApiError } from "@/lib/utils/apiError";
-import { Map, type MapMarker } from "@/components/maps/Map";
+import { cn } from "@/lib/utils/cn";
+import { Icon, type IconName } from "@/components/ds/Icon";
+import { Empty, Stamp } from "@/components/ds/Feedback";
+import { ConfirmDialog } from "@/components/ds/Modal";
+import { useToast } from "@/components/ds/Toast";
+import { Avatar } from "@/components/ds/Layout";
 import { RewardSummary } from "@/components/rewards/RewardSummary";
+import { ReviewForm } from "./ReviewForm";
 
-function formatNaira(n: number) {
-  return `₦${n.toLocaleString("en-NG")}`;
-}
+const Map = dynamic(() => import("@/components/maps/Map").then((m) => m.Map), { ssr: false, loading: () => <div className="skel h-full" /> });
 
-function formatDateTime(iso?: string) {
-  if (!iso) return "";
-  return new Date(iso).toLocaleString("en-NG", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  });
-}
+const STEP_COPY: Partial<Record<OrderStatus, { title: string; body: string; icon: IconName }>> = {
+  pending: { title: "Order placed", body: "Waiting for the kitchen to accept.", icon: "receipt" },
+  confirmed: { title: "Kitchen accepted", body: "Your order is in the queue.", icon: "check" },
+  preparing: { title: "Cooking", body: "Pots on, it’s being made fresh.", icon: "flame" },
+  ready_for_pickup: { title: "Ready for pickup", body: "Packed and waiting for a rider.", icon: "bag" },
+  picked_up: { title: "Picked up", body: "Your rider has it.", icon: "bike" },
+  out_for_delivery: { title: "On the way", body: "Heading to you now.", icon: "navigation" },
+  delivered: { title: "Delivered", body: "Enjoy every bite.", icon: "home" },
+};
 
 export function OrderDetail({ orderId }: { orderId: string }) {
   const router = useRouter();
+  const toast = useToast();
   const { user, isAuthenticated, isSessionLoading } = useAuth();
+  const [confirmCancel, setConfirmCancel] = useState(false);
 
   useEffect(() => {
-    if (!isSessionLoading && !isAuthenticated) {
-      router.replace(`/login?redirect=/orders/${orderId}`);
-    }
+    if (!isSessionLoading && !isAuthenticated) router.replace(`/login?redirect=/orders/${orderId}`);
   }, [isSessionLoading, isAuthenticated, router, orderId]);
 
-  const { data: order, isLoading, isError } = useGetOrderQuery(orderId, { skip: !isAuthenticated });
+  const { data: order, isLoading, isError } = useGetOrderQuery(orderId, { skip: !isAuthenticated, pollingInterval: 15000 });
   const { data: restaurant } = useGetRestaurantQuery(order?.restaurantId ?? "", { skip: !order });
-  const [updateStatus, { isLoading: isCancelling }] = useUpdateOrderStatusMutation();
-  const [cancelError, setCancelError] = useState<string | null>(null);
+  const [cancelV1, { isLoading: c1 }] = useCancelOrderMutation();
+  const [cancelLegacy, { isLoading: c2 }] = useUpdateOrderStatusMutation();
 
-  if (isSessionLoading || !isAuthenticated || isLoading) {
+  if (isSessionLoading || isLoading) {
     return (
-      <div className="op-detail">
-        <p className="vp-empty">Loading…</p>
+      <div className="grid gap-8 lg:grid-cols-[1fr_380px]">
+        <div className="skel h-[460px] rounded-[28px]" />
+        <div className="skel h-[460px] rounded-[20px]" />
       </div>
     );
   }
-
   if (isError || !order) {
-    return (
-      <div className="op-detail">
-        <p className="vp-empty-title">Order not found</p>
-        <Link href="/orders" className="vp-empty-cta">
-          ← Back to your orders
-        </Link>
-      </div>
-    );
+    return <Empty icon="receipt" title="We can’t find that order" body="It may belong to another account." action={<Link href="/orders" className="btn btn-primary">Back to orders</Link>} />;
   }
 
   const meta = ORDER_STATUS_META[order.status];
-  const isStopped = order.status === "rejected" || order.status === "cancelled";
-  const currentStepIndex = ORDER_JOURNEY.indexOf(order.status === "rider_arrived" ? "picked_up" : order.status);
+  const stopped = order.status === "rejected" || order.status === "cancelled";
+  const idx = ORDER_JOURNEY.indexOf(order.status === "rider_arrived" ? "picked_up" : order.status);
   const canCancel = CANCELABLE_STATUSES.includes(order.status);
-
-  // Only real when both ends are known: the restaurant has a set location
-  // (features/restaurants/types.ts — most vendor-created stores don't yet)
-  // and this order was placed with a map-picked delivery address (older
-  // orders and hand-typed addresses have neither). No live GPS exists
-  // anywhere in this app (see components/maps/), so the rider pin below is
-  // a deterministic position derived from `order.status`, not a real feed
-  // — it moves vendor→delivery as the order progresses past "picked up",
-  // same honesty rule as the rest of this app's decorative-vs-real pieces.
-  const vendorPos = restaurant?.lat != null && restaurant?.lng != null ? { lat: restaurant.lat, lng: restaurant.lng } : null;
-  const deliveryPos = order.deliveryLat != null && order.deliveryLng != null ? { lat: order.deliveryLat, lng: order.deliveryLng } : null;
-  const showMap = !isStopped && vendorPos && deliveryPos;
-
+  const vendorPos = restaurant?.lat != null && restaurant?.lng != null ? { lat: Number(restaurant.lat), lng: Number(restaurant.lng) } : null;
+  const dropPos = order.deliveryLat != null && order.deliveryLng != null ? { lat: Number(order.deliveryLat), lng: Number(order.deliveryLng) } : null;
   let riderPos: { lat: number; lng: number } | null = null;
-  if (showMap) {
-    const pickedUpIndex = ORDER_JOURNEY.indexOf("picked_up");
-    const deliveredIndex = ORDER_JOURNEY.indexOf("delivered");
-    if (currentStepIndex >= pickedUpIndex) {
-      const frac = Math.min(1, Math.max(0, (currentStepIndex - pickedUpIndex) / (deliveredIndex - pickedUpIndex)));
-      riderPos = {
-        lat: vendorPos.lat + (deliveryPos.lat - vendorPos.lat) * frac,
-        lng: vendorPos.lng + (deliveryPos.lng - vendorPos.lng) * frac,
-      };
-    }
+  if (vendorPos && dropPos && idx >= ORDER_JOURNEY.indexOf("picked_up")) {
+    const p = ORDER_JOURNEY.indexOf("picked_up");
+    const d = ORDER_JOURNEY.indexOf("delivered");
+    const f = Math.min(1, (idx - p) / (d - p));
+    riderPos = { lat: vendorPos.lat + (dropPos.lat - vendorPos.lat) * f, lng: vendorPos.lng + (dropPos.lng - vendorPos.lng) * f };
   }
+  const subtotal = order.items.reduce((s, i) => s + i.unitPrice * i.quantity, 0);
 
-  const handleCancel = async () => {
-    setCancelError(null);
+  const doCancel = async () => {
     try {
-      await updateStatus({ id: order.id, status: "cancelled" }).unwrap();
-    } catch (err) {
-      setCancelError(normalizeApiError(err as never).message);
+      if (isDevMode) await cancelLegacy({ id: order.id, status: "cancelled" }).unwrap();
+      else await cancelV1(order.id).unwrap();
+      toast.success("Order cancelled", "If you paid from your wallet, the refund is on its way.");
+      setConfirmCancel(false);
+    } catch (e) {
+      toast.error("Couldn’t cancel", normalizeApiError(e as never).message);
     }
   };
 
   return (
-    <div className="op-detail">
-      <Link href="/orders" className="op-back-link">
-        ← Back to your orders
+    <div>
+      <Link href="/orders" className="mb-6 inline-flex items-center gap-1.5 text-[13px] font-semibold text-mute hover:text-ink">
+        <Icon name="arrowLeft" size={15} /> All orders
       </Link>
 
-      <div className="op-detail__header">
-        <div>
-          <p className="op-detail__vendor">{restaurant?.name ?? "Restaurant"}</p>
-        </div>
-        <span className={`op-badge op-badge--${meta.tone}`}>{meta.label}</span>
-      </div>
-      <p className="op-detail__id">
-        Order #{order.id.slice(0, 8)} · {formatDateTime(order.createdAt)}
-      </p>
-
-      {isStopped ? (
-        <div className="op-journey op-journey--stopped">
-          <p className="op-journey__stopped-label">
-            {order.status === "cancelled" ? "This order was cancelled." : "This order was rejected by the restaurant."}
-          </p>
-        </div>
-      ) : (
-        <div className="op-journey">
-          {ORDER_JOURNEY.map((step, i) => {
-            const done = i < currentStepIndex;
-            const current = i === currentStepIndex;
-            return (
-              <div
-                key={step}
-                className={`op-journey__step ${done ? "op-journey__step--done" : ""} ${current ? "op-journey__step--current" : ""}`}
-              >
-                {i < ORDER_JOURNEY.length - 1 && <div className="op-journey__line" />}
-                <span className="op-journey__dot">{done ? "✓" : ""}</span>
-                <span className="op-journey__label">{ORDER_STATUS_META[step].label}</span>
-              </div>
-            );
-          })}
-        </div>
-      )}
-
-      {showMap && (
-        <div style={{ marginTop: 16, marginBottom: 16 }}>
-          <h2 className="op-section-title">Delivery route</h2>
-          <Map
-            center={vendorPos}
-            zoom={13}
-            height={200}
-            route={[vendorPos, deliveryPos]}
-            markers={[
-              { id: "vendor", kind: "vendor", ...vendorPos },
-              { id: "delivery", kind: "customer", ...deliveryPos },
-              ...(riderPos ? ([{ id: "rider", kind: "rider", ...riderPos }] as MapMarker[]) : []),
-            ]}
-          />
-          {order.status === "out_for_delivery" && (
-            <p className="op-address" style={{ marginTop: 8 }}>
-              🛵 Your rider is on the way.
+      <div className="grid gap-8 lg:grid-cols-[1fr_400px]">
+        <div className="space-y-6">
+          {/* Status hero */}
+          <div className={cn("grain relative overflow-hidden rounded-[28px] p-6 sm:p-8", stopped ? "bg-paper-2" : order.status === "delivered" ? "bg-leaf text-paper" : "bg-ink text-paper")}>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="t-num text-[13px] opacity-60">{shortId(order.id)}</span>
+              <Stamp status={order.status} live={!stopped && order.status !== "delivered"} className={stopped ? "" : "!text-palm"}>{meta?.label}</Stamp>
+            </div>
+            <h1 className="t-display mt-4 text-[clamp(44px,6vw,80px)]">
+              {stopped ? (order.status === "cancelled" ? "Cancelled." : "Declined.") : STEP_COPY[order.status]?.title ?? meta?.label}
+            </h1>
+            <p className="mt-2 max-w-md text-[15.5px] opacity-75">
+              {stopped ? "This order won’t be delivered. Any wallet payment is refunded automatically." : STEP_COPY[order.status]?.body}
             </p>
+            {!stopped && order.status !== "delivered" && order.deliveryPin && (
+              <div className="mt-6 inline-flex items-center gap-4 rounded-[18px] bg-paper/10 px-5 py-3 backdrop-blur">
+                <span className="text-[13px] opacity-70">Handover PIN</span>
+                <span className="t-num text-[28px] font-bold tracking-[0.35em]">{order.deliveryPin}</span>
+              </div>
+            )}
+          </div>
+
+          {/* Map */}
+          {!stopped && vendorPos && dropPos && (
+            <div className="h-[320px] overflow-hidden rounded-[24px] border hairline">
+              <Map
+                center={riderPos ?? vendorPos}
+                zoom={13}
+                markers={[
+                  { id: "v", kind: "vendor", ...vendorPos, label: restaurant?.name },
+                  { id: "c", kind: "customer", ...dropPos, label: "You" },
+                  ...(riderPos ? [{ id: "r", kind: "rider" as const, ...riderPos }] : []),
+                ]}
+                route={[vendorPos, dropPos]}
+                height={320}
+              />
+            </div>
           )}
-        </div>
-      )}
 
-      {order.riderInfo && !isStopped && (
-        <div className="op-summary" style={{ marginBottom: 16 }}>
-          <p className="op-detail__vendor">{order.riderInfo.name ?? "Your rider"}</p>
-          {order.riderInfo.vehicle && <p className="op-address">{order.riderInfo.vehicle}{order.riderInfo.plateNumber ? ` · ${order.riderInfo.plateNumber}` : ""}</p>}
-          {order.riderInfo.phone && <p className="op-address">📞 {order.riderInfo.phone}</p>}
+          {/* Timeline */}
+          {!stopped && (
+            <div className="panel p-6">
+              <p className="t-eyebrow mb-5">Progress</p>
+              <ol className="relative">
+                {ORDER_JOURNEY.map((s, i) => {
+                  const copy = STEP_COPY[s];
+                  const done = i <= idx;
+                  const current = i === idx;
+                  return (
+                    <li key={s} className="relative flex gap-4 pb-6 last:pb-0">
+                      {i < ORDER_JOURNEY.length - 1 && <span className={cn("absolute left-[17px] top-9 h-[calc(100%-28px)] w-[2px]", i < idx ? "bg-ink" : "bg-paper-3")} />}
+                      <span className={cn("relative z-10 grid size-9 shrink-0 place-items-center rounded-full transition-all", done ? "bg-ink text-paper" : "bg-paper-2 text-mute-2", current && "ring-4 ring-pepper/25")}>
+                        <Icon name={copy?.icon ?? "check"} size={16} />
+                      </span>
+                      <div className="pt-1.5">
+                        <p className={cn("font-semibold", !done && "text-mute-2")}>{copy?.title}</p>
+                        {current && <p className="text-[13.5px] text-mute">{copy?.body}</p>}
+                      </div>
+                      {current && order.updatedAt && <span className="t-num ml-auto pt-1.5 text-[12.5px] text-mute">{timeOnly(order.updatedAt)}</span>}
+                    </li>
+                  );
+                })}
+              </ol>
+            </div>
+          )}
 
-          {["rider_arrived", "picked_up", "out_for_delivery"].includes(order.status) && order.deliveryPin && (
+          {order.riderInfo?.name && (
+            <div className="panel flex items-center gap-4 p-5">
+              <Avatar name={order.riderInfo.name} size={48} tone="accent" />
+              <div className="flex-1">
+                <p className="t-eyebrow">Your rider</p>
+                <p className="font-semibold">{order.riderInfo.name}</p>
+                <p className="text-[13px] text-mute">{[order.riderInfo.vehicle, order.riderInfo.plateNumber].filter(Boolean).join(" · ")}</p>
+              </div>
+              {order.riderInfo.phone && (
+                <a href={`tel:${order.riderInfo.phone}`} className="btn btn-primary btn-icon" aria-label="Call rider">
+                  <Icon name="phone" size={18} />
+                </a>
+              )}
+            </div>
+          )}
+
+          {order.status === "delivered" && user && (
             <>
-              <p className="op-address" style={{ marginTop: 10 }}>Give this code to your rider to confirm delivery:</p>
-              <span className="rwd-summary-row__value" style={{ fontSize: "1.3rem", letterSpacing: "0.3em" }}>{order.deliveryPin}</span>
+              <RewardSummary userId={user.id} orderId={order.id} />
+              <ReviewForm restaurantId={order.restaurantId} orderId={order.id} restaurantName={restaurant?.name} />
             </>
           )}
         </div>
-      )}
 
-      {order.status === "delivered" && user && (
-        <div style={{ marginBottom: 20 }}>
-          <RewardSummary userId={user.id} orderId={order.id} restaurantId={order.restaurantId} />
-        </div>
-      )}
-
-      <h2 className="op-section-title">Items</h2>
-      <div className="op-items">
-        {order.items.map((item, i) => (
-          <div key={`${item.menuItemId}-${i}`} className="op-item-row">
-            <div>
-              <p className="op-item-row__name">{item.name}</p>
-              <p className="op-item-row__qty">Qty {item.quantity}</p>
+        {/* Receipt */}
+        <aside>
+          <div className="ticket sticky top-[92px] p-6 [--ticket-pad:24px]">
+            <div className="flex items-center justify-between">
+              <p className="t-eyebrow">Receipt</p>
+              <span className="t-num text-[12px] text-mute">{dateTime(order.createdAt)}</span>
             </div>
-            <span className="op-item-row__price">{formatNaira(item.unitPrice * item.quantity)}</span>
+            <Link href={`/vendors/restaurants/${order.restaurantId}`} className="mt-1 block font-display text-[22px] font-bold hover:text-pepper">
+              {restaurant?.name ?? "Kitchen"}
+            </Link>
+            <div className="ticket-tear" />
+            <ul className="space-y-2.5 text-[14px]">
+              {order.items.map((i, k) => (
+                <li key={k} className="flex gap-3">
+                  <span className="t-num text-mute">{i.quantity}×</span>
+                  <span className="flex-1">{i.name}</span>
+                  <span className="t-num">{naira(i.unitPrice * i.quantity)}</span>
+                </li>
+              ))}
+            </ul>
+            <div className="ticket-tear" />
+            <div className="space-y-1.5 text-[14px]">
+              <div className="flex justify-between text-mute"><span>Items</span><span className="t-num">{naira(subtotal)}</span></div>
+              <div className="flex justify-between text-mute"><span>Payment</span><span>{order.paymentMethod === "wallet" ? "Wallet" : "On delivery"}{order.paymentStatus ? ` · ${order.paymentStatus}` : ""}</span></div>
+            </div>
+            <div className="mt-3 flex items-baseline justify-between">
+              <span className="font-semibold">Total</span>
+              <span className="t-num text-[28px] font-semibold">{naira(order.totalAmount)}</span>
+            </div>
+            {order.deliveryAddress && (
+              <>
+                <div className="ticket-tear" />
+                <p className="t-eyebrow">Delivering to</p>
+                <p className="mt-1 text-[14px]">{order.deliveryAddress}</p>
+              </>
+            )}
+            <div className="mt-6 flex flex-col gap-2">
+              {canCancel && (
+                <button className="btn btn-danger btn-block" onClick={() => setConfirmCancel(true)}>
+                  Cancel order
+                </button>
+              )}
+              <Link href="/help" className="btn btn-ghost btn-block">
+                <Icon name="help" size={16} /> Get help
+              </Link>
+            </div>
           </div>
-        ))}
+        </aside>
       </div>
 
-      <div className="op-summary">
-        <div className="op-summary__row op-summary__row--total">
-          <span>Total</span>
-          <span>{formatNaira(Number(order.totalAmount))}</span>
-        </div>
-        {order.deliveryAddress && (
-          <p className="op-address" style={{ marginTop: 10 }}>
-            📍 {order.deliveryAddress}
-          </p>
-        )}
-      </div>
-
-      {canCancel && (
-        <>
-          {cancelError && <p className="op-error">{cancelError}</p>}
-          <button className="op-cancel-btn" onClick={handleCancel} disabled={isCancelling}>
-            {isCancelling ? "Cancelling…" : "Cancel order"}
-          </button>
-        </>
-      )}
+      <ConfirmDialog
+        open={confirmCancel}
+        onClose={() => setConfirmCancel(false)}
+        onConfirm={doCancel}
+        busy={c1 || c2}
+        danger
+        title="Cancel this order?"
+        body="The kitchen hasn’t started cooking, so you can still cancel. Wallet payments are refunded automatically."
+        confirmLabel="Yes, cancel"
+      />
     </div>
   );
 }

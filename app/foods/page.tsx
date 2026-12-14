@@ -1,18 +1,13 @@
 import type { Metadata } from "next";
-import { Navigation } from "@/components/nav/Navigation";
+import { CustomerShell } from "@/components/shell/CustomerShell";
 import { FoodDiscovery } from "@/components/food/FoodDiscovery";
-import "@/app/food.css";
 
-export const metadata: Metadata = {
-  title: "Food — TummyTime",
-  description: "Discover popular dishes, deals, and Nigerian favourites across every restaurant on TummyTime.",
-};
+export const metadata: Metadata = { title: "Dishes" };
 
 export default function FoodsPage() {
   return (
-    <>
-      <Navigation />
+    <CustomerShell>
       <FoodDiscovery />
-    </>
+    </CustomerShell>
   );
 }

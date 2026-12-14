@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
-import { BlogView } from "@/components/marketing/BlogView";
+import { CustomerShell } from "@/components/shell/CustomerShell";
+import { BlogView } from "@/components/marketing/Marketing";
 
-export const metadata: Metadata = {
-  title: "Blog — TummyTime",
-  description: "Product updates, vendor stories, and what we're building next at TummyTime.",
-};
+export const metadata: Metadata = { title: "Journal" };
 
-export default function BlogPage() {
-  return <BlogView />;
+export default function Page() {
+  return (
+    <CustomerShell>
+      <BlogView />
+    </CustomerShell>
+  );
 }

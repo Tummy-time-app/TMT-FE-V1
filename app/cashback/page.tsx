@@ -1,18 +1,13 @@
 import type { Metadata } from "next";
-import { Navigation } from "@/components/nav/Navigation";
-import { CashbackView } from "@/components/rewards/CashbackView";
-import "@/app/rewards.css";
+import { CustomerShell } from "@/components/shell/CustomerShell";
+import { CashbackView } from "@/components/rewards/RewardsViews";
 
-export const metadata: Metadata = {
-  title: "Cashback — TummyTime",
-  description: "Earn cashback on your TummyTime orders.",
-};
+export const metadata: Metadata = { title: "Cashback" };
 
-export default function CashbackPage() {
+export default function Page() {
   return (
-    <>
-      <Navigation />
+    <CustomerShell>
       <CashbackView />
-    </>
+    </CustomerShell>
   );
 }

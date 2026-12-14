@@ -2,62 +2,72 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { useRegisterMutation } from "@/features/auth/authApi";
+import { setCredentials } from "@/features/auth/authSlice";
+import { defaultRouteForRole } from "@/features/auth/roleHome";
 import { registerSchema, type RegisterFormValues } from "@/features/auth/schemas";
-import type { RegisterPayload } from "@/features/auth/types";
+import type { AuthResponse, RegisterPayload } from "@/features/auth/types";
 import { normalizeApiError } from "@/lib/utils/apiError";
+import { useAppDispatch } from "@/store/hooks";
+import { Notice, PasswordInput, TextInput } from "@/components/ds/Form";
+import { Spinner } from "@/components/ds/Feedback";
+import { Icon } from "@/components/ds/Icon";
 import { cn } from "@/lib/utils/cn";
-import { EyeIcon, EyeOffIcon } from "@/components/icons";
+import { AuthHeading } from "./AuthShell";
+import { PhoneOtpFlow } from "./PhoneOtpFlow";
 import { ResendVerificationNotice } from "./ResendVerificationNotice";
 
-/**
- * Ported from the `frontend` branch's app/(auth)/register/page.tsx —
- * markup, field set, and the show/hide password eye button kept faithful
- * (see app/auth.css). Deliberate departures:
- *
- * 1. Real react-hook-form + zod validation and a real useRegisterMutation
- *    call in place of the source's local useState fields and a
- *    `setTimeout` that faked success — the source had no backend at all.
- * 2. Registration never logs the user in. TMT-BE-V1's user-service now
- *    requires email verification (added after this app was first wired up
- *    — see authApi.ts's doc comment): every register response is
- *    `{message, requiresVerification: true, user}` with no session, so on
- *    success this swaps to a "check your email" state instead of
- *    dispatching credentials and redirecting. The source's OTP-code verify
- *    page doesn't apply — TMT-BE-V1 confirms via an emailed link, not a
- *    code typed into this app.
- */
+function strength(pw: string): number {
+  let s = 0;
+  if (pw.length >= 8) s++;
+  if (/[A-Z]/.test(pw)) s++;
+  if (/[0-9]/.test(pw)) s++;
+  if (/[^A-Za-z0-9]/.test(pw) || pw.length >= 12) s++;
+  return s;
+}
+
 export function RegisterForm({
   role = "customer",
   redirectTo,
-  heading = "Create your account",
+  heading = "Pull up a chair.",
+  sub = "Create your TummyTime account in under a minute.",
+  eyebrow = "Create account",
   loginHref = "/login",
 }: {
-  /** Defaults to "customer" — pass "restaurant_owner" from the vendor signup page. */
   role?: RegisterPayload["role"];
-  /** Where the post-verification login link should eventually send them. */
   redirectTo?: string;
   heading?: string;
-  /** Defaults to "/login" — pass "/vendor/login" from the vendor signup page so "Log in" doesn't drop a vendor back onto the generic customer-branded form. */
+  sub?: string;
+  eyebrow?: string;
   loginHref?: string;
 }) {
+  const router = useRouter();
+  const dispatch = useAppDispatch();
   const [registerUser, { isLoading }] = useRegisterMutation();
   const [submittedEmail, setSubmittedEmail] = useState<string | null>(null);
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [mode, setMode] = useState<"email" | "phone">("email");
+  const [agreed, setAgreed] = useState(false);
 
   const {
     register,
     handleSubmit,
     setError,
+    watch,
     formState: { errors },
   } = useForm<RegisterFormValues>({ resolver: zodResolver(registerSchema) });
+  const pw = watch("password") ?? "";
+  const score = strength(pw);
 
   const onSubmit = async (values: RegisterFormValues) => {
+    if (!agreed) {
+      setError("root", { message: "Please accept the Terms and Privacy Policy to continue." });
+      return;
+    }
     try {
-      const { confirmPassword: _confirmPassword, ...rest } = values;
+      const { confirmPassword: _c, ...rest } = values;
       await registerUser({ ...rest, role }).unwrap();
       setSubmittedEmail(values.email);
     } catch (err) {
@@ -65,157 +75,84 @@ export function RegisterForm({
     }
   };
 
+  const finishOtp = (r: AuthResponse) => {
+    dispatch(setCredentials(r));
+    router.push(redirectTo ?? defaultRouteForRole(r.user.role));
+  };
+
   if (submittedEmail) {
-    const verifiedLoginHref = redirectTo
-      ? `${loginHref}?redirect=${encodeURIComponent(redirectTo)}`
-      : loginHref;
+    const verifiedLoginHref = redirectTo ? `${loginHref}?redirect=${encodeURIComponent(redirectTo)}` : loginHref;
     return (
       <>
-        <h1 className="auth-heading">Check your email</h1>
-        <p className="auth-subtext">
-          We sent a verification link to the address below. Click it to activate your account,
-          then log in.
-        </p>
-
+        <AuthHeading eyebrow="Almost there" title="Check your inbox" sub="We sent a verification link. Tap it to activate your account, then sign in." />
         <ResendVerificationNotice email={submittedEmail} />
-
-        <p className="auth-footer-text">
-          Wrong email?{" "}
-          <button type="button" className="auth-footer-link" onClick={() => setSubmittedEmail(null)}>
-            Go back
+        <div className="mt-6 flex items-center justify-between text-[14px]">
+          <button type="button" className="btn btn-bare font-semibold" onClick={() => setSubmittedEmail(null)}>
+            <Icon name="arrowLeft" size={15} /> Wrong email?
           </button>
-        </p>
-        <p className="auth-footer-text">
-          Already verified?{" "}
-          <Link href={verifiedLoginHref} className="auth-footer-link">
-            Log in
+          <Link href={verifiedLoginHref} className="font-semibold t-link">
+            Already verified? Sign in
           </Link>
-        </p>
+        </div>
       </>
     );
   }
 
   return (
     <>
-      <h1 className="auth-heading">{heading}</h1>
-      <p className="auth-subtext">Create an account to get started</p>
+      <AuthHeading eyebrow={eyebrow} title={heading} sub={sub} />
 
-      <form className="auth-form" onSubmit={handleSubmit(onSubmit)} noValidate>
-        <div className="auth-field">
-          <label htmlFor="name" className="auth-label">
-            Full name
-          </label>
-          <input
-            id="name"
-            type="text"
-            autoComplete="name"
-            placeholder="John Doe"
-            aria-invalid={!!errors.name}
-            className={cn("auth-input", errors.name && "auth-input--invalid")}
-            {...register("name")}
-          />
-          {errors.name && <p className="auth-error-text">{errors.name.message}</p>}
+      {role === "customer" && (
+        <div className="segmented mb-6 w-full">
+          <button type="button" className="flex-1" data-active={mode === "email"} onClick={() => setMode("email")}>
+            With email
+          </button>
+          <button type="button" className="flex-1" data-active={mode === "phone"} onClick={() => setMode("phone")}>
+            With phone
+          </button>
         </div>
+      )}
 
-        <div className="auth-field">
-          <label htmlFor="email" className="auth-label">
-            Email
-          </label>
-          <input
-            id="email"
-            type="email"
-            autoComplete="email"
-            placeholder="you@example.com"
-            aria-invalid={!!errors.email}
-            className={cn("auth-input", errors.email && "auth-input--invalid")}
-            {...register("email")}
-          />
-          {errors.email && <p className="auth-error-text">{errors.email.message}</p>}
-        </div>
-
-        <div className="auth-field">
-          <label htmlFor="phone" className="auth-label">
-            Phone number
-          </label>
-          <input
-            id="phone"
-            type="tel"
-            autoComplete="tel"
-            placeholder="+1 (555) 000-0000"
-            aria-invalid={!!errors.phone}
-            className={cn("auth-input", errors.phone && "auth-input--invalid")}
-            {...register("phone")}
-          />
-          {errors.phone && <p className="auth-error-text">{errors.phone.message}</p>}
-        </div>
-
-        <div className="auth-field">
-          <label htmlFor="password" className="auth-label">
-            Password
-          </label>
-          <div className="auth-input-wrap">
-            <input
-              id="password"
-              type={showPassword ? "text" : "password"}
-              autoComplete="new-password"
-              placeholder="••••••••"
-              aria-invalid={!!errors.password}
-              className={cn("auth-input", errors.password && "auth-input--invalid")}
-              {...register("password")}
-            />
-            <button
-              type="button"
-              className="auth-eye-btn"
-              onClick={() => setShowPassword((v) => !v)}
-              aria-label={showPassword ? "Hide password" : "Show password"}
-            >
-              {showPassword ? <EyeOffIcon className="size-[18px]" /> : <EyeIcon className="size-[18px]" />}
-            </button>
+      {mode === "phone" && role === "customer" ? (
+        <PhoneOtpFlow purpose="register" onAuthenticated={finishOtp} />
+      ) : (
+        <form className="space-y-4" onSubmit={handleSubmit(onSubmit)} noValidate>
+          <TextInput label="Full name" icon="user" autoComplete="name" placeholder="Ada Obi" error={errors.name?.message} {...register("name")} />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <TextInput label="Email" icon="mail" type="email" autoComplete="email" placeholder="you@example.com" error={errors.email?.message} {...register("email")} />
+            <TextInput label="Phone" icon="phone" type="tel" autoComplete="tel" placeholder="0803 123 4567" error={errors.phone?.message} {...register("phone")} />
           </div>
-          {errors.password && <p className="auth-error-text">{errors.password.message}</p>}
-        </div>
-
-        <div className="auth-field">
-          <label htmlFor="confirmPassword" className="auth-label">
-            Confirm password
-          </label>
-          <div className="auth-input-wrap">
-            <input
-              id="confirmPassword"
-              type={showConfirmPassword ? "text" : "password"}
-              autoComplete="new-password"
-              placeholder="••••••••"
-              aria-invalid={!!errors.confirmPassword}
-              className={cn("auth-input", errors.confirmPassword && "auth-input--invalid")}
-              {...register("confirmPassword")}
-            />
-            <button
-              type="button"
-              className="auth-eye-btn"
-              onClick={() => setShowConfirmPassword((v) => !v)}
-              aria-label={showConfirmPassword ? "Hide password" : "Show password"}
-            >
-              {showConfirmPassword ? (
-                <EyeOffIcon className="size-[18px]" />
-              ) : (
-                <EyeIcon className="size-[18px]" />
-              )}
-            </button>
+          <PasswordInput label="Password" autoComplete="new-password" placeholder="At least 8 characters" error={errors.password?.message} {...register("password")} />
+          <div className="-mt-1 flex gap-1.5" aria-hidden>
+            {[0, 1, 2, 3].map((i) => (
+              <span
+                key={i}
+                className={cn(
+                  "h-1 flex-1 rounded-full transition-colors duration-300",
+                  i < score ? (score <= 1 ? "bg-pepper" : score <= 2 ? "bg-palm" : "bg-leaf-bright") : "bg-paper-3",
+                )}
+              />
+            ))}
           </div>
-          {errors.confirmPassword && <p className="auth-error-text">{errors.confirmPassword.message}</p>}
-        </div>
+          <PasswordInput label="Confirm password" autoComplete="new-password" placeholder="Type it again" error={errors.confirmPassword?.message} {...register("confirmPassword")} />
+          <label className="flex cursor-pointer items-start gap-3 text-[13.5px] text-ink-3">
+            <input type="checkbox" className="check mt-0.5" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
+            <span>
+              I agree to the <Link href="/help" className="t-link font-semibold text-ink">Terms</Link> and{" "}
+              <Link href="/help" className="t-link font-semibold text-ink">Privacy Policy</Link>.
+            </span>
+          </label>
+          {errors.root && <Notice tone="error">{errors.root.message}</Notice>}
+          <button type="submit" className="btn btn-primary btn-lg btn-block !mt-6" disabled={isLoading}>
+            {isLoading ? <Spinner size={18} /> : (<>Create account <Icon name="arrowRight" size={17} /></>)}
+          </button>
+        </form>
+      )}
 
-        {errors.root && <p className="auth-error-text">{errors.root.message}</p>}
-
-        <button type="submit" disabled={isLoading} className="auth-submit-btn">
-          {isLoading ? <span className="auth-spinner" /> : "Create account"}
-        </button>
-      </form>
-
-      <p className="auth-footer-text">
+      <p className="mt-8 text-center text-[14px] text-mute">
         Already have an account?{" "}
-        <Link href={loginHref} className="auth-footer-link">
-          Log in
+        <Link href={loginHref} className="font-semibold text-ink t-link">
+          Sign in
         </Link>
       </p>
     </>

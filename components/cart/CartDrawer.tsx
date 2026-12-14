@@ -2,68 +2,53 @@
 
 import Link from "next/link";
 import { useCart } from "@/lib/CartContext";
-import { SafeImage } from "@/components/ui/SafeImage";
-import { QuantityStepper } from "@/components/ui/QuantityStepper";
-import { Sheet } from "@/components/ui/Sheet";
-import { StoreIcon } from "@/components/icons";
-import "./CartDrawer.css";
+import { naira } from "@/lib/format";
+import { Modal } from "@/components/ds/Modal";
+import { Icon } from "@/components/ds/Icon";
+import { Stepper } from "@/components/ds/Stepper";
+import { Empty } from "@/components/ds/Feedback";
+import { Cover } from "@/components/discovery/Cover";
 
-function formatNaira(n: number) {
-  return `₦${n.toLocaleString("en-NG")}`;
-}
-
-/**
- * Extracted from RestaurantView.tsx's page-local `.rp-cart-drawer` (which
- * duplicated markup already generic to "whatever's in the cart") — reads
- * straight from the global useCart(), so it works from anywhere, not just
- * mid-order on a restaurant page. See MiniCartBar.tsx for the trigger.
- */
 export function CartDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { cart, changeQty, cartTotal } = useCart();
+  const { cart, changeQty, cartTotal, cartCount } = useCart();
 
   return (
-    <Sheet
+    <Modal
       open={open}
       onClose={onClose}
-      title="Your order"
+      side
+      eyebrow={cart.restaurantName ? `From ${cart.restaurantName}` : "Your bag"}
+      title={`${cartCount} item${cartCount === 1 ? "" : "s"}`}
       footer={
-        <>
-          <div className="tmt-cart-drawer__total">
-            <span>Total</span>
-            <span>{formatNaira(cartTotal)}</span>
+        cartCount > 0 ? (
+          <div className="w-full">
+            <div className="mb-3 flex items-baseline justify-between">
+              <span className="text-mute">Subtotal</span>
+              <span className="t-num text-[22px] font-semibold">{naira(cartTotal)}</span>
+            </div>
+            <Link href="/cart" onClick={onClose} className="btn btn-accent btn-lg btn-block">
+              Review & checkout <Icon name="arrowRight" size={18} />
+            </Link>
           </div>
-          <Link href="/cart" className="tmt-cart-drawer__cta" onClick={onClose}>
-            Go to cart →
-          </Link>
-        </>
+        ) : undefined
       }
     >
-      {cart.restaurantName && (
-        <div className="tmt-cart-drawer__vendor">
-          <StoreIcon width={16} height={16} />
-          <span>{cart.restaurantName}</span>
-        </div>
+      {cartCount === 0 ? (
+        <Empty icon="bag" title="Your bag is empty" body="Good food is one search away." compact />
+      ) : (
+        <ul className="divide-y divide-[var(--hair)]">
+          {cart.entries.map((entry) => (
+            <li key={entry.item.id} className="flex items-center gap-4 py-4">
+              <Cover src={entry.item.imageUrl} name={entry.item.name} className="size-16 shrink-0" rounded="rounded-[14px]" />
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-semibold">{entry.item.name}</p>
+                <p className="t-num text-[13.5px] text-mute">{naira(Number(entry.item.price) * entry.qty)}</p>
+              </div>
+              <Stepper size="sm" value={entry.qty} onChange={(n) => changeQty(entry.item.id, n - entry.qty)} />
+            </li>
+          ))}
+        </ul>
       )}
-      <div className="tmt-cart-drawer__items">
-        {cart.entries.map((entry) => (
-          <div key={entry.item.id} className="tmt-cart-drawer__entry">
-            <div className="tmt-cart-drawer__img-wrap">
-              <SafeImage src={entry.item.imageUrl} alt={entry.item.name} fill />
-            </div>
-            <div className="tmt-cart-drawer__body">
-              <p className="tmt-cart-drawer__name">{entry.item.name}</p>
-              <p className="tmt-cart-drawer__price">{formatNaira(Number(entry.item.price) * entry.qty)}</p>
-            </div>
-            <QuantityStepper
-              value={entry.qty}
-              min={0}
-              size="sm"
-              onDecrease={() => changeQty(entry.item.id, -1)}
-              onIncrease={() => changeQty(entry.item.id, 1)}
-            />
-          </div>
-        ))}
-      </div>
-    </Sheet>
+    </Modal>
   );
 }

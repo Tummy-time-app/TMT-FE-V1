@@ -1,18 +1,13 @@
 import type { Metadata } from "next";
-import { Navigation } from "@/components/nav/Navigation";
-import { LoyaltyView } from "@/components/rewards/LoyaltyView";
-import "@/app/rewards.css";
+import { CustomerShell } from "@/components/shell/CustomerShell";
+import { LoyaltyView } from "@/components/rewards/RewardsViews";
 
-export const metadata: Metadata = {
-  title: "Loyalty Points — TummyTime",
-  description: "Collect points on every TummyTime order and redeem them for rewards.",
-};
+export const metadata: Metadata = { title: "Loyalty points" };
 
-export default function LoyaltyPointsPage() {
+export default function Page() {
   return (
-    <>
-      <Navigation />
+    <CustomerShell>
       <LoyaltyView />
-    </>
+    </CustomerShell>
   );
 }

@@ -61,6 +61,12 @@ export interface Restaurant {
 
 export interface MenuItem {
   id: string;
+  /**
+   * Set on cart lines built from a variant/extras selection: `id` is then a
+   * composite cart key and `baseId` is the real menu item id to order.
+   */
+  baseId?: string;
+  discountPrice?: string | number | null;
   restaurantId: string;
   name: string;
   description?: string | null;

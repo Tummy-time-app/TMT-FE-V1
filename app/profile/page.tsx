@@ -1,16 +1,13 @@
 import type { Metadata } from "next";
-import { ProfileShell } from "@/components/profile/ProfileShell";
+import { CustomerShell } from "@/components/shell/CustomerShell";
 import { ProfileView } from "@/components/profile/ProfileView";
 
-export const metadata: Metadata = {
-  title: "Your profile — TummyTime",
-  description: "View and edit your TummyTime profile.",
-};
+export const metadata: Metadata = { title: "Profile" };
 
 export default function ProfilePage() {
   return (
-    <ProfileShell>
+    <CustomerShell>
       <ProfileView />
-    </ProfileShell>
+    </CustomerShell>
   );
 }

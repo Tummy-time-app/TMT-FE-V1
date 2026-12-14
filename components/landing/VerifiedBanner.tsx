@@ -3,20 +3,15 @@
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { CloseIcon } from "@/components/icons";
+import { Icon } from "@/components/ds/Icon";
 
 const ERROR_MESSAGES: Record<string, string> = {
   invalid_or_expired_token: "That verification link is invalid or has expired.",
 };
 
 /**
- * Shows the outcome of clicking an emailed verification link. TMT-BE-V1's
- * GET /users/verify-email confirms the token server-side and redirects the
- * browser straight to `${FRONTEND_URL}/?verified=true` or
- * `?verified=false&error=...` — no frontend route ever calls that endpoint
- * directly (see features/auth/authApi.ts's doc comment), so "/" is the only
- * place that can react to the outcome. New here, not ported from the
- * `frontend` branch (its verify page assumed an in-app OTP flow instead).
+ * Reads ?verified= from user-service's verify-email redirect and shows the
+ * outcome once, then strips the param so a refresh doesn't re-show it.
  */
 export function VerifiedBanner() {
   const router = useRouter();
@@ -29,43 +24,30 @@ export function VerifiedBanner() {
 
   const dismiss = () => {
     setDismissed(true);
-    // Drop ?verified=/&error= from the URL so a refresh or back-navigation
-    // doesn't keep re-showing this.
     router.replace(pathname, { scroll: false });
   };
-
-  if (verified === "true") {
-    return (
-      <div className="verified-banner verified-banner--success" role="status">
-        <span>
-          Your email has been verified —{" "}
-          <Link href="/login" className="verified-banner__link">
-            log in
-          </Link>{" "}
-          to continue.
-        </span>
-        <button type="button" className="verified-banner__dismiss" onClick={dismiss} aria-label="Dismiss">
-          <CloseIcon className="size-4" />
-        </button>
-      </div>
-    );
-  }
-
-  const errorCode = searchParams.get("error") ?? "";
-  const message = ERROR_MESSAGES[errorCode] ?? "We couldn't verify your email.";
+  const ok = verified === "true";
+  const message = ok
+    ? "Your email is verified. Welcome to the table."
+    : ERROR_MESSAGES[searchParams.get("error") ?? ""] ?? "We couldn't verify your email.";
 
   return (
-    <div className="verified-banner verified-banner--error" role="alert">
-      <span>
-        {message}{" "}
-        <Link href="/login" className="verified-banner__link">
-          Log in
-        </Link>{" "}
-        to request a new link.
-      </span>
-      <button type="button" className="verified-banner__dismiss" onClick={dismiss} aria-label="Dismiss">
-        <CloseIcon className="size-4" />
-      </button>
+    <div className="mx-auto max-w-[1320px] px-4 pt-4 sm:px-6" role={ok ? "status" : "alert"}>
+      <div
+        className={`flex items-center gap-3 rounded-[16px] px-4 py-3 ${ok ? "bg-leaf text-paper" : "bg-pepper text-white"}`}
+        style={{ animation: "rise .6s var(--ease-out-expo) both" }}
+      >
+        <Icon name={ok ? "check" : "alert"} size={18} strokeWidth={2.2} />
+        <p className="flex-1 text-[14px] font-medium">
+          {message}{" "}
+          <Link href="/login" className="font-semibold underline underline-offset-2">
+            {ok ? "Sign in" : "Sign in to request a new link"}
+          </Link>
+        </p>
+        <button onClick={dismiss} aria-label="Dismiss" className="opacity-70 hover:opacity-100">
+          <Icon name="close" size={16} />
+        </button>
+      </div>
     </div>
   );
 }

@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
-import { BusinessView } from "@/components/marketing/BusinessView";
+import { CustomerShell } from "@/components/shell/CustomerShell";
+import { BusinessView } from "@/components/marketing/Marketing";
 
-export const metadata: Metadata = {
-  title: "TummyTime for Business — TummyTime",
-  description: "Sell on TummyTime or ride for TummyTime — grow your business or earn on your own schedule.",
-};
+export const metadata: Metadata = { title: "For business" };
 
-export default function BusinessPage() {
-  return <BusinessView />;
+export default function Page() {
+  return (
+    <CustomerShell>
+      <BusinessView />
+    </CustomerShell>
+  );
 }

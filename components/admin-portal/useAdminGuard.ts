@@ -5,7 +5,16 @@ import { useEffect } from "react";
 import { useAuth } from "@/features/auth/hooks";
 import type { UserRole } from "@/features/auth/types";
 
-export const ADMIN_ROLES: UserRole[] = ["admin"];
+export const ADMIN_ROLES: UserRole[] = [
+  "admin",
+  "super_admin",
+  "operations",
+  "finance",
+  "customer_support",
+  "vendor_management",
+  "rider_management",
+  "marketing",
+];
 
 /**
  * Mirrors components/rider-portal/useRiderGuard.ts / components/vendor-portal/
@@ -21,7 +30,7 @@ export function useAdminGuard() {
 
   useEffect(() => {
     if (!isSessionLoading && !isAuthenticated) {
-      router.replace("/login?redirect=/admin");
+      router.replace("/admin/login");
     }
   }, [isSessionLoading, isAuthenticated, router]);
 

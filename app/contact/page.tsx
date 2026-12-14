@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
-import { ContactView } from "@/components/marketing/ContactView";
+import { CustomerShell } from "@/components/shell/CustomerShell";
+import { ContactView } from "@/components/marketing/Marketing";
 
-export const metadata: Metadata = {
-  title: "Contact — TummyTime",
-  description: "Get in touch with TummyTime.",
-};
+export const metadata: Metadata = { title: "Contact" };
 
-export default function ContactPage() {
-  return <ContactView />;
+export default function Page() {
+  return (
+    <CustomerShell>
+      <ContactView />
+    </CustomerShell>
+  );
 }

@@ -1,24 +1,22 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { Navigation } from "@/components/nav/Navigation";
-import { RestaurantsList } from "@/components/vendor/RestaurantsList";
-import "@/app/vendors-listing.css";
+import { CustomerShell } from "@/components/shell/CustomerShell";
+import { StorefrontDirectory } from "@/components/discovery/StorefrontDirectory";
 
-export const metadata: Metadata = {
-  title: "Restaurants — TummyTime",
-  description: "Browse restaurants near you on TummyTime.",
-};
+export const metadata: Metadata = { title: "Kitchens near you" };
 
 export default function RestaurantsPage() {
   return (
-    <>
-      <Navigation />
-      {/* RestaurantsList reads ?q=... via useSearchParams(), which Next
-          requires a Suspense boundary for even though nothing here actually
-          suspends on it — otherwise this page can't be statically prerendered. */}
+    <CustomerShell>
       <Suspense fallback={null}>
-        <RestaurantsList />
+        <StorefrontDirectory
+          businessType="restaurant"
+          eyebrow="Kitchens"
+          title="Every pot"
+          accent="worth stirring."
+          blurb="Buka favourites, grill spots, bakeries and continental kitchens — open places first, sorted the way you like."
+        />
       </Suspense>
-    </>
+    </CustomerShell>
   );
 }

@@ -13,6 +13,13 @@ export function defaultRouteForRole(role: UserRole): string {
     case "vendor_accountant":
       return "/vendor";
     case "admin":
+    case "super_admin":
+    case "operations":
+    case "finance":
+    case "customer_support":
+    case "vendor_management":
+    case "rider_management":
+    case "marketing":
       return "/admin";
     case "rider":
       return "/rider";

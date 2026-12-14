@@ -1,17 +1,10 @@
 import type { Metadata } from "next";
 import { RiderPortalShell } from "@/components/rider-portal/RiderPortalShell";
-import { RiderDeliveriesList } from "@/components/rider-portal/RiderDeliveriesList";
-import "@/app/vendor-portal.css";
-import "@/app/vendors-listing.css";
-import "@/app/orders.css";
-import "@/app/rider-portal.css";
+import { RiderDeliveriesList } from "@/components/rider-portal/RiderJobs";
 
-export const metadata: Metadata = {
-  title: "Deliveries — TummyTime Rider",
-  description: "Available delivery requests near you.",
-};
+export const metadata: Metadata = { title: "Delivery jobs" };
 
-export default function RiderDeliveriesPage() {
+export default function Page() {
   return (
     <RiderPortalShell active="deliveries">
       <RiderDeliveriesList />

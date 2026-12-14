@@ -1,141 +1,194 @@
 "use client";
 
-import { useMemo } from "react";
+import Link from "next/link";
+import { useMemo, useState } from "react";
 import { useDiscoverFoodQuery } from "@/features/food/foodApi";
-import { getMenuItemDisplayMeta, getRestaurantDisplayMeta } from "@/lib/storefront/displayMeta";
-import { useFavorites } from "@/lib/useFavorites";
-import { useProfile } from "@/lib/ProfileContext";
-import { getErrorMessage } from "@/lib/utils/apiError";
-import { DUMMY_FOOD_LISTINGS } from "@/lib/dummy/food.dummy";
-import { SectionHeader } from "@/components/ui/SectionHeader";
-import { EmptyState } from "@/components/ui/EmptyState";
-import { Skeleton } from "@/components/ui/Skeleton";
-import { DummyBanner } from "@/components/ui/DummyBanner";
-import { AlertTriangleIcon } from "@/components/icons";
-import { FoodItemCard } from "./FoodItemCard";
 import type { FoodListing } from "@/features/food/types";
+import { useCart } from "@/lib/CartContext";
+import { naira } from "@/lib/format";
+import { getErrorMessage } from "@/lib/utils/apiError";
+import { cn } from "@/lib/utils/cn";
+import { Icon } from "@/components/ds/Icon";
+import { Empty, ErrorState } from "@/components/ds/Feedback";
+import { useToast } from "@/components/ds/Toast";
+import { Cover } from "@/components/discovery/Cover";
 
-function Rail({ title, subtitle, listings }: { title: string; subtitle?: string; listings: FoodListing[] }) {
-  if (listings.length === 0) return null;
+const PRICE_BANDS = [
+  { id: "all", label: "Any price", test: () => true },
+  { id: "u2", label: "Under ₦2k", test: (p: number) => p < 2000 },
+  { id: "2-5", label: "₦2k–5k", test: (p: number) => p >= 2000 && p <= 5000 },
+  { id: "o5", label: "₦5k+", test: (p: number) => p > 5000 },
+] as const;
+
+type Sort = "relevance" | "price-asc" | "price-desc" | "new";
+
+function effectivePrice(l: FoodListing) {
+  const d = l.item.discountPrice != null ? Number(l.item.discountPrice) : NaN;
+  return Number.isFinite(d) && d > 0 && d < Number(l.item.price) ? d : Number(l.item.price);
+}
+
+function DishCard({ l, featured = false }: { l: FoodListing; featured?: boolean }) {
+  const { cart, addItem } = useCart();
+  const toast = useToast();
+  const price = effectivePrice(l);
+  const was = Number(l.item.price);
+  const open = l.restaurant.isOpen && l.item.available;
+  const inBag = cart.entries.find((e) => (e.item.baseId ?? e.item.id) === l.item.id)?.qty ?? 0;
+
   return (
-    <section className="food-rail">
-      <SectionHeader title={title} subtitle={subtitle} />
-      <div className="food-rail__scroller">
-        {listings.map((l) => (
-          <FoodItemCard key={`${l.restaurant.id}-${l.item.id}`} listing={l} />
-        ))}
+    <article className={cn("group relative flex flex-col", featured && "sm:col-span-2 sm:row-span-2")}>
+      <Link href={`/vendors/restaurants/${l.restaurant.id}`} className="block">
+        <Cover src={l.item.imageUrl} name={l.item.name} dim={!open} className={cn("w-full", featured ? "aspect-[4/3] sm:aspect-auto sm:h-[calc(100%-0px)] sm:min-h-[420px]" : "aspect-square")} rounded="rounded-[22px]">
+          {price < was && <span className="absolute left-3 top-3 rounded-full bg-pepper px-2.5 py-1 text-[11.5px] font-bold text-paper">−{Math.round((1 - price / was) * 100)}%</span>}
+          {!open && <span className="absolute inset-x-3 bottom-3 rounded-full bg-ink/85 px-3 py-1.5 text-center text-[12px] font-semibold text-paper backdrop-blur">{l.restaurant.isOpen ? "Sold out" : "Kitchen closed"}</span>}
+        </Cover>
+      </Link>
+      <div className="mt-3 flex items-start gap-3">
+        <div className="min-w-0 flex-1">
+          <h3 className={cn("font-display font-bold leading-tight", featured ? "text-[26px]" : "text-[16.5px]")}>{l.item.name}</h3>
+          <Link href={`/vendors/restaurants/${l.restaurant.id}`} className="mt-0.5 block truncate text-[13px] text-mute hover:text-ink">
+            {l.restaurant.name}
+          </Link>
+          <p className="mt-1.5 flex items-baseline gap-2">
+            <span className="t-num text-[15px] font-semibold">{naira(price)}</span>
+            {price < was && <s className="t-num text-[12.5px] text-mute-2">{naira(was)}</s>}
+          </p>
+        </div>
+        <button
+          disabled={!open}
+          aria-label={`Add ${l.item.name}`}
+          onClick={() => {
+            const switching = cart.restaurantId && cart.restaurantId !== l.restaurant.id;
+            addItem(l.restaurant.id, l.restaurant.name, { ...l.item, price }, 1);
+            toast.success(`${l.item.name}`, switching ? "Started a new bag — one kitchen per order." : "Added to your bag");
+          }}
+          className={cn(
+            "relative grid size-10 shrink-0 place-items-center rounded-full transition-all active:scale-90 disabled:opacity-30",
+            inBag ? "bg-pepper text-paper" : "bg-ink text-paper hover:bg-pepper",
+          )}
+        >
+          {inBag ? <span className="t-num text-[13px] font-bold">{inBag}</span> : <Icon name="plus" size={18} />}
+        </button>
       </div>
-    </section>
+    </article>
   );
 }
 
-function RailSkeleton({ title }: { title: string }) {
-  return (
-    <section className="food-rail" aria-hidden>
-      <SectionHeader title={title} />
-      <div className="food-rail__scroller">
-        {Array.from({ length: 5 }).map((_, i) => (
-          <div key={i} style={{ width: 168, flexShrink: 0 }}>
-            <Skeleton style={{ width: "100%", aspectRatio: "1 / 1", marginBottom: 8 }} />
-            <Skeleton style={{ width: "80%", height: 12, marginBottom: 6 }} />
-            <Skeleton style={{ width: "50%", height: 10 }} />
-          </div>
-        ))}
-      </div>
-    </section>
-  );
-}
-
-/**
- * Priority 3 (net-new — see the plan's Phase 4). Unlike the restaurant
- * listing page, this isn't "browse vendors" — it's "browse dishes",
- * aggregated across every restaurant via features/food/foodApi.ts. Every
- * rail is built from a real signal rather than invented "personalization":
- * "Recommended for you" reads lib/useFavorites.ts's actual saved-
- * restaurants list (empty until the customer favorites something —
- * doesn't render if there's nothing to recommend from), "New dishes"
- * sorts MenuItem.createdAt (a real field, just never surfaced anywhere
- * before), "Deals"/"Popular"/"Under ₦X" reuse lib/storefront/
- * displayMeta.ts's already-established placeholder fields, and "Nigerian
- * favourites"/"Quick meals"/"Top rated" filter on real cuisine/delivery-
- * time/rating data. Any rail with nothing in it just doesn't render —
- * this page never shows an empty carousel.
- */
 export function FoodDiscovery() {
-  const { data: listings = [], isLoading, isError, error, refetch } = useDiscoverFoodQuery();
-  const { isFavorite } = useFavorites();
-  const { profile } = useProfile();
-  const locationLabel = profile.address.line1 || profile.address.city || "you";
+  const { data, isLoading, isError, error, refetch } = useDiscoverFoodQuery();
+  const [q, setQ] = useState("");
+  const [cuisine, setCuisine] = useState<string>("all");
+  const [band, setBand] = useState<(typeof PRICE_BANDS)[number]["id"]>("all");
+  const [openOnly, setOpenOnly] = useState(false);
+  const [sort, setSort] = useState<Sort>("relevance");
 
-  const rails = useMemo(() => {
-    const popular = listings.filter((l) => getMenuItemDisplayMeta(l.item).isPopular);
+  const cuisines = useMemo(() => {
+    const m = new Map<string, number>();
+    (data ?? []).forEach((l) => l.restaurant.cuisine && m.set(l.restaurant.cuisine, (m.get(l.restaurant.cuisine) ?? 0) + 1));
+    return [...m.entries()].sort((a, b) => b[1] - a[1]).map(([c]) => c);
+  }, [data]);
 
-    const recommended = listings.filter((l) => isFavorite(l.restaurant.id));
+  const list = useMemo(() => {
+    const test = PRICE_BANDS.find((b) => b.id === band)!.test;
+    const needle = q.trim().toLowerCase();
+    const out = (data ?? []).filter(
+      (l) =>
+        (cuisine === "all" || l.restaurant.cuisine === cuisine) &&
+        test(effectivePrice(l)) &&
+        (!openOnly || (l.restaurant.isOpen && l.item.available)) &&
+        (!needle || `${l.item.name} ${l.item.description ?? ""} ${l.restaurant.name} ${l.item.category ?? ""}`.toLowerCase().includes(needle)),
+    );
+    if (sort === "price-asc") out.sort((a, b) => effectivePrice(a) - effectivePrice(b));
+    if (sort === "price-desc") out.sort((a, b) => effectivePrice(b) - effectivePrice(a));
+    if (sort === "new") out.sort((a, b) => (b.item.createdAt ?? "").localeCompare(a.item.createdAt ?? ""));
+    if (sort === "relevance") out.sort((a, b) => Number(b.restaurant.isOpen && b.item.available) - Number(a.restaurant.isOpen && a.item.available));
+    return out;
+  }, [data, q, cuisine, band, openOnly, sort]);
 
-    const quick = listings.filter((l) => getRestaurantDisplayMeta(l.restaurant).deliveryEtaMinutes <= 30);
-
-    const nigerian = listings.filter((l) => (l.restaurant.cuisine ?? "").toLowerCase().includes("nigerian"));
-
-    const prices = listings.map((l) => Number(l.item.price)).filter((p) => !Number.isNaN(p));
-    const sortedPrices = [...prices].sort((a, b) => a - b);
-    const priceThreshold = sortedPrices.length > 0 ? sortedPrices[Math.floor(sortedPrices.length / 2)] : 0;
-    const underThreshold = listings.filter((l) => Number(l.item.price) <= priceThreshold);
-
-    const topRated = listings.filter((l) => Number(l.restaurant.rating ?? 0) >= 4.5);
-
-    const newDishes = listings
-      .filter((l) => Boolean(l.item.createdAt))
-      .sort((a, b) => new Date(b.item.createdAt ?? 0).getTime() - new Date(a.item.createdAt ?? 0).getTime())
-      .slice(0, 10);
-
-    const deals = listings.filter((l) => getRestaurantDisplayMeta(l.restaurant).promoLabel != null);
-
-    return { popular, recommended, quick, nigerian, underThreshold, priceThreshold, topRated, newDishes, deals };
-  }, [listings, isFavorite]);
+  const deals = useMemo(() => (data ?? []).filter((l) => effectivePrice(l) < Number(l.item.price)).slice(0, 8), [data]);
 
   return (
-    <main className="food-root">
-      <header className="food-header">
-        <h1 className="food-title">What are you craving?</h1>
-        <p className="food-subtitle">Curated dishes around {locationLabel}</p>
+    <div>
+      <header className="grid items-end gap-6 lg:grid-cols-[1fr_auto]">
+        <div>
+          <p className="t-eyebrow">Browse dishes, not shops</p>
+          <h1 className="t-display mt-2 text-[clamp(48px,8vw,112px)]">
+            What are you <span className="t-serif text-pepper">craving</span>?
+          </h1>
+        </div>
+        {data && <p className="t-num text-[13px] text-mute">{data.length} dishes · {new Set(data.map((d) => d.restaurant.id)).size} kitchens</p>}
       </header>
 
-      {isLoading ? (
-        <>
-          <RailSkeleton title="Popular right now" />
-          <RailSkeleton title="Top rated" />
-          <RailSkeleton title="Deals" />
-        </>
-      ) : isError ? (
-        <EmptyState
-          icon={AlertTriangleIcon}
-          title="Couldn't load dishes"
-          message={getErrorMessage(error)}
-          action={
-            <button className="vp-empty-cta" onClick={() => refetch()}>
-              Try again
-            </button>
-          }
-        />
-      ) : listings.length === 0 ? (
-        <>
-          <DummyBanner message="No dishes to discover yet — showing sample dishes so you can see how this page works." />
-          <Rail title="Sample dishes" listings={DUMMY_FOOD_LISTINGS} />
-        </>
+      <div className="sticky top-[68px] z-20 -mx-4 mt-8 border-y hairline bg-paper/90 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="input-group min-w-[220px] flex-1 sm:max-w-sm">
+            <span className="input-adorn"><Icon name="search" size={16} /></span>
+            <input className="input" placeholder="Jollof, suya, small chops…" value={q} onChange={(e) => setQ(e.target.value)} />
+          </div>
+          <div className="segmented">
+            {PRICE_BANDS.map((b) => (
+              <button key={b.id} data-active={band === b.id || undefined} onClick={() => setBand(b.id)}>{b.label}</button>
+            ))}
+          </div>
+          <label className="flex items-center gap-2 text-[13.5px] font-semibold">
+            <input type="checkbox" className="switch" checked={openOnly} onChange={(e) => setOpenOnly(e.target.checked)} /> Available now
+          </label>
+          <select className="input !h-10 !w-auto !py-0 text-[13.5px]" value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
+            <option value="relevance">Recommended</option>
+            <option value="price-asc">Price: low to high</option>
+            <option value="price-desc">Price: high to low</option>
+            <option value="new">Newest</option>
+          </select>
+        </div>
+        {cuisines.length > 1 && (
+          <div className="scroll-x mt-3 flex gap-2">
+            <button className="chip" data-active={cuisine === "all" || undefined} onClick={() => setCuisine("all")}>All cuisines</button>
+            {cuisines.map((c) => (
+              <button key={c} className="chip" data-active={cuisine === c || undefined} onClick={() => setCuisine(c)}>{c}</button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {isError ? (
+        <div className="mt-10"><ErrorState message={getErrorMessage(error as never)} onRetry={refetch} /></div>
+      ) : isLoading ? (
+        <div className="mt-10 grid grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-3 lg:grid-cols-4">
+          {Array.from({ length: 8 }).map((_, i) => (
+            <div key={i}><div className="skel aspect-square rounded-[22px]" /><div className="skel mt-3 h-4 w-3/4" /><div className="skel mt-2 h-3 w-1/2" /></div>
+          ))}
+        </div>
       ) : (
         <>
-          <Rail title="Popular right now" listings={rails.popular} />
-          <Rail title="Recommended for you" subtitle="From restaurants you've saved" listings={rails.recommended} />
-          <Rail title="Quick meals" subtitle="30 minutes or less" listings={rails.quick} />
-          <Rail title="Nigerian favourites" listings={rails.nigerian} />
-          {rails.underThreshold.length > 0 && (
-            <Rail title={`Under ₦${rails.priceThreshold.toLocaleString()}`} listings={rails.underThreshold} />
+          {deals.length > 0 && !q && cuisine === "all" && band === "all" && (
+            <section className="mt-10">
+              <div className="mb-4 flex items-baseline justify-between">
+                <h2 className="text-[28px]">On offer <span className="t-serif text-pepper">today</span></h2>
+                <Link href="/offers" className="t-link text-[14px]">All offers</Link>
+              </div>
+              <div className="scroll-x flex gap-5 pb-2">
+                {deals.map((l) => <div key={`${l.restaurant.id}-${l.item.id}`} className="w-[200px] shrink-0"><DishCard l={l} /></div>)}
+              </div>
+            </section>
           )}
-          <Rail title="Top rated" listings={rails.topRated} />
-          <Rail title="New dishes" listings={rails.newDishes} />
-          <Rail title="Deals" listings={rails.deals} />
+          <section className="mt-10">
+            {list.length === 0 ? (
+              <Empty
+                icon="utensils"
+                title={data?.length ? "Nothing matches that" : "No dishes listed yet"}
+                body={data?.length ? "Loosen a filter or try another craving." : "As kitchens publish menus, every dish shows up here."}
+                action={data?.length ? <button className="btn btn-ghost" onClick={() => { setQ(""); setCuisine("all"); setBand("all"); setOpenOnly(false); }}>Clear filters</button> : undefined}
+              />
+            ) : (
+              <div className="grid grid-flow-dense grid-cols-2 gap-x-5 gap-y-9 sm:grid-cols-3 lg:grid-cols-4">
+                {list.map((l, i) => (
+                  <DishCard key={`${l.restaurant.id}-${l.item.id}`} l={l} featured={i === 0 && !q && list.length > 6} />
+                ))}
+              </div>
+            )}
+          </section>
         </>
       )}
-    </main>
+    </div>
   );
 }

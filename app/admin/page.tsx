@@ -1,18 +1,10 @@
 import type { Metadata } from "next";
 import { AdminPortalShell } from "@/components/admin-portal/AdminPortalShell";
 import { AdminDashboard } from "@/components/admin-portal/AdminDashboard";
-import "@/app/vendor-portal.css";
-import "@/app/vendors-listing.css";
-import "@/app/orders.css";
-import "@/app/rider-portal.css";
-import "@/app/admin-portal.css";
 
-export const metadata: Metadata = {
-  title: "Admin Dashboard — TummyTime",
-  description: "Platform overview.",
-};
+export const metadata: Metadata = { title: "Admin" };
 
-export default function AdminDashboardPage() {
+export default function Page() {
   return (
     <AdminPortalShell active="dashboard">
       <AdminDashboard />

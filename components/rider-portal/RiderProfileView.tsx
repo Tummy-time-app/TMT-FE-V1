@@ -1,102 +1,89 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useState } from "react";
 import { useAuth } from "@/features/auth/hooks";
 import { useGetRiderProfileQuery, useUpdateRiderProfileMutation } from "@/features/rider/riderProfileApi";
-import { normalizeApiError } from "@/lib/utils/apiError";
 import type { VehicleType } from "@/features/rider/types";
+import { normalizeApiError } from "@/lib/utils/apiError";
+import { cn } from "@/lib/utils/cn";
+import { Icon, type IconName } from "@/components/ds/Icon";
+import { Spinner, Stamp } from "@/components/ds/Feedback";
+import { TextInput } from "@/components/ds/Form";
+import { Avatar } from "@/components/ds/Layout";
+import { useToast } from "@/components/ds/Toast";
 
-const VEHICLE_TYPES: VehicleType[] = ["bicycle", "motorcycle", "car", "van"];
+export const VEHICLES: { v: VehicleType; label: string; icon: IconName }[] = [
+  { v: "bicycle", label: "Bicycle", icon: "bike" },
+  { v: "motorcycle", label: "Motorcycle", icon: "zap" },
+  { v: "car", label: "Car", icon: "navigation" },
+  { v: "van", label: "Van", icon: "box" },
+];
 
-/**
- * Rendered inside RiderPortalShell — a verified, signed-in rider is
- * guaranteed. Logging out is handled by RiderTopBar (always visible in this
- * shell), so it's not duplicated here.
- */
 export function RiderProfileView() {
   const { user } = useAuth();
-  const { data: profile } = useGetRiderProfileQuery(user?.id ?? "", { skip: !user });
-  const [updateProfile, { isLoading }] = useUpdateRiderProfileMutation();
-
-  const [vehicleType, setVehicleType] = useState<VehicleType>("motorcycle");
-  const [plateNumber, setPlateNumber] = useState("");
-  const [saved, setSaved] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (profile) {
-      setVehicleType(profile.vehicleType);
-      setPlateNumber(profile.plateNumber ?? "");
-    }
-  }, [profile]);
-
-  const handleSave = async () => {
-    if (!user) return;
-    setError(null);
-    setSaved(false);
-    try {
-      await updateProfile({ userId: user.id, vehicleType, plateNumber }).unwrap();
-      setSaved(true);
-    } catch (err) {
-      setError(normalizeApiError(err as never).message);
-    }
-  };
+  const toast = useToast();
+  const { data: p } = useGetRiderProfileQuery(user?.id ?? "", { skip: !user });
+  const [update, { isLoading }] = useUpdateRiderProfileMutation();
+  const [vehicle, setVehicle] = useState<VehicleType>("motorcycle");
+  const [plate, setPlate] = useState("");
+  const [seen, setSeen] = useState<typeof p>(undefined);
+  if (p && p !== seen) {
+    setSeen(p);
+    setVehicle(p.vehicleType);
+    setPlate(p.plateNumber ?? "");
+  }
+  if (!p || !user) return <div className="skel h-96 rounded-[24px]" />;
+  const dirty = vehicle !== p.vehicleType || plate !== (p.plateNumber ?? "");
 
   return (
-    <>
-      <header className="vd-header">
-        <h1 className="vd-title">Profile</h1>
-        <p className="vd-subtitle">Your rider details and vehicle information.</p>
-      </header>
-
-      <div className="vd-section">
-        <h2 className="vd-section-title">Account</h2>
-        <div className="rd-delivery-card">
-          <p className="rd-delivery-card__label">Name</p>
-          <p className="rd-delivery-card__value">{user?.name}</p>
-          <p className="rd-delivery-card__label" style={{ marginTop: 10 }}>Email</p>
-          <p className="rd-delivery-card__value">{user?.email}</p>
-          <p className="rd-delivery-card__label" style={{ marginTop: 10 }}>Verification status</p>
-          <span className={`op-badge op-badge--${profile?.verificationStatus === "verified" ? "success" : "pending"}`}>
-            {profile?.verificationStatus}
-          </span>
+    <div className="max-w-3xl space-y-6">
+      <div className="panel-ink grain relative flex items-center gap-5 overflow-hidden p-7">
+        <Avatar name={user.name} size={72} tone="accent" />
+        <div className="flex-1">
+          <p className="font-display text-[28px] font-bold">{user.name}</p>
+          <p className="text-paper/60">{user.email}{user.phone ? ` · ${user.phone}` : ""}</p>
+        </div>
+        <div className="text-right">
+          <p className="t-num text-[36px] font-semibold leading-none">{Number(p.rating).toFixed(1)}</p>
+          <p className="text-[12px] text-paper/50">rating</p>
         </div>
       </div>
-
-      <div className="vd-section">
-        <h2 className="vd-section-title">Vehicle</h2>
-        <div className="rd-delivery-card">
-          <p className="rd-delivery-card__label">Vehicle type</p>
-          <select
-            className="rd-pin-input"
-            style={{ letterSpacing: "normal", fontSize: "0.9rem", textAlign: "left", maxWidth: 240 }}
-            value={vehicleType}
-            onChange={(e) => setVehicleType(e.target.value as VehicleType)}
-          >
-            {VEHICLE_TYPES.map((v) => (
-              <option key={v} value={v}>
-                {v[0].toUpperCase() + v.slice(1)}
-              </option>
-            ))}
-          </select>
-
-          <p className="rd-delivery-card__label" style={{ marginTop: 14 }}>Plate number</p>
-          <input
-            className="rd-pin-input"
-            style={{ letterSpacing: "normal", fontSize: "0.9rem", textAlign: "left", maxWidth: 240 }}
-            value={plateNumber}
-            onChange={(e) => setPlateNumber(e.target.value)}
-            placeholder="e.g. LAG-123-XY"
-          />
-
-          {error && <p className="op-error">{error}</p>}
-          {saved && <p className="vd-subtitle" style={{ color: "#1a8a4a" }}>Saved.</p>}
-
-          <button className="rd-btn rd-btn--primary" style={{ marginTop: 12 }} onClick={handleSave} disabled={isLoading}>
-            {isLoading ? "Saving…" : "Save changes"}
-          </button>
+      <section className="panel p-6">
+        <div className="mb-4 flex items-center justify-between">
+          <h2 className="text-[22px]">Vehicle</h2>
+          <Stamp status={p.verificationStatus}>{p.verificationStatus}</Stamp>
         </div>
-      </div>
-    </>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {VEHICLES.map((v) => (
+            <button key={v.v} onClick={() => setVehicle(v.v)} className={cn("flex flex-col items-center gap-2 rounded-[16px] border p-4 text-[13.5px] font-semibold transition-all", vehicle === v.v ? "border-ink bg-ink text-paper" : "hairline bg-chalk hover:border-ink")}>
+              <Icon name={v.icon} size={22} /> {v.label}
+            </button>
+          ))}
+        </div>
+        {vehicle !== "bicycle" && <TextInput label="Plate number" wrapperClassName="mt-4 max-w-xs" className="t-num uppercase" value={plate} onChange={(e) => setPlate(e.target.value.toUpperCase())} placeholder="LAG 123 XY" />}
+        <button
+          className="btn btn-accent mt-5"
+          disabled={!dirty || isLoading}
+          onClick={async () => {
+            try {
+              await update({ userId: user.id, vehicleType: vehicle, plateNumber: plate || undefined }).unwrap();
+              toast.success("Vehicle updated");
+            } catch (e) {
+              toast.error("Couldn’t save", normalizeApiError(e as never).message);
+            }
+          }}
+        >
+          {isLoading ? <Spinner size={14} /> : "Save vehicle"}
+        </button>
+      </section>
+      <section className="panel flex flex-wrap items-center justify-between gap-4 p-6">
+        <div>
+          <h2 className="text-[20px]">Documents & payouts</h2>
+          <p className="text-[14px] text-mute">ID, emergency contact and bank account from your application.</p>
+        </div>
+        <Link href="/rider/onboarding" className="btn btn-ghost">Review application</Link>
+      </section>
+    </div>
   );
 }

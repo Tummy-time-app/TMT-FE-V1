@@ -3,69 +3,43 @@
 import Link from "next/link";
 import { useGetOrderRewardSummaryQuery } from "@/features/rewards/rewardsApi";
 import { FREE_DELIVERY_MILESTONE } from "@/features/rewards/constants";
+import { naira } from "@/lib/format";
+import { Icon } from "@/components/ds/Icon";
 
-function formatNaira(n: number) {
-  return `₦${n.toLocaleString("en-NG")}`;
-}
-
-/**
- * Rendered by OrderDetail once an order reaches "delivered" (blueprint
- * screens 34/36 — "You earned rewards!"). Cashback/loyalty/free-delivery
- * credit on delivery, not at checkout — see the rider-app implementation
- * plan and lib/mocks/riderOrders.mock.ts's mockRiderDeliver, which settles
- * this the same moment order-service's real riderOrders.ts /:id/deliver
- * endpoint does. Fetches by orderId rather than trusting an embedded value,
- * matching the real rewards-service contract (GET /api/rewards/summary/order/:id).
- */
-export function RewardSummary({ userId, orderId, restaurantId }: { userId: string; orderId: string; restaurantId?: string }) {
-  const { data: summary, isLoading } = useGetOrderRewardSummaryQuery({ userId, orderId });
-
-  const ordersRemaining = summary
-    ? Math.max(0, FREE_DELIVERY_MILESTONE - summary.freeDeliveryProgress.ordersTowardReward)
-    : FREE_DELIVERY_MILESTONE;
+/** What a delivered order earned: cashback, points, free-delivery progress. */
+export function RewardSummary({ userId, orderId }: { userId: string; orderId: string; restaurantId?: string }) {
+  const { data: s, isLoading } = useGetOrderRewardSummaryQuery({ userId, orderId });
+  if (isLoading) return <div className="skel h-40 rounded-[20px]" />;
+  if (!s) return null;
+  const done = s.freeDeliveryProgress.ordersTowardReward;
+  const left = Math.max(0, FREE_DELIVERY_MILESTONE - done);
 
   return (
-    <div className="rwd-summary-panel">
-      <p className="rwd-summary-emoji">🎉</p>
-      <h1 className="rwd-summary-title">You earned rewards!</h1>
-
-      {isLoading || !summary ? (
-        <p className="vp-empty">Loading your rewards…</p>
-      ) : (
-        <>
-          <div className="rwd-summary-rows">
-            <div className="rwd-summary-row">
-              <span>Cashback</span>
-              <span className="rwd-summary-row__value">+{formatNaira(summary.cashbackEarned)}</span>
-            </div>
-            <div className="rwd-summary-row">
-              <span>Loyalty Points</span>
-              <span className="rwd-summary-row__value">+{summary.loyaltyPointsEarned} Points</span>
-            </div>
-            <div className="rwd-summary-row">
-              <span>Free Delivery Progress</span>
-              <span className="rwd-summary-row__value">
-                {summary.freeDeliveryProgress.ordersTowardReward}/{FREE_DELIVERY_MILESTONE} Orders
-              </span>
-            </div>
-          </div>
-
-          <p className="rwd-summary-message">
-            {summary.freeDeliveryEarned
-              ? "You've unlocked a free delivery!"
-              : `Complete ${ordersRemaining} more order${ordersRemaining !== 1 ? "s" : ""} to unlock FREE DELIVERY.`}
-          </p>
-        </>
-      )}
-
-      <div className="rwd-summary-actions">
-        <Link href="/wallet" className="rwd-btn rwd-btn--primary">
-          View Rewards
-        </Link>
-        <Link href={restaurantId ? `/vendors/restaurants/${restaurantId}` : "/vendors/restaurants"} className="rwd-btn rwd-btn--ghost">
-          Order Again
-        </Link>
+    <div className="grain relative overflow-hidden rounded-[22px] bg-leaf p-6 text-paper">
+      <p className="t-eyebrow !text-paper/60">This order earned</p>
+      <div className="mt-4 grid grid-cols-2 gap-4">
+        <div>
+          <p className="t-num text-[34px] font-semibold leading-none">+{naira(s.cashbackEarned)}</p>
+          <p className="mt-1 text-[13px] text-paper/70">Cashback to wallet</p>
+        </div>
+        <div>
+          <p className="t-num text-[34px] font-semibold leading-none">+{s.loyaltyPointsEarned}</p>
+          <p className="mt-1 text-[13px] text-paper/70">Loyalty points</p>
+        </div>
       </div>
+      <div className="mt-6">
+        <div className="flex gap-1.5">
+          {Array.from({ length: FREE_DELIVERY_MILESTONE }).map((_, i) => (
+            <span key={i} className={`h-2 flex-1 rounded-full ${i < done ? "bg-palm" : "bg-paper/20"}`} />
+          ))}
+        </div>
+        <p className="mt-2 text-[13px] text-paper/80">
+          {s.freeDeliveryEarned ? "You unlocked a free delivery!" : `${left} more order${left === 1 ? "" : "s"} to a free delivery.`}
+        </p>
+      </div>
+      <Link href="/wallet" className="mt-5 inline-flex items-center gap-1.5 text-[13.5px] font-semibold">
+        Open wallet <Icon name="arrowRight" size={15} />
+      </Link>
     </div>
   );
 }

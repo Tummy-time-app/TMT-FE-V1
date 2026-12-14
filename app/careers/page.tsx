@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
-import { CareersView } from "@/components/marketing/CareersView";
+import { CustomerShell } from "@/components/shell/CustomerShell";
+import { CareersView } from "@/components/marketing/Marketing";
 
-export const metadata: Metadata = {
-  title: "Careers — TummyTime",
-  description: "Help build TummyTime — food, groceries, local shops, and the delivery network that connects them.",
-};
+export const metadata: Metadata = { title: "Careers" };
 
-export default function CareersPage() {
-  return <CareersView />;
+export default function Page() {
+  return (
+    <CustomerShell>
+      <CareersView />
+    </CustomerShell>
+  );
 }

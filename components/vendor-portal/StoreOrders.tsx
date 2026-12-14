@@ -1,250 +1,230 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import {
-  useGetVendorOrdersQuery,
   useAcceptOrderMutation,
-  useRejectOrderMutation,
-  useMarkOrderReadyMutation,
+  useGetVendorOrdersQuery,
   useHandoverOrderMutation,
+  useMarkOrderReadyMutation,
+  useRejectOrderMutation,
 } from "@/features/vendor/vendorOrdersApi";
 import type { VendorOrderTab } from "@/features/vendor/types";
 import type { Order } from "@/features/orders/types";
 import { ORDER_STATUS_META } from "@/features/orders/statusMeta";
+import { dateTime, naira, relativeTime, shortId, timeOnly } from "@/lib/format";
 import { normalizeApiError } from "@/lib/utils/apiError";
+import { cn } from "@/lib/utils/cn";
+import { Icon } from "@/components/ds/Icon";
+import { Empty, Spinner, Stamp } from "@/components/ds/Feedback";
+import { Modal } from "@/components/ds/Modal";
+import { Select, TextArea } from "@/components/ds/Form";
+import { useToast } from "@/components/ds/Toast";
 
-const TABS: { id: VendorOrderTab; label: string }[] = [
-  { id: "new", label: "New" },
-  { id: "preparing", label: "Preparing" },
-  { id: "ready", label: "Ready" },
+const LIVE: { id: VendorOrderTab; label: string; hint: string }[] = [
+  { id: "new", label: "New", hint: "Accept or decline" },
+  { id: "preparing", label: "Cooking", hint: "Mark ready when packed" },
+  { id: "ready", label: "Ready", hint: "Hand to the rider" },
+];
+const PAST: { id: VendorOrderTab; label: string }[] = [
   { id: "completed", label: "Completed" },
   { id: "cancelled", label: "Cancelled" },
 ];
+const REASONS = ["Out of stock", "Store too busy", "Closing soon", "Other"];
+const PREP = [10, 15, 20, 30, 45];
 
-const TAB_IDS = TABS.map((t) => t.id);
-function isVendorOrderTab(value: string | null): value is VendorOrderTab {
-  return !!value && (TAB_IDS as string[]).includes(value);
+function useAge(iso?: string) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 30000);
+    return () => clearInterval(t);
+  }, []);
+  return iso ? Math.max(0, Math.floor((now - new Date(iso).getTime()) / 60000)) : 0;
 }
 
-function formatNaira(n: number) {
-  return `₦${n.toLocaleString("en-NG")}`;
-}
-
-function formatTime(iso?: string) {
-  if (!iso) return "";
-  return new Date(iso).toLocaleString("en-NG", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
-}
-
-const REJECTION_REASONS = ["Out of stock", "Store too busy", "Closing soon", "Other"];
-
-function OrderCard({ order, restaurantId, tab }: { order: Order; restaurantId: string; tab: VendorOrderTab }) {
-  const [accept, { isLoading: isAccepting }] = useAcceptOrderMutation();
-  const [reject, { isLoading: isRejecting }] = useRejectOrderMutation();
-  const [markReady, { isLoading: isMarkingReady }] = useMarkOrderReadyMutation();
-  const [handover, { isLoading: isHandingOver }] = useHandoverOrderMutation();
-
-  const [prepTime, setPrepTime] = useState("");
-  const [rejecting, setRejecting] = useState(false);
-  const [reason, setReason] = useState(REJECTION_REASONS[0]);
+function Ticket({ order, storeId, tab }: { order: Order; storeId: string; tab: VendorOrderTab }) {
+  const toast = useToast();
+  const [accept, a] = useAcceptOrderMutation();
+  const [ready, r] = useMarkOrderReadyMutation();
+  const [handover, h] = useHandoverOrderMutation();
+  const [reject, rj] = useRejectOrderMutation();
+  const [prep, setPrep] = useState<number | null>(null);
+  const [declining, setDeclining] = useState(false);
+  const [reason, setReason] = useState(REASONS[0]);
   const [note, setNote] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const age = useAge(order.createdAt);
+  const urgent = tab === "new" && age >= 5;
 
-  const meta = ORDER_STATUS_META[order.status];
-
-  const runAction = async (fn: () => Promise<unknown>) => {
-    setError(null);
+  const run = async (fn: () => Promise<unknown>, msg: string) => {
     try {
       await fn();
-    } catch (err) {
-      setError(normalizeApiError(err as never).message);
+      toast.success(msg);
+    } catch (e) {
+      toast.error("That didn’t go through", normalizeApiError(e as never).message);
     }
   };
 
   return (
-    <div className="vd-form-card" style={{ marginBottom: 12 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
+    <article className={cn("ticket reveal p-4", urgent && "ring-2 ring-pepper")} data-shown>
+      <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="vd-form-card__title" style={{ marginBottom: 2 }}>Order #{order.id.slice(0, 8)}</p>
-          <p className="vd-form-card__sub" style={{ marginBottom: 0 }}>{formatTime(order.createdAt)}</p>
+          <p className="t-num text-[15px] font-bold">#{shortId(order.id)}</p>
+          <p className={cn("t-num text-[12px]", urgent ? "font-semibold text-pepper" : "text-mute")}>
+            {order.createdAt ? `${timeOnly(order.createdAt)} · ${age} min ago` : ""}
+          </p>
         </div>
-        <span className={`op-badge op-badge--${meta.tone}`}>{meta.label}</span>
+        <span className="t-num text-[16px] font-semibold">{naira(Number(order.totalAmount))}</span>
       </div>
-
-      <div style={{ margin: "12px 0" }}>
-        {order.items.map((item, i) => (
-          <div key={i} className="op-item-row">
-            <p className="op-item-row__name">
-              {item.quantity}× {item.name}
-            </p>
-            <span className="op-item-row__price">{formatNaira(item.unitPrice * item.quantity)}</span>
-          </div>
+      <div className="ticket-tear" />
+      <ul className="space-y-1.5 text-[14px]">
+        {order.items.map((it, i) => (
+          <li key={i} className="flex gap-2">
+            <span className="t-num w-7 shrink-0 font-bold">{it.quantity}×</span>
+            <span className="flex-1">{it.name}</span>
+          </li>
         ))}
+      </ul>
+      <div className="mt-3 flex items-center gap-2 text-[12px] text-mute">
+        <Icon name={order.paymentMethod === "wallet" ? "wallet" : "bank"} size={13} />
+        {order.paymentMethod === "wallet" ? "Paid by wallet" : "Pay on delivery"}
+        {order.riderInfo?.name && <><span>·</span><Icon name="bike" size={13} /> {order.riderInfo.name}</>}
       </div>
 
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <span className="op-item-row__price">{formatNaira(Number(order.totalAmount))}</span>
-
-        {tab === "new" && !rejecting && (
-          <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-            <input
-              type="number"
-              min={0}
-              className="vd-input"
-              style={{ width: 150 }}
-              placeholder="Prep time (mins, optional)"
-              value={prepTime}
-              onChange={(e) => setPrepTime(e.target.value)}
-            />
-            <button
-              type="button"
-              className="vd-submit-btn"
-              style={{ marginTop: 0, width: "auto", padding: "10px 18px" }}
-              disabled={isAccepting}
-              onClick={() =>
-                runAction(() =>
-                  accept({
-                    id: order.id,
-                    restaurantId,
-                    estimatedPrepTime: prepTime ? Number(prepTime) : undefined,
-                  }).unwrap(),
-                )
-              }
-            >
-              {isAccepting ? "Accepting…" : "Accept"}
-            </button>
-            <button
-              type="button"
-              className="vd-back-link"
-              style={{ marginBottom: 0 }}
-              onClick={() => setRejecting(true)}
-            >
-              Reject
-            </button>
+      {tab === "new" && (
+        <div className="mt-4 space-y-2">
+          <div className="flex flex-wrap gap-1">
+            {PREP.map((p) => (
+              <button key={p} onClick={() => setPrep(prep === p ? null : p)} className="chip !h-7 !px-2.5 !text-[12px]" data-active={prep === p || undefined}>{p}m</button>
+            ))}
           </div>
-        )}
-
-        {tab === "preparing" && (
-          <button
-            type="button"
-            className="vd-submit-btn"
-            style={{ marginTop: 0, width: "auto", padding: "10px 18px" }}
-            disabled={isMarkingReady}
-            onClick={() => runAction(() => markReady({ id: order.id, restaurantId }).unwrap())}
-          >
-            {isMarkingReady ? "Updating…" : "Mark ready"}
-          </button>
-        )}
-
-        {tab === "ready" && (
-          <button
-            type="button"
-            className="vd-submit-btn"
-            style={{ marginTop: 0, width: "auto", padding: "10px 18px" }}
-            disabled={isHandingOver}
-            onClick={() => runAction(() => handover({ id: order.id, restaurantId }).unwrap())}
-          >
-            {isHandingOver ? "Updating…" : "Hand over to rider"}
-          </button>
-        )}
-      </div>
-
-      {rejecting && (
-        <div className="vd-inline-panel">
-          <div className="vd-field">
-            <label htmlFor={`reason-${order.id}`}>Reason</label>
-            <select id={`reason-${order.id}`} className="vd-select" value={reason} onChange={(e) => setReason(e.target.value)}>
-              {REJECTION_REASONS.map((r) => (
-                <option key={r} value={r}>
-                  {r}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="vd-field">
-            <label htmlFor={`note-${order.id}`}>Note (optional)</label>
-            <textarea
-              id={`note-${order.id}`}
-              className="vd-textarea"
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-            />
-          </div>
-          <div style={{ display: "flex", gap: 8 }}>
-            <button
-              type="button"
-              className="vd-submit-btn"
-              style={{ marginTop: 0, width: "auto", padding: "10px 18px" }}
-              disabled={isRejecting}
-              onClick={() =>
-                runAction(async () => {
-                  await reject({ id: order.id, restaurantId, rejectionReason: reason, rejectionNote: note || undefined }).unwrap();
-                  setRejecting(false);
-                })
-              }
-            >
-              {isRejecting ? "Rejecting…" : "Confirm reject"}
-            </button>
-            <button type="button" className="vd-back-link" style={{ marginBottom: 0 }} onClick={() => setRejecting(false)}>
-              Cancel
+          <div className="flex gap-2">
+            <button className="btn btn-ghost btn-sm" onClick={() => setDeclining(true)}>Decline</button>
+            <button className="btn btn-accent btn-sm flex-1" disabled={a.isLoading} onClick={() => run(() => accept({ id: order.id, restaurantId: storeId, estimatedPrepTime: prep ?? undefined }).unwrap(), "Order accepted")}>
+              {a.isLoading ? <Spinner size={14} /> : <>Accept{prep ? ` · ${prep}m` : ""}</>}
             </button>
           </div>
         </div>
       )}
+      {tab === "preparing" && (
+        <button className="btn btn-primary btn-sm btn-block mt-4" disabled={r.isLoading} onClick={() => run(() => ready({ id: order.id, restaurantId: storeId }).unwrap(), "Marked ready")}>
+          {r.isLoading ? <Spinner size={14} /> : <><Icon name="bag" size={15} /> Packed & ready</>}
+        </button>
+      )}
+      {tab === "ready" && (
+        <button className="btn btn-primary btn-sm btn-block mt-4" disabled={h.isLoading} onClick={() => run(() => handover({ id: order.id, restaurantId: storeId }).unwrap(), "Handed to rider")}>
+          {h.isLoading ? <Spinner size={14} /> : <><Icon name="bike" size={15} /> Handed to rider</>}
+        </button>
+      )}
 
-      {error && <p className="vd-error" style={{ marginTop: 10, marginBottom: 0 }}>{error}</p>}
+      <Modal
+        open={declining}
+        onClose={() => setDeclining(false)}
+        size="sm"
+        eyebrow={`Order #${shortId(order.id)}`}
+        title="Decline this order?"
+        footer={
+          <button
+            className="btn btn-danger btn-block"
+            disabled={rj.isLoading}
+            onClick={() => run(async () => { await reject({ id: order.id, restaurantId: storeId, rejectionReason: reason, rejectionNote: note || undefined }).unwrap(); setDeclining(false); }, "Order declined")}
+          >
+            {rj.isLoading ? <Spinner size={16} /> : "Decline order"}
+          </button>
+        }
+      >
+        <div className="space-y-4">
+          <Select label="Reason" value={reason} onChange={(e) => setReason(e.target.value)}>{REASONS.map((x) => <option key={x}>{x}</option>)}</Select>
+          <TextArea label="Note to customer (optional)" rows={3} value={note} onChange={(e) => setNote(e.target.value)} />
+          <p className="text-[13px] text-mute">The customer is notified and any wallet payment is refunded.</p>
+        </div>
+      </Modal>
+    </article>
+  );
+}
+
+function Column({ storeId, tab, label, hint }: { storeId: string; tab: VendorOrderTab; label: string; hint: string }) {
+  const { data = [], isLoading } = useGetVendorOrdersQuery({ restaurantId: storeId, tab }, { pollingInterval: 15000 });
+  const prev = useRef<number | null>(null);
+  const toast = useToast();
+  useEffect(() => {
+    if (tab === "new" && prev.current !== null && data.length > prev.current) toast.success("New order in", `${data.length - prev.current} waiting for you`);
+    prev.current = data.length;
+  }, [data.length, tab, toast]);
+
+  return (
+    <section className={cn("flex min-h-[60vh] flex-col rounded-[24px] p-3", tab === "new" ? "bg-[var(--accent-soft)]" : "bg-paper-2")}>
+      <header className="flex items-center justify-between px-2 pb-3 pt-1">
+        <div>
+          <h2 className="flex items-center gap-2 font-display text-[19px] font-bold">
+            {label} <span className="t-num grid min-w-6 place-items-center rounded-full bg-ink px-1.5 text-[12px] text-paper">{data.length}</span>
+          </h2>
+          <p className="text-[12px] text-mute">{hint}</p>
+        </div>
+        {tab === "new" && data.length > 0 && <span className="stamp stamp-dot stamp-live text-pepper">Live</span>}
+      </header>
+      <div className="flex-1 space-y-3">
+        {isLoading ? (
+          [0, 1].map((i) => <div key={i} className="skel h-40 rounded-[18px]" />)
+        ) : data.length === 0 ? (
+          <p className="grid h-32 place-items-center rounded-[18px] border-2 border-dashed border-paper-3 text-[13px] text-mute">Nothing here</p>
+        ) : (
+          data.map((o) => <Ticket key={o.id} order={o} storeId={storeId} tab={tab} />)
+        )}
+      </div>
+    </section>
+  );
+}
+
+function History({ storeId, tab }: { storeId: string; tab: VendorOrderTab }) {
+  const { data = [], isLoading } = useGetVendorOrdersQuery({ restaurantId: storeId, tab });
+  if (isLoading) return <div className="skel h-64 rounded-[20px]" />;
+  if (!data.length) return <Empty icon="receipt" title={`No ${tab} orders`} body="They’ll be listed here." />;
+  return (
+    <div className="panel overflow-x-auto p-2">
+      <table className="dtable">
+        <thead><tr><th>Order</th><th>When</th><th>Items</th><th>Payment</th><th>Status</th><th className="text-right">Total</th></tr></thead>
+        <tbody>
+          {data.map((o) => (
+            <tr key={o.id}>
+              <td className="t-num font-semibold">#{shortId(o.id)}</td>
+              <td className="text-mute" title={o.createdAt ? dateTime(o.createdAt) : ""}>{o.createdAt ? relativeTime(o.createdAt) : "—"}</td>
+              <td className="max-w-[280px] truncate">{o.items.map((i) => `${i.quantity}× ${i.name}`).join(", ")}</td>
+              <td className="text-mute">{o.paymentMethod === "wallet" ? "Wallet" : "On delivery"}</td>
+              <td><Stamp status={o.status}>{ORDER_STATUS_META[o.status]?.label}</Stamp></td>
+              <td className="t-num text-right font-semibold">{naira(Number(o.totalAmount))}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }
 
-const EMPTY_MESSAGE: Record<VendorOrderTab, string> = {
-  new: "No new orders right now.",
-  preparing: "Nothing in the kitchen right now.",
-  ready: "No orders waiting for pickup.",
-  completed: "No completed orders yet.",
-  cancelled: "No rejected or cancelled orders.",
-};
-
-/** Rendered inside VendorStoreShell, which already guarantees a signed-in vendor before mounting this. */
+/** Live kitchen board (New → Cooking → Ready) plus order history. */
 export function StoreOrders({ storeId }: { storeId: string }) {
-  const searchParams = useSearchParams();
-  const initialTab = searchParams.get("tab");
-  const [tab, setTab] = useState<VendorOrderTab>(isVendorOrderTab(initialTab) ? initialTab : "new");
-
-  const { data: orders = [], isLoading, isError } = useGetVendorOrdersQuery({ restaurantId: storeId, tab });
+  const params = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+  const tab = params.get("tab");
+  const past = PAST.find((p) => p.id === tab);
+  const go = (t?: string) => router.replace(t ? `${pathname}?tab=${t}` : pathname, { scroll: false });
 
   return (
-    <>
-      <header className="vd-header">
-        <h1 className="vd-title">Orders</h1>
-        <p className="vd-subtitle">Accept, prepare, and hand off orders as they come in.</p>
-      </header>
-
-      <div className="vd-pill-tabs">
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            className={`vd-pill-tab ${tab === t.id ? "vd-pill-tab--active" : ""}`}
-            onClick={() => setTab(t.id)}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
-
-      {isLoading ? (
-        <p className="vp-empty">Loading orders…</p>
-      ) : isError ? (
-        <div className="vp-empty">
-          <p className="vp-empty-title">Couldn&apos;t load orders</p>
-          <p className="vp-empty-sub">Please check your connection and try again.</p>
+    <div>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="t-display text-[clamp(32px,4vw,48px)]">{past ? `${past.label} orders` : "Order board"}</h1>
+        <div className="tabs">
+          <button data-active={!past || undefined} onClick={() => go()}>Live</button>
+          {PAST.map((p) => <button key={p.id} data-active={past?.id === p.id || undefined} onClick={() => go(p.id)}>{p.label}</button>)}
         </div>
-      ) : orders.length === 0 ? (
-        <p className="vp-empty">{EMPTY_MESSAGE[tab]}</p>
+      </div>
+      {past ? (
+        <History storeId={storeId} tab={past.id} />
       ) : (
-        orders.map((order) => <OrderCard key={order.id} order={order} restaurantId={storeId} tab={tab} />)
+        <div className="grid gap-4 lg:grid-cols-3">
+          {LIVE.map((c) => <Column key={c.id} storeId={storeId} tab={c.id} label={c.label} hint={c.hint} />)}
+        </div>
       )}
-    </>
+    </div>
   );
 }

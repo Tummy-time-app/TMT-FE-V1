@@ -19,7 +19,15 @@ export type UserRole =
   | "vendor_manager"
   | "vendor_kitchen"
   | "vendor_accountant"
-  | "rider";
+  | "rider"
+  // Sprint 1 granular admin roles (TMT-BE-V1 shared/src/types.ts ADMIN_ROLES)
+  | "super_admin"
+  | "operations"
+  | "finance"
+  | "customer_support"
+  | "vendor_management"
+  | "rider_management"
+  | "marketing";
 
 /**
  * The user object the backend actually sends back. Deliberately thin —

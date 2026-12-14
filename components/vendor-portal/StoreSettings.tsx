@@ -1,472 +1,227 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useAuth } from "@/features/auth/hooks";
-import {
-  useGetMyStoresQuery,
-  useUpdateStoreProfileMutation,
-  useUpdateStoreStatusMutation,
-} from "@/features/vendor/vendorApi";
-import type { BusinessType, StoreStatus } from "@/features/vendor/types";
+import { useGetMyStoresQuery, useUpdateStoreProfileMutation } from "@/features/vendor/vendorApi";
+import { useSaveOnboardingDraftMutation, type OnboardingRestaurant } from "@/features/vendor/vendorOpsApi";
+import type { BusinessType, VendorRestaurant } from "@/features/vendor/types";
 import { normalizeApiError } from "@/lib/utils/apiError";
+import { cn } from "@/lib/utils/cn";
+import { Icon } from "@/components/ds/Icon";
+import { Spinner } from "@/components/ds/Feedback";
+import { Notice, Select, TextArea, TextInput } from "@/components/ds/Form";
+import { ImageField } from "@/components/ds/ImageField";
+import { useToast } from "@/components/ds/Toast";
 
-const DAYS: { key: string; label: string }[] = [
-  { key: "monday", label: "Monday" },
-  { key: "tuesday", label: "Tuesday" },
-  { key: "wednesday", label: "Wednesday" },
-  { key: "thursday", label: "Thursday" },
-  { key: "friday", label: "Friday" },
-  { key: "saturday", label: "Saturday" },
-  { key: "sunday", label: "Sunday" },
+const DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
+const TYPES: { v: BusinessType; l: string }[] = [
+  { v: "restaurant", l: "Restaurant" },
+  { v: "grocery", l: "Grocery" },
+  { v: "market", l: "Market stall" },
+  { v: "retail", l: "Shop" },
+  { v: "other", l: "Other" },
 ];
 
-const BUSINESS_TYPES: { value: BusinessType; label: string }[] = [
-  { value: "restaurant", label: "Restaurant" },
-  { value: "grocery", label: "Grocery" },
-  { value: "retail", label: "Retail" },
-  { value: "market", label: "Market stall" },
-  { value: "other", label: "Other" },
-];
-
-interface FormState {
-  name: string;
-  businessType: BusinessType;
-  businessCategory: string;
-  ownerName: string;
-  address: string;
-  landmark: string;
-  additionalDirections: string;
-  state: string;
-  city: string;
-  phone: string;
-  email: string;
-  cuisine: string;
-  description: string;
-  logoUrl: string;
-  coverImageUrl: string;
-  averagePrepTime: string;
-  minimumOrder: string;
-  openingHours: Record<string, string>;
-  verificationBusinessId: string;
-  verificationGovId: string;
-  verificationRegDoc: string;
-  verificationBankDetails: string;
-  /** One URL per line — parsed to an array on submit. */
-  verificationStoreImages: string;
-}
-
-const emptyForm: FormState = {
-  name: "",
-  businessType: "restaurant",
-  businessCategory: "",
-  ownerName: "",
-  address: "",
-  landmark: "",
-  additionalDirections: "",
-  state: "",
-  city: "",
-  phone: "",
-  email: "",
-  cuisine: "",
-  description: "",
-  logoUrl: "",
-  coverImageUrl: "",
-  averagePrepTime: "",
-  minimumOrder: "",
-  openingHours: {},
-  verificationBusinessId: "",
-  verificationGovId: "",
-  verificationRegDoc: "",
-  verificationBankDetails: "",
-  verificationStoreImages: "",
+type Form = {
+  name: string; businessType: BusinessType; businessCategory: string; ownerName: string; cuisine: string; description: string;
+  address: string; landmark: string; city: string; state: string; additionalDirections: string; phone: string; email: string;
+  logoUrl: string; coverImageUrl: string; averagePrepTime: string; minimumOrder: string; hours: Record<string, { open: boolean; from: string; to: string }>;
 };
 
-/** Rendered inside VendorStoreShell, which already guarantees a signed-in vendor before mounting this. */
+function parseHours(h?: Record<string, string> | null) {
+  const out: Form["hours"] = {};
+  for (const d of DAYS) {
+    const v = h?.[d] ?? h?.[d.slice(0, 3)];
+    const m = typeof v === "string" ? v.match(/(\d{1,2}:\d{2})\s*[-–]\s*(\d{1,2}:\d{2})/) : null;
+    out[d] = m ? { open: true, from: m[1].padStart(5, "0"), to: m[2].padStart(5, "0") } : { open: !v || v.toLowerCase() !== "closed" ? !!v : false, from: "09:00", to: "21:00" };
+  }
+  return out;
+}
+
+function toForm(s: VendorRestaurant): Form {
+  return {
+    name: s.name, businessType: s.businessType ?? "restaurant", businessCategory: s.businessCategory ?? "", ownerName: s.ownerName ?? "", cuisine: s.cuisine ?? "",
+    description: s.description ?? "", address: s.address, landmark: s.landmark ?? "", city: s.city ?? "", state: s.state ?? "", additionalDirections: s.additionalDirections ?? "",
+    phone: s.phone ?? "", email: s.email ?? "", logoUrl: s.logoUrl ?? "", coverImageUrl: s.coverImageUrl ?? s.imageUrl ?? "",
+    averagePrepTime: s.averagePrepTime ? String(s.averagePrepTime) : "", minimumOrder: s.minimumOrder ? String(Number(s.minimumOrder)) : "", hours: parseHours(s.openingHours),
+  };
+}
+
+function Block({ id, title, sub, children }: { id: string; title: string; sub?: string; children: ReactNode }) {
+  return (
+    <section id={id} className="grid scroll-mt-24 gap-6 border-t hairline py-10 first:border-0 first:pt-0 lg:grid-cols-[260px_1fr]">
+      <div>
+        <h2 className="text-[20px]">{title}</h2>
+        {sub && <p className="mt-1 text-[13.5px] text-mute">{sub}</p>}
+      </div>
+      <div className="space-y-4">{children}</div>
+    </section>
+  );
+}
+
+function Operations({ store }: { store: OnboardingRestaurant }) {
+  const [save, { isLoading }] = useSaveOnboardingDraftMutation();
+  const toast = useToast();
+  const [busy, setBusy] = useState(!!store.busyMode);
+  const [busyPrep, setBusyPrep] = useState(store.busyPrepTime ?? 45);
+  const [hide, setHide] = useState(!!store.hideOutOfStock);
+  const apply = async (draft: { busyMode?: boolean; busyPrepTime?: number | null; hideOutOfStock?: boolean }, msg: string) => {
+    try {
+      await save({ restaurantId: store.id, draft }).unwrap();
+      toast.success(msg);
+    } catch (e) {
+      toast.error("Couldn’t save", normalizeApiError(e as never).message);
+    }
+  };
+  return (
+    <div className="space-y-3">
+      <div className={cn("rounded-[18px] border p-5 transition-colors", busy ? "border-[var(--accent)] bg-[var(--accent-soft)]" : "hairline bg-chalk")}>
+        <label className="flex items-start gap-4">
+          <input type="checkbox" className="switch mt-1" checked={busy} disabled={isLoading} onChange={(e) => { setBusy(e.target.checked); void apply({ busyMode: e.target.checked, busyPrepTime: e.target.checked ? busyPrep : null }, e.target.checked ? "Busy mode on" : "Busy mode off"); }} />
+          <span className="flex-1">
+            <span className="block font-semibold">Busy mode</span>
+            <span className="text-[13.5px] text-mute">Keep taking orders but tell customers to expect a longer wait.</span>
+          </span>
+        </label>
+        {busy && (
+          <div className="mt-4 flex flex-wrap items-center gap-2 pl-14">
+            <span className="text-[13px] text-mute">Quoted prep time</span>
+            {[30, 45, 60, 90].map((m) => (
+              <button key={m} className="chip !h-8" data-active={busyPrep === m || undefined} onClick={() => { setBusyPrep(m); void apply({ busyMode: true, busyPrepTime: m }, `Quoting ${m} minutes`); }}>{m} min</button>
+            ))}
+          </div>
+        )}
+      </div>
+      <label className="flex items-start gap-4 rounded-[18px] border hairline bg-chalk p-5">
+        <input type="checkbox" className="switch mt-1" checked={hide} disabled={isLoading} onChange={(e) => { setHide(e.target.checked); void apply({ hideOutOfStock: e.target.checked }, e.target.checked ? "Sold-out items hidden" : "Sold-out items shown"); }} />
+        <span>
+          <span className="block font-semibold">Hide sold-out items</span>
+          <span className="text-[13.5px] text-mute">Otherwise they show greyed out as “Sold out”.</span>
+        </span>
+      </label>
+    </div>
+  );
+}
+
 export function StoreSettings({ storeId }: { storeId: string }) {
   const { user } = useAuth();
   const { data: stores = [], isLoading } = useGetMyStoresQuery(user?.id ?? "", { skip: !user });
   const store = stores.find((s) => s.id === storeId);
-
-  const [updateProfile, { isLoading: isSaving }] = useUpdateStoreProfileMutation();
-  const [updateStatus, { isLoading: isUpdatingStatus }] = useUpdateStoreStatusMutation();
-
-  const [form, setForm] = useState<FormState>(emptyForm);
-  const [saved, setSaved] = useState(false);
+  const [update, { isLoading: saving }] = useUpdateStoreProfileMutation();
+  const toast = useToast();
+  const [f, setF] = useState<Form | null>(null);
+  const [dirty, setDirty] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!store) return;
-    const docs = store.verificationDocs ?? {};
-    setForm({
-      name: store.name ?? "",
-      businessType: store.businessType ?? "restaurant",
-      businessCategory: store.businessCategory ?? "",
-      ownerName: store.ownerName ?? "",
-      address: store.address ?? "",
-      landmark: store.landmark ?? "",
-      additionalDirections: store.additionalDirections ?? "",
-      state: store.state ?? "",
-      city: store.city ?? "",
-      phone: store.phone ?? "",
-      email: store.email ?? "",
-      cuisine: store.cuisine ?? "",
-      description: store.description ?? "",
-      logoUrl: store.logoUrl ?? "",
-      coverImageUrl: store.coverImageUrl ?? "",
-      averagePrepTime: store.averagePrepTime != null ? String(store.averagePrepTime) : "",
-      minimumOrder: store.minimumOrder != null ? String(store.minimumOrder) : "",
-      openingHours: store.openingHours ?? {},
-      verificationBusinessId: docs.businessId ?? "",
-      verificationGovId: docs.govId ?? "",
-      verificationRegDoc: docs.regDoc ?? "",
-      verificationBankDetails: docs.bankDetails ?? "",
-      verificationStoreImages: docs.storeImages?.join("\n") ?? "",
-    });
-  }, [store]);
+  const [seen, setSeen] = useState<typeof store>(undefined);
+  if (store && store !== seen) {
+    setSeen(store);
+    if (!dirty || !f) setF(toForm(store));
+  }
 
-  const patch = (key: keyof FormState, value: string) => {
-    setForm((prev) => ({ ...prev, [key]: value }));
-    setSaved(false);
-  };
+  if (isLoading || !f || !store) return <div className="skel h-[70vh] rounded-[24px]" />;
+  const set = (p: Partial<Form>) => { setF((x) => (x ? { ...x, ...p } : x)); setDirty(true); };
+  const setDay = (d: string, p: Partial<Form["hours"][string]>) => set({ hours: { ...f.hours, [d]: { ...f.hours[d], ...p } } });
 
-  const patchDay = (day: string, value: string) => {
-    setForm((prev) => ({ ...prev, openingHours: { ...prev.openingHours, [day]: value } }));
-    setSaved(false);
-  };
-
-  const handleSave = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const save = async () => {
     setError(null);
-
-    const openingHoursEntries = Object.entries(form.openingHours).filter(([, v]) => v.trim());
-    const storeImages = form.verificationStoreImages
-      .split("\n")
-      .map((s) => s.trim())
-      .filter(Boolean);
-    const hasVerificationDocs =
-      form.verificationBusinessId || form.verificationGovId || form.verificationRegDoc || form.verificationBankDetails || storeImages.length > 0;
-
+    if (!f.name.trim() || !f.address.trim()) return setError("Store name and address are required.");
+    const openingHours = Object.fromEntries(DAYS.map((d) => [d, f.hours[d].open ? `${f.hours[d].from}-${f.hours[d].to}` : "closed"]));
     try {
-      await updateProfile({
+      await update({
         id: storeId,
         patch: {
-          name: form.name,
-          businessType: form.businessType,
-          businessCategory: form.businessCategory || undefined,
-          ownerName: form.ownerName || undefined,
-          address: form.address,
-          landmark: form.landmark || undefined,
-          additionalDirections: form.additionalDirections || undefined,
-          state: form.state || undefined,
-          city: form.city || undefined,
-          phone: form.phone || undefined,
-          email: form.email || undefined,
-          cuisine: form.cuisine || undefined,
-          description: form.description || undefined,
-          logoUrl: form.logoUrl || undefined,
-          coverImageUrl: form.coverImageUrl || undefined,
-          averagePrepTime: form.averagePrepTime ? Number(form.averagePrepTime) : undefined,
-          minimumOrder: form.minimumOrder ? Number(form.minimumOrder) : undefined,
-          openingHours: openingHoursEntries.length ? Object.fromEntries(openingHoursEntries) : undefined,
-          verificationDocs: hasVerificationDocs
-            ? {
-                businessId: form.verificationBusinessId || undefined,
-                govId: form.verificationGovId || undefined,
-                regDoc: form.verificationRegDoc || undefined,
-                bankDetails: form.verificationBankDetails || undefined,
-                storeImages: storeImages.length ? storeImages : undefined,
-              }
-            : undefined,
+          name: f.name.trim(), businessType: f.businessType, businessCategory: f.businessCategory || undefined, ownerName: f.ownerName || undefined, cuisine: f.cuisine || undefined,
+          description: f.description || undefined, address: f.address.trim(), landmark: f.landmark || undefined, city: f.city || undefined, state: f.state || undefined,
+          additionalDirections: f.additionalDirections || undefined, phone: f.phone || undefined, email: f.email || undefined, logoUrl: f.logoUrl || undefined,
+          coverImageUrl: f.coverImageUrl || undefined, averagePrepTime: f.averagePrepTime ? Number(f.averagePrepTime) : undefined,
+          minimumOrder: f.minimumOrder ? Number(f.minimumOrder) : undefined, openingHours,
         },
       }).unwrap();
-      setSaved(true);
-    } catch (err) {
-      setError(normalizeApiError(err as never).message);
+      setDirty(false);
+      toast.success("Settings saved");
+    } catch (e) {
+      setError(normalizeApiError(e as never).message);
     }
   };
-
-  const handleStatusChange = async (storeStatus: StoreStatus) => {
-    setError(null);
-    try {
-      await updateStatus({ id: storeId, storeStatus }).unwrap();
-    } catch (err) {
-      setError(normalizeApiError(err as never).message);
-    }
-  };
-
-  if (isLoading) {
-    return <p className="vp-empty">Loading store…</p>;
-  }
-
-  if (!store) {
-    return (
-      <div className="vp-empty">
-        <p className="vp-empty-title">Store not found</p>
-      </div>
-    );
-  }
 
   return (
-    <>
-      <header className="vd-header">
-        <h1 className="vd-title">{store.name}</h1>
-        <p className="vd-subtitle">
-          {store.verificationStatus === "VERIFIED"
-            ? "Verified"
-            : store.verificationStatus === "REJECTED"
-              ? "Verification rejected"
-              : "Verification pending"}
-        </p>
-      </header>
+    <div className="max-w-5xl pb-28">
+      <h1 className="t-display mb-10 text-[clamp(32px,4vw,48px)]">Settings</h1>
 
-      <div className="vd-section">
-        <h2 className="vd-section-title">Store status</h2>
-        <div className="vd-field-row" style={{ gridTemplateColumns: "1fr" }}>
-          <select
-            className="vd-select"
-            value={store.storeStatus}
-            disabled={isUpdatingStatus}
-            onChange={(e) => handleStatusChange(e.target.value as StoreStatus)}
-          >
-            <option value="OPEN">Open</option>
-            <option value="CLOSED">Closed</option>
-            <option value="TEMPORARILY_CLOSED">Temporarily closed</option>
-          </select>
+      <Block id="ops" title="Kitchen controls" sub="Changes apply instantly.">
+        <Operations store={store as OnboardingRestaurant} />
+      </Block>
+
+      <Block id="profile" title="Store profile" sub="What customers see on your page.">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <TextInput label="Store name" value={f.name} onChange={(e) => set({ name: e.target.value })} />
+          <TextInput label="Owner name" value={f.ownerName} onChange={(e) => set({ ownerName: e.target.value })} />
+          <Select label="Business type" value={f.businessType} onChange={(e) => set({ businessType: e.target.value as BusinessType })}>{TYPES.map((t) => <option key={t.v} value={t.v}>{t.l}</option>)}</Select>
+          <TextInput label={f.businessType === "market" ? "Market name" : "Category"} value={f.businessCategory} onChange={(e) => set({ businessCategory: e.target.value })} placeholder={f.businessType === "market" ? "Mile 12 Market" : "Fast food"} />
+          <TextInput label="Cuisine" value={f.cuisine} onChange={(e) => set({ cuisine: e.target.value })} placeholder="Nigerian · Grills" wrapperClassName="sm:col-span-2" />
         </div>
-      </div>
+        <TextArea label="Description" rows={3} value={f.description} onChange={(e) => set({ description: e.target.value })} />
+      </Block>
 
-      <form onSubmit={handleSave}>
-        <div className="vd-section">
-          <h2 className="vd-section-title">Business details</h2>
-          <div className="vd-field-row">
-            <div className="vd-field">
-              <label htmlFor="businessType">Business type</label>
-              <select
-                id="businessType"
-                className="vd-select"
-                value={form.businessType}
-                onChange={(e) => patch("businessType", e.target.value)}
-              >
-                {BUSINESS_TYPES.map((t) => (
-                  <option key={t.value} value={t.value}>
-                    {t.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="vd-field">
-              {/* For a "market" stall, this doubles as the market's name (e.g. "Mile 12 Fresh Market") — see the marketplace-expansion implementation plan; stalls sharing that name are grouped together on the customer-facing Markets page. */}
-              <label htmlFor="businessCategory">{form.businessType === "market" ? "Market name" : "Category"}</label>
-              <input
-                id="businessCategory"
-                className="vd-input"
-                placeholder={form.businessType === "market" ? "e.g. Mile 12 Fresh Market" : undefined}
-                value={form.businessCategory}
-                onChange={(e) => patch("businessCategory", e.target.value)}
-              />
-            </div>
-          </div>
-          <div className="vd-field">
-            <label htmlFor="ownerName">Owner name</label>
-            <input id="ownerName" className="vd-input" value={form.ownerName} onChange={(e) => patch("ownerName", e.target.value)} />
-          </div>
+      <Block id="brand" title="Branding">
+        <div className="grid gap-4 sm:grid-cols-[180px_1fr]">
+          <ImageField label="Logo" folder="vendor-logos" aspect="aspect-square" value={f.logoUrl} onChange={(u) => set({ logoUrl: u })} />
+          <ImageField label="Cover photo" folder="vendor-covers" value={f.coverImageUrl} onChange={(u) => set({ coverImageUrl: u })} />
         </div>
+      </Block>
 
-        <div className="vd-section">
-          <h2 className="vd-section-title">Basic info</h2>
-          <div className="vd-field">
-            <label htmlFor="name">Restaurant name</label>
-            <input id="name" className="vd-input" value={form.name} onChange={(e) => patch("name", e.target.value)} required />
-          </div>
-          <div className="vd-field">
-            <label htmlFor="cuisine">Cuisine</label>
-            <input id="cuisine" className="vd-input" value={form.cuisine} onChange={(e) => patch("cuisine", e.target.value)} />
-          </div>
-          <div className="vd-field">
-            <label htmlFor="description">Description</label>
-            <textarea
-              id="description"
-              className="vd-textarea"
-              value={form.description}
-              onChange={(e) => patch("description", e.target.value)}
-              placeholder="Tell customers what makes your store worth ordering from."
-            />
-          </div>
+      <Block id="location" title="Location & contact" sub="Riders use this to find you.">
+        <TextInput label="Street address" icon="pin" value={f.address} onChange={(e) => set({ address: e.target.value })} />
+        <div className="grid gap-4 sm:grid-cols-3">
+          <TextInput label="Landmark" value={f.landmark} onChange={(e) => set({ landmark: e.target.value })} />
+          <TextInput label="City" value={f.city} onChange={(e) => set({ city: e.target.value })} />
+          <TextInput label="State" value={f.state} onChange={(e) => set({ state: e.target.value })} />
         </div>
-
-        <div className="vd-section">
-          <h2 className="vd-section-title">Location</h2>
-          <div className="vd-field">
-            <label htmlFor="address">Address</label>
-            <input id="address" className="vd-input" value={form.address} onChange={(e) => patch("address", e.target.value)} required />
-          </div>
-          <div className="vd-field">
-            <label htmlFor="landmark">Landmark</label>
-            <input id="landmark" className="vd-input" value={form.landmark} onChange={(e) => patch("landmark", e.target.value)} />
-          </div>
-          <div className="vd-field">
-            <label htmlFor="additionalDirections">Additional directions</label>
-            <textarea
-              id="additionalDirections"
-              className="vd-textarea"
-              value={form.additionalDirections}
-              onChange={(e) => patch("additionalDirections", e.target.value)}
-              placeholder="Anything that helps a rider find you — gate color, floor number, etc."
-            />
-          </div>
-          <div className="vd-field-row">
-            <div className="vd-field">
-              <label htmlFor="city">City</label>
-              <input id="city" className="vd-input" value={form.city} onChange={(e) => patch("city", e.target.value)} />
-            </div>
-            <div className="vd-field">
-              <label htmlFor="state">State</label>
-              <input id="state" className="vd-input" value={form.state} onChange={(e) => patch("state", e.target.value)} />
-            </div>
-          </div>
+        <TextArea label="Directions for riders" rows={2} value={f.additionalDirections} onChange={(e) => set({ additionalDirections: e.target.value })} />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <TextInput label="Phone" icon="phone" value={f.phone} onChange={(e) => set({ phone: e.target.value })} />
+          <TextInput label="Email" icon="mail" type="email" value={f.email} onChange={(e) => set({ email: e.target.value })} />
         </div>
+      </Block>
 
-        <div className="vd-section">
-          <h2 className="vd-section-title">Contact</h2>
-          <div className="vd-field-row">
-            <div className="vd-field">
-              <label htmlFor="phone">Phone</label>
-              <input id="phone" className="vd-input" value={form.phone} onChange={(e) => patch("phone", e.target.value)} />
-            </div>
-            <div className="vd-field">
-              <label htmlFor="email">Email</label>
-              <input id="email" type="email" className="vd-input" value={form.email} onChange={(e) => patch("email", e.target.value)} />
-            </div>
-          </div>
-        </div>
-
-        <div className="vd-section">
-          <h2 className="vd-section-title">Branding</h2>
-          <p className="vd-subtitle" style={{ marginTop: -4, marginBottom: 12 }}>
-            Paste a hosted image URL — there&apos;s no upload here yet.
-          </p>
-          <div className="vd-field-row">
-            <div className="vd-field">
-              <label htmlFor="logoUrl">Logo URL</label>
-              <input id="logoUrl" className="vd-input" value={form.logoUrl} onChange={(e) => patch("logoUrl", e.target.value)} />
-              {form.logoUrl && (
-                // eslint-disable-next-line @next/next/no-img-element -- arbitrary external URL, not a served asset
-                <img src={form.logoUrl} alt="" className="vd-image-preview" />
+      <Block id="hours" title="Opening hours" sub="Outside these hours customers can browse but not order.">
+        <div className="panel divide-y divide-[var(--line)]">
+          {DAYS.map((d) => (
+            <div key={d} className="flex flex-wrap items-center gap-4 px-4 py-3">
+              <label className="flex w-36 items-center gap-3">
+                <input type="checkbox" className="switch" checked={f.hours[d].open} onChange={(e) => setDay(d, { open: e.target.checked })} />
+                <span className="font-semibold capitalize">{d.slice(0, 3)}</span>
+              </label>
+              {f.hours[d].open ? (
+                <div className="flex items-center gap-2">
+                  <input type="time" className="input t-num !h-10 w-32" value={f.hours[d].from} onChange={(e) => setDay(d, { from: e.target.value })} />
+                  <span className="text-mute">to</span>
+                  <input type="time" className="input t-num !h-10 w-32" value={f.hours[d].to} onChange={(e) => setDay(d, { to: e.target.value })} />
+                </div>
+              ) : (
+                <span className="text-[13.5px] text-mute">Closed</span>
               )}
-            </div>
-            <div className="vd-field">
-              <label htmlFor="coverImageUrl">Cover image URL</label>
-              <input
-                id="coverImageUrl"
-                className="vd-input"
-                value={form.coverImageUrl}
-                onChange={(e) => patch("coverImageUrl", e.target.value)}
-              />
-              {form.coverImageUrl && (
-                // eslint-disable-next-line @next/next/no-img-element -- arbitrary external URL, not a served asset
-                <img src={form.coverImageUrl} alt="" className="vd-image-preview" />
-              )}
-            </div>
-          </div>
-        </div>
-
-        <div className="vd-section">
-          <h2 className="vd-section-title">Operations</h2>
-          <div className="vd-field-row">
-            <div className="vd-field">
-              <label htmlFor="prepTime">Avg. prep time (mins)</label>
-              <input
-                id="prepTime"
-                type="number"
-                min={0}
-                className="vd-input"
-                value={form.averagePrepTime}
-                onChange={(e) => patch("averagePrepTime", e.target.value)}
-              />
-            </div>
-            <div className="vd-field">
-              <label htmlFor="minOrder">Minimum order (₦)</label>
-              <input
-                id="minOrder"
-                type="number"
-                min={0}
-                className="vd-input"
-                value={form.minimumOrder}
-                onChange={(e) => patch("minimumOrder", e.target.value)}
-              />
-            </div>
-          </div>
-        </div>
-
-        <div className="vd-section">
-          <h2 className="vd-section-title">Opening hours</h2>
-          {DAYS.map((day) => (
-            <div className="vd-field" key={day.key}>
-              <label htmlFor={`hours-${day.key}`}>{day.label}</label>
-              <input
-                id={`hours-${day.key}`}
-                className="vd-input"
-                placeholder="e.g. 8:00 AM - 10:00 PM"
-                value={form.openingHours[day.key] ?? ""}
-                onChange={(e) => patchDay(day.key, e.target.value)}
-              />
             </div>
           ))}
         </div>
+      </Block>
 
-        <div className="vd-section">
-          <h2 className="vd-section-title">Verification documents</h2>
-          <p className="vd-subtitle" style={{ marginTop: -4, marginBottom: 12 }}>
-            Free-form for now — paste references or hosted document URLs.
-          </p>
-          <div className="vd-field-row">
-            <div className="vd-field">
-              <label htmlFor="verBusinessId">Business ID</label>
-              <input
-                id="verBusinessId"
-                className="vd-input"
-                value={form.verificationBusinessId}
-                onChange={(e) => patch("verificationBusinessId", e.target.value)}
-              />
-            </div>
-            <div className="vd-field">
-              <label htmlFor="verGovId">Government ID</label>
-              <input id="verGovId" className="vd-input" value={form.verificationGovId} onChange={(e) => patch("verificationGovId", e.target.value)} />
-            </div>
-          </div>
-          <div className="vd-field-row">
-            <div className="vd-field">
-              <label htmlFor="verRegDoc">Registration document</label>
-              <input id="verRegDoc" className="vd-input" value={form.verificationRegDoc} onChange={(e) => patch("verificationRegDoc", e.target.value)} />
-            </div>
-            <div className="vd-field">
-              <label htmlFor="verBankDetails">Bank details</label>
-              <input
-                id="verBankDetails"
-                className="vd-input"
-                value={form.verificationBankDetails}
-                onChange={(e) => patch("verificationBankDetails", e.target.value)}
-              />
-            </div>
-          </div>
-          <div className="vd-field">
-            <label htmlFor="verStoreImages">Store images (one URL per line)</label>
-            <textarea
-              id="verStoreImages"
-              className="vd-textarea"
-              value={form.verificationStoreImages}
-              onChange={(e) => patch("verificationStoreImages", e.target.value)}
-            />
-          </div>
+      <Block id="orders" title="Ordering">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <TextInput label="Usual prep time (minutes)" inputMode="numeric" value={f.averagePrepTime} onChange={(e) => set({ averagePrepTime: e.target.value.replace(/\D/g, "") })} />
+          <TextInput label="Minimum order (₦)" inputMode="numeric" value={f.minimumOrder} onChange={(e) => set({ minimumOrder: e.target.value.replace(/\D/g, "") })} />
         </div>
+      </Block>
 
-        {error && <p className="vd-error">{error}</p>}
-        {saved && <p className="vd-success">Saved!</p>}
-
-        <button type="submit" className="vd-submit-btn" disabled={isSaving}>
-          {isSaving ? "Saving…" : "Save changes"}
-        </button>
-      </form>
-    </>
+      <div className={cn("fixed inset-x-0 bottom-5 z-30 flex justify-center px-4 transition-all duration-300 lg:pl-[264px]", dirty ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-6 opacity-0")}>
+        <div className="flex w-full max-w-xl items-center gap-3 rounded-full bg-ink p-2 pl-5 text-paper shadow-2xl">
+          <span className="flex-1 truncate text-[14px]">{error ? <span className="text-pepper-soft">{error}</span> : "Unsaved changes"}</span>
+          <button className="btn btn-sm !text-paper/70" onClick={() => { setF(toForm(store)); setDirty(false); setError(null); }}>Discard</button>
+          <button className="btn btn-accent btn-sm" disabled={saving} onClick={save}>{saving ? <Spinner size={14} /> : <><Icon name="check" size={14} /> Save</>}</button>
+        </div>
+      </div>
+      {error && !dirty && <Notice tone="error">{error}</Notice>}
+    </div>
   );
 }
