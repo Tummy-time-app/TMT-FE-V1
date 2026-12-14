@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { useRegisterMutation } from "@/features/auth/authApi";
+import { useRegisterMutation, type GooglePortal } from "@/features/auth/authApi";
 import { setCredentials } from "@/features/auth/authSlice";
 import { defaultRouteForRole } from "@/features/auth/roleHome";
 import { registerSchema, type RegisterFormValues } from "@/features/auth/schemas";
@@ -17,6 +17,7 @@ import { Spinner } from "@/components/ds/Feedback";
 import { Icon } from "@/components/ds/Icon";
 import { cn } from "@/lib/utils/cn";
 import { AuthHeading } from "./AuthShell";
+import { GoogleSignInButton, googleSignInDestination, type GoogleSignInResult } from "./GoogleSignInButton";
 import { PhoneOtpFlow } from "./PhoneOtpFlow";
 import { ResendVerificationNotice } from "./ResendVerificationNotice";
 
@@ -75,6 +76,12 @@ export function RegisterForm({
     }
   };
 
+  const googlePortal: GooglePortal = role === "rider" ? "rider" : role === "customer" ? "user" : "vendor";
+  const finishGoogle = (result: GoogleSignInResult) => {
+    dispatch(setCredentials(result));
+    router.push(googleSignInDestination(result, redirectTo ?? defaultRouteForRole(result.user.role)));
+  };
+
   const finishOtp = (r: AuthResponse) => {
     dispatch(setCredentials(r));
     router.push(redirectTo ?? defaultRouteForRole(r.user.role));
@@ -101,6 +108,8 @@ export function RegisterForm({
   return (
     <>
       <AuthHeading eyebrow={eyebrow} title={heading} sub={sub} />
+
+      <GoogleSignInButton portal={googlePortal} text="signup_with" onAuthenticated={finishGoogle} />
 
       {role === "customer" && (
         <div className="segmented mb-6 w-full">

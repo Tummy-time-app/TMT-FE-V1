@@ -112,7 +112,12 @@ function Sessions() {
 }
 
 function ContactChange({ user }: { user: User }) {
-  const [type, setType] = useState<"email" | "phone" | null>(null);
+  // Arriving from a Google sign-up (/profile/security?addPhone=1) opens "Add phone" straight away.
+  const [type, setType] = useState<"email" | "phone" | null>(() =>
+    typeof window !== "undefined" && !user.phone && new URLSearchParams(window.location.search).get("addPhone") === "1"
+      ? "phone"
+      : null,
+  );
   const [value, setValue] = useState("");
   const [password, setPassword] = useState("");
   const [requestId, setRequestId] = useState<string | null>(null);
@@ -121,6 +126,7 @@ function ContactChange({ user }: { user: User }) {
   const [request, r] = useRequestContactChangeMutation();
   const [verify, v] = useVerifyContactChangeMutation();
   const toast = useToast();
+
   const close = () => {
     setType(null);
     setValue("");
@@ -207,7 +213,7 @@ function ContactChange({ user }: { user: User }) {
               placeholder={type === "email" ? "you@example.com" : "+234 803 000 0000"}
               autoFocus
             />
-            <PasswordInput label="Current password" value={password} onChange={(e) => setPassword(e.target.value)} hint="Skip if you signed up with a phone code." />
+            <PasswordInput label="Current password" value={password} onChange={(e) => setPassword(e.target.value)} hint="Skip if you signed up with a phone code or Google." />
           </div>
         )}
         {error && <Notice tone="error" className="mt-4">{error}</Notice>}

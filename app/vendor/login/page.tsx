@@ -17,6 +17,7 @@ export default function VendorLoginPage() {
           signupPrompt="New kitchen?"
           signupLabel="Register your business"
           allowPhone={false}
+          googlePortal="vendor"
         />
       </Suspense>
     </AuthShell>
