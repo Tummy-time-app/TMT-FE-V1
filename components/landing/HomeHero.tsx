@@ -21,8 +21,6 @@ export function HomeHero() {
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [locating, setLocating] = useState(false);
 
-  const hours = feed?.operatingHours;
-  const open = hours?.acceptingOrders ?? null;
 
   const runCity = async () => {
     if (!city.trim()) return;
@@ -57,12 +55,7 @@ export function HomeHero() {
     <section className="relative overflow-hidden lg:flex lg:flex-1 lg:items-center">
       <div className="mx-auto grid w-full max-w-[1320px] gap-10 px-4 pb-16 pt-10 sm:px-6 lg:grid-cols-[1.15fr_1fr] lg:items-center lg:py-12 short:py-6">
         <div className="relative z-10">
-          <div className="flex flex-wrap items-center gap-2" style={{ animation: "rise .7s var(--ease-out-expo) both" }}>
-            {open === null ? null : open ? (
-              <span className="stamp stamp-dot stamp-live text-leaf-bright">Kitchens open · last order 21:30</span>
-            ) : (
-              <span className="stamp stamp-dot text-pepper">Closed · back {hours?.nextOpeningTime}</span>
-            )}
+          <div className="flex flex-wrap items-center gap-2 empty:hidden" style={{ animation: "rise .7s var(--ease-out-expo) both" }}>
             {feed?.zone && <span className="stamp text-ink">{feed.zone.name}</span>}
           </div>
 
