@@ -85,7 +85,7 @@ function CreateStore({ ownerId, onCreated }: { ownerId: string; onCreated: (id: 
   const [phone, setPhone] = useState("");
   const [error, setError] = useState<string | null>(null);
   return (
-    <WizardFrame accent="vendor" eyebrow="Sell on TummyTime" title={<>Open your <span className="t-serif text-[var(--accent)]">store.</span></>} steps={STEPS.map((s) => ({ ...s }))} current="business" exit={{ href: "/", label: "Exit" }}>
+    <WizardFrame accent="vendor" title={<>Open your <span className="t-serif text-[var(--accent)]">store.</span></>} steps={STEPS.map((s) => ({ ...s }))} current="business" exit={{ href: "/", label: "Exit" }}>
       <StepHeader n={1} title="Let’s start with the name." sub="You can change everything later." />
       <form
         className="space-y-4"
@@ -200,7 +200,6 @@ function Wizard({ store }: { store: OnboardingRestaurant }) {
   return (
     <WizardFrame
       accent="vendor"
-      eyebrow={store.onboardingStatus === "requires_correction" ? "Changes requested" : "Store setup"}
       title={<>{store.name}</>}
       steps={STEPS.map((s) => ({ ...s, done: done[s.id], flagged: flagged(s.id) }))}
       current={step}
@@ -230,7 +229,7 @@ function Wizard({ store }: { store: OnboardingRestaurant }) {
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <TextInput label={f.businessType === "market" ? "Market name" : "Category"} value={f.businessCategory} onChange={(e) => set({ businessCategory: e.target.value })} placeholder={f.businessType === "market" ? "Mile 12 Market" : "Fast casual"} />
-              <TextInput label="Cuisine / speciality" value={f.cuisine} onChange={(e) => set({ cuisine: e.target.value })} placeholder="Nigerian · Grills" />
+              <TextInput label="Cuisine / speciality" value={f.cuisine} onChange={(e) => set({ cuisine: e.target.value })} placeholder="Nigerian, Grills" />
             </div>
             <TextArea label="Describe it in a sentence or two" rows={3} value={f.description} onChange={(e) => set({ description: e.target.value })} placeholder="Smoky party jollof and peppered turkey, cooked fresh since 2015." />
           </div>

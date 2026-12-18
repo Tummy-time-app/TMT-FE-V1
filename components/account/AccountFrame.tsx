@@ -38,7 +38,7 @@ const NAV: { group: string; items: { href: string; label: string; icon: IconName
 ];
 
 /** Two-column account area: identity + nav rail on the left, page on the right. */
-export function AccountFrame({ title, eyebrow, actions, children }: { title: ReactNode; eyebrow?: string; actions?: ReactNode; children: (user: User) => ReactNode }) {
+export function AccountFrame({ title, actions, children }: { title: ReactNode; actions?: ReactNode; children: (user: User) => ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { user, logout } = useAuth();
@@ -102,8 +102,7 @@ export function AccountFrame({ title, eyebrow, actions, children }: { title: Rea
         </nav>
         <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
           <div>
-            {eyebrow && <p className="t-eyebrow">{eyebrow}</p>}
-            <h1 className="t-display mt-1 text-[clamp(40px,5.5vw,68px)]">{title}</h1>
+            <h1 className="t-display text-[clamp(40px,5.5vw,68px)]">{title}</h1>
           </div>
           {actions}
         </div>

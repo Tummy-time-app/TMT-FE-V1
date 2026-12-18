@@ -11,10 +11,9 @@ export default function RestaurantsPage() {
       <Suspense fallback={null}>
         <StorefrontDirectory
           businessType="restaurant"
-          eyebrow="Kitchens"
           title="Every pot"
           accent="worth stirring."
-          blurb="Buka favourites, grill spots, bakeries and continental kitchens — open places first, sorted the way you like."
+          blurb="Buka favourites, grill spots, bakeries and continental kitchens. Open places first, sorted the way you like."
         />
       </Suspense>
     </CustomerShell>

@@ -68,7 +68,7 @@ function Consents() {
                 <td>{dateTime(c.acceptedAt)}</td>
                 <td className="t-num">{c.termsVersion}</td>
                 <td className="t-num">{c.privacyVersion}</td>
-                <td className="t-num text-mute">{c.ipAddress ?? "—"}</td>
+                <td className="t-num text-mute">{c.ipAddress ?? "-"}</td>
               </tr>
             ))}
           </tbody>
@@ -144,7 +144,7 @@ function DeleteAccount() {
 
 export function PrivacyView() {
   return (
-    <AccountFrame eyebrow="Account" title={<>Privacy & data<span className="text-pepper">.</span></>}>
+    <AccountFrame title={<>Privacy & data<span className="text-pepper">.</span></>}>
       {() => (
         <div className="space-y-6">
           <Consents />

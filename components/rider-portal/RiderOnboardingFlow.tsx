@@ -120,7 +120,6 @@ function Wizard({ o }: { o: RiderOnboarding }) {
   return (
     <WizardFrame
       accent="rider"
-      eyebrow={o.onboardingStatus === "requires_correction" ? "Changes requested" : "Rider application"}
       title={<>Ride with <span className="t-serif text-[var(--accent)]">us.</span></>}
       steps={STEPS.map((s) => ({ ...s, done: done[s.id], flagged: Object.keys(notes).some((k) => k.toLowerCase().includes(s.id === "identity" ? "identity" : s.id === "payouts" ? "bank" : s.id)) }))}
       current={step}

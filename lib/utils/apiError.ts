@@ -97,11 +97,11 @@ function defaultMessageForStatus(status: ApiErrorStatus): string {
     case 404:
       return "We couldn't find what you were looking for.";
     case 409:
-      return "That already exists — please check and try again.";
+      return "That already exists. Please check and try again.";
     case 422:
       return "Please check the information you entered.";
     case 429:
-      return "Too many requests — please slow down and try again.";
+      return "Too many requests. Please slow down and try again.";
     case 500:
       return "Something went wrong on our end. Please try again shortly.";
     case "FETCH_ERROR":

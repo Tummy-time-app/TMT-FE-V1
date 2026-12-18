@@ -159,7 +159,7 @@ export function StoreSettings({ storeId }: { storeId: string }) {
           <TextInput label="Owner name" value={f.ownerName} onChange={(e) => set({ ownerName: e.target.value })} />
           <Select label="Business type" value={f.businessType} onChange={(e) => set({ businessType: e.target.value as BusinessType })}>{TYPES.map((t) => <option key={t.v} value={t.v}>{t.l}</option>)}</Select>
           <TextInput label={f.businessType === "market" ? "Market name" : "Category"} value={f.businessCategory} onChange={(e) => set({ businessCategory: e.target.value })} placeholder={f.businessType === "market" ? "Mile 12 Market" : "Fast food"} />
-          <TextInput label="Cuisine" value={f.cuisine} onChange={(e) => set({ cuisine: e.target.value })} placeholder="Nigerian · Grills" wrapperClassName="sm:col-span-2" />
+          <TextInput label="Cuisine" value={f.cuisine} onChange={(e) => set({ cuisine: e.target.value })} placeholder="Nigerian, Grills" wrapperClassName="sm:col-span-2" />
         </div>
         <TextArea label="Description" rows={3} value={f.description} onChange={(e) => set({ description: e.target.value })} />
       </Block>

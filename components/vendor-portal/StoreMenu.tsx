@@ -274,7 +274,7 @@ export function StoreMenu({ storeId }: { storeId: string }) {
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="t-display text-[clamp(32px,4vw,48px)]">Menu</h1>
-          <p className="text-mute">{items.length} items · {items.filter((i) => i.available).length} available</p>
+          <p className="text-mute">{items.length} items, {items.filter((i) => i.available).length} available</p>
         </div>
         <div className="flex gap-2">
           <Link href={`/vendor/${storeId}/menu/history`} className="btn btn-ghost"><Icon name="history" size={16} /> History</Link>
@@ -299,7 +299,7 @@ export function StoreMenu({ storeId }: { storeId: string }) {
         <div className="space-y-8">
           {groups.map(([name, list]) => (
             <section key={name}>
-              <h2 className="t-eyebrow mb-3">{name} · {list.length}</h2>
+              <h2 className="t-eyebrow mb-3">{name} ({list.length})</h2>
               <ul className="panel divide-y divide-[var(--line)] overflow-hidden">
                 {list.map((i) => {
                   const sale = i.discountPrice != null && Number(i.discountPrice) > 0 && Number(i.discountPrice) < Number(i.price);

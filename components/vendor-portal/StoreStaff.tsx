@@ -42,7 +42,7 @@ export function StoreStaff({ storeId }: { storeId: string }) {
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-semibold">{m.name}</p>
                   <p className="truncate text-[13px] text-mute">{m.email}</p>
-                  <p className="mt-1 text-[12px]"><b>{titleCase(m.role.replace(/^vendor_/, "").replace(/_/g, " "))}</b> <span className="text-mute">· {ROLE_NOTE[m.role] ?? "Store access"}</span></p>
+                  <p className="mt-1 text-[12px]"><b>{titleCase(m.role.replace(/^vendor_/, "").replace(/_/g, " "))}</b> <span className="text-mute">, {ROLE_NOTE[m.role] ?? "Store access"}</span></p>
                 </div>
                 <button className="btn btn-icon btn-sm btn-bare text-pepper" aria-label={`Remove ${m.name}`} onClick={() => setTarget(m)}><Icon name="trash" size={15} /></button>
               </li>

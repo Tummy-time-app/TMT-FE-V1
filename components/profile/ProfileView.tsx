@@ -44,13 +44,13 @@ function Body({ user }: { user: User }) {
           <div>
             <p className="t-eyebrow !text-paper/50">Member</p>
             <p className="t-display mt-2 text-[clamp(36px,5vw,60px)]">{draft.firstName || first} {draft.lastName || rest.join(" ")}</p>
-            <p className="mt-1 text-paper/60">{user.email}{user.phone ? ` · ${user.phone}` : ""}</p>
+            <p className="mt-1 text-paper/60">{user.email}{user.phone ? `, ${user.phone}` : ""}</p>
           </div>
           <div className="grid grid-cols-3 gap-6 text-right">
             {[
-              { k: "Orders", v: orders.data ? String(delivered) : "—" },
-              { k: "Wallet", v: wallet.data ? naira(Number(wallet.data.balance)) : "—" },
-              { k: "Points", v: pts.data ? num(pts.data.balance) : "—" },
+              { k: "Orders", v: orders.data ? String(delivered) : "-" },
+              { k: "Wallet", v: wallet.data ? naira(Number(wallet.data.balance)) : "-" },
+              { k: "Points", v: pts.data ? num(pts.data.balance) : "-" },
             ].map((s) => (
               <div key={s.k}>
                 <p className="t-num text-[24px] font-semibold">{s.v}</p>
@@ -110,7 +110,7 @@ function Body({ user }: { user: User }) {
 
 export function ProfileView() {
   return (
-    <AccountFrame eyebrow="Account" title={<>Profile<span className="text-pepper">.</span></>}>
+    <AccountFrame title={<>Profile<span className="text-pepper">.</span></>}>
       {(u) => <Body user={u} />}
     </AccountFrame>
   );

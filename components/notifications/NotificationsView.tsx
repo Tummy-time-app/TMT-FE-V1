@@ -60,7 +60,7 @@ function Feed({ user }: { user: User }) {
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold leading-snug">{n.message}</p>
-                    <p className="t-num text-[12.5px] text-mute">Order {shortId(n.orderId)} · {relativeTime(n.timestamp)}</p>
+                    <p className="t-num text-[12.5px] text-mute">Order {shortId(n.orderId)}, {relativeTime(n.timestamp)}</p>
                   </div>
                   <span className="t-num hidden text-[12.5px] text-mute sm:block">{timeOnly(n.timestamp)}</span>
                   <Icon name="chevronRight" size={16} className="text-mute-2" />
@@ -77,8 +77,7 @@ function Feed({ user }: { user: User }) {
 export function NotificationsView() {
   return (
     <div>
-      <p className="t-eyebrow">Inbox</p>
-      <h1 className="t-display mb-10 mt-2 text-[clamp(44px,7vw,88px)]">Updates<span className="text-pepper">.</span></h1>
+      <h1 className="t-display mb-10 text-[clamp(44px,7vw,88px)]">Updates<span className="text-pepper">.</span></h1>
       <AuthGate>{(u) => <Feed user={u} />}</AuthGate>
     </div>
   );

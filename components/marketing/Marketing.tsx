@@ -5,12 +5,11 @@ import { HelpSearch } from "./HelpSearch";
 
 /* ------------------------------------------------------------- primitives */
 
-function Hero({ eyebrow, title, children, tone = "paper" }: { eyebrow: string; title: ReactNode; children?: ReactNode; tone?: "paper" | "ink" }) {
+function Hero({ title, children, tone = "paper" }: { title: ReactNode; children?: ReactNode; tone?: "paper" | "ink" }) {
   return (
     <header className={tone === "ink" ? "grain relative overflow-hidden rounded-[32px] bg-ink px-7 py-16 text-paper sm:px-14 sm:py-24" : "pb-4 pt-6"}>
       <div className="mx-auto max-w-[1320px]">
-        <p className={`t-eyebrow ${tone === "ink" ? "!text-paper/50" : ""}`}>{eyebrow}</p>
-        <h1 className="t-display mt-3 max-w-5xl text-[clamp(52px,9vw,140px)]">{title}</h1>
+        <h1 className="t-display max-w-5xl text-[clamp(52px,9vw,140px)]">{title}</h1>
         {children && <div className={`mt-6 max-w-2xl text-[17px] leading-relaxed ${tone === "ink" ? "text-paper/70" : "text-mute"}`}>{children}</div>}
       </div>
     </header>
@@ -56,7 +55,7 @@ function CTA({ title, body, primary, secondary }: { title: ReactNode; body: stri
 export function AboutView() {
   return (
     <>
-      <Hero eyebrow="About TummyTime" title={<>Your street, <span className="t-serif text-pepper">delivered.</span></>}>
+      <Hero title={<>Your street, <span className="t-serif text-pepper">delivered.</span></>}>
         TummyTime connects people with the restaurants, stores, market stalls and riders around them, and gives every one of those
         businesses the tools to sell online without giving up what makes them local.
       </Hero>
@@ -103,7 +102,7 @@ export function AboutView() {
 export function BusinessView() {
   return (
     <>
-      <Hero tone="ink" eyebrow="TummyTime for Business" title={<>Grow with <span className="t-serif text-palm">TummyTime.</span></>}>
+      <Hero tone="ink" title={<>Grow with <span className="t-serif text-palm">TummyTime.</span></>}>
         Run a store or want to deliver? There’s a place for you on the platform.
       </Hero>
       <div className="mt-12 grid gap-6 lg:grid-cols-2">
@@ -153,7 +152,7 @@ export function BusinessView() {
 export function CareersView() {
   return (
     <>
-      <Hero eyebrow="Careers" title={<>Help build <span className="t-serif text-pepper">TummyTime.</span></>}>
+      <Hero title={<>Help build <span className="t-serif text-pepper">TummyTime.</span></>}>
         We’re a small team working on food, groceries, local shops and the delivery network that connects them.
       </Hero>
       <Band>
@@ -193,7 +192,7 @@ export function BlogView() {
   const [lead, ...rest] = POSTS;
   return (
     <>
-      <Hero eyebrow="Journal" title={<>Notes from <span className="t-serif text-pepper">the kitchen.</span></>}>
+      <Hero title={<>Notes from <span className="t-serif text-pepper">the kitchen.</span></>}>
         Product updates, vendor stories, and what we’re building next. By the TummyTime team.
       </Hero>
       <Band className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
@@ -226,7 +225,7 @@ export function ContactView() {
   ];
   return (
     <>
-      <Hero eyebrow="Contact" title={<>Talk to <span className="t-serif text-pepper">us.</span></>}>
+      <Hero title={<>Talk to <span className="t-serif text-pepper">us.</span></>}>
         Most questions have a faster answer below than a message would.
       </Hero>
       <Band className="grid gap-4 md:grid-cols-3">
@@ -264,7 +263,7 @@ export const FAQS: { cat: string; q: string; a: string }[] = [
 export function HelpCentreView() {
   return (
     <>
-      <Hero eyebrow="Help centre" title={<>How can we <span className="t-serif text-pepper">help?</span></>} />
+      <Hero title={<>How can we <span className="t-serif text-pepper">help?</span></>} />
       <HelpSearch faqs={FAQS} />
     </>
   );

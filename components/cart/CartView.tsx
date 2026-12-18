@@ -98,7 +98,7 @@ export function CartView() {
         <h1 className="t-display mt-8 text-[64px]">
           It’s <span className="t-serif font-normal text-pepper">cooking.</span>
         </h1>
-        <p className="mt-4 text-mute">The kitchen has your order. We’ll show you every step — and your handover PIN — on the tracking page.</p>
+        <p className="mt-4 text-mute">The kitchen has your order. We’ll show you every step and your handover PIN on the tracking page.</p>
         <div className="ticket mx-auto mt-8 max-w-sm p-5 text-left [--ticket-pad:20px]">
           <div className="flex justify-between">
             <span className="t-eyebrow">Order total</span>
@@ -124,7 +124,7 @@ export function CartView() {
       <Empty
         icon="bag"
         title="Your bag is empty"
-        body="Nothing in here yet — the good stuff is a search away."
+        body="Nothing in here yet. The good stuff is a search away."
         action={
           <>
             <Link href="/vendors/restaurants" className="btn btn-primary">Browse kitchens</Link>
@@ -140,8 +140,7 @@ export function CartView() {
       <div>
         <div className="mb-8 flex items-end justify-between gap-4">
           <div>
-            <p className="t-eyebrow">Checkout</p>
-            <h1 className="mt-2 text-[44px] sm:text-[56px]">Your bag</h1>
+            <h1 className="text-[44px] sm:text-[56px]">Your bag</h1>
             <Link href={`/vendors/restaurants/${cart.restaurantId}`} className="mt-2 inline-flex items-center gap-1.5 text-[14px] font-semibold text-mute hover:text-ink">
               <Icon name="store" size={15} /> {cart.restaurantName} <Icon name="arrowUpRight" size={14} />
             </Link>
@@ -264,7 +263,7 @@ export function CartView() {
           {blocked && <Notice tone="warn" className="mt-4">{coverage?.message}</Notice>}
           {isAuthenticated ? (
             <button onClick={placeOrder} disabled={placing || !!blocked || !addr.line1} className="btn btn-accent btn-lg btn-block mt-5">
-              {placing ? <Spinner size={18} /> : (<>Place order · <span className="t-num">{naira(cartTotal)}</span></>)}
+              {placing ? <Spinner size={18} /> : (<>Place order <span className="t-num ml-1">{naira(cartTotal)}</span></>)}
             </button>
           ) : (
             <Link href="/login?redirect=/cart" className="btn btn-primary btn-lg btn-block mt-5">

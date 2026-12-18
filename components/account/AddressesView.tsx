@@ -168,7 +168,7 @@ function List() {
                 {a.isDefault && <span className="stamp text-leaf">Default</span>}
               </div>
               <p className="mt-3 text-[15px] leading-snug">{a.address}</p>
-              <p className="mt-1 text-[13px] text-mute">{[a.building, a.landmark].filter(Boolean).join(" · ")}</p>
+              <p className="mt-1 text-[13px] text-mute">{[a.building, a.landmark].filter(Boolean).join(", ")}</p>
               {a.deliveryInstructions && <p className="mt-2 text-[13px] italic text-mute">“{a.deliveryInstructions}”</p>}
               <div className="ticket-tear" />
               <div className="flex flex-wrap items-center gap-2">
@@ -222,7 +222,7 @@ function List() {
 
 export function AddressesView() {
   return (
-    <AccountFrame eyebrow="Account" title={<>Addresses<span className="text-pepper">.</span></>}>
+    <AccountFrame title={<>Addresses<span className="text-pepper">.</span></>}>
       {() => <List />}
     </AccountFrame>
   );

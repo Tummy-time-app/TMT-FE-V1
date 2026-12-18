@@ -16,7 +16,7 @@ import type { Review, ReviewsSummary } from "@/features/vendor/types";
 const REVIEWS_KEY = "tummytime_mock_reviews";
 
 const SAMPLE_COMMENTS: { ratingOverall: number; ratingFood: number; ratingPackaging: number; ratingPrep: number; comment: string; daysAgo: number }[] = [
-  { ratingOverall: 5, ratingFood: 5, ratingPackaging: 5, ratingPrep: 4, comment: "Food arrived hot and tasted amazing — will order again!", daysAgo: 1 },
+  { ratingOverall: 5, ratingFood: 5, ratingPackaging: 5, ratingPrep: 4, comment: "Food arrived hot and tasted amazing, will order again!", daysAgo: 1 },
   { ratingOverall: 4, ratingFood: 4, ratingPackaging: 4, ratingPrep: 5, comment: "Really good, just wish the portion was a bit bigger.", daysAgo: 3 },
   { ratingOverall: 3, ratingFood: 3, ratingPackaging: 3, ratingPrep: 2, comment: "Order took longer than expected but the food was decent.", daysAgo: 6 },
   { ratingOverall: 5, ratingFood: 5, ratingPackaging: 4, ratingPrep: 5, comment: "Best jollof I've had delivered in a while. Packaging kept it warm too.", daysAgo: 9 },

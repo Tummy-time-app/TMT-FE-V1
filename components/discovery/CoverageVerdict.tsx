@@ -71,7 +71,7 @@ export function CoverageVerdict({ result, address, lat, lng }: { result: Coverag
         <div className="mt-4">
           {joined ? (
             <p className="flex items-center gap-2 text-[14px] font-semibold">
-              <Icon name="check" size={16} /> You’re on the list — we’ll ping you the day we land.
+              <Icon name="check" size={16} /> You’re on the list. We’ll ping you the day we land.
             </p>
           ) : (
             <div className="flex gap-2">

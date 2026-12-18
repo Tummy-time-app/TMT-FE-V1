@@ -60,7 +60,7 @@ function DishCard({ l, featured = false }: { l: FoodListing; featured?: boolean 
           onClick={() => {
             const switching = cart.restaurantId && cart.restaurantId !== l.restaurant.id;
             addItem(l.restaurant.id, l.restaurant.name, { ...l.item, price }, 1);
-            toast.success(`${l.item.name}`, switching ? "Started a new bag — one kitchen per order." : "Added to your bag");
+            toast.success(`${l.item.name}`, switching ? "Started a new bag. One kitchen per order." : "Added to your bag");
           }}
           className={cn(
             "relative grid size-10 shrink-0 place-items-center rounded-full transition-all active:scale-90 disabled:opacity-30",
@@ -111,12 +111,11 @@ export function FoodDiscovery() {
     <div>
       <header className="grid items-end gap-6 lg:grid-cols-[1fr_auto]">
         <div>
-          <p className="t-eyebrow">Browse dishes, not shops</p>
-          <h1 className="t-display mt-2 text-[clamp(48px,8vw,112px)]">
+          <h1 className="t-display text-[clamp(48px,8vw,112px)]">
             What are you <span className="t-serif text-pepper">craving</span>?
           </h1>
         </div>
-        {data && <p className="t-num text-[13px] text-mute">{data.length} dishes · {new Set(data.map((d) => d.restaurant.id)).size} kitchens</p>}
+        {data && <p className="t-num text-[13px] text-mute">{data.length} dishes from {new Set(data.map((d) => d.restaurant.id)).size} kitchens</p>}
       </header>
 
       <div className="sticky top-[68px] z-20 -mx-4 mt-8 border-y hairline bg-paper/90 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6">

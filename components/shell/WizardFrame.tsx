@@ -16,7 +16,6 @@ export interface WizardStep {
 /** Long-form onboarding: step rail on the left, one step at a time on the right. */
 export function WizardFrame({
   accent,
-  eyebrow,
   title,
   steps,
   current,
@@ -25,7 +24,6 @@ export function WizardFrame({
   children,
 }: {
   accent: "vendor" | "rider";
-  eyebrow: string;
   title: ReactNode;
   steps: WizardStep[];
   current: string;
@@ -41,8 +39,7 @@ export function WizardFrame({
           <Logo mono />
           {exit && <Link href={exit.href} className="text-[13px] text-paper/50 hover:text-paper">{exit.label}</Link>}
         </div>
-        <p className="t-eyebrow mt-10 !text-[var(--accent)] max-lg:hidden">{eyebrow}</p>
-        <h1 className="t-display mt-2 text-[38px] max-lg:hidden">{title}</h1>
+        <h1 className="t-display mt-10 text-[38px] max-lg:hidden">{title}</h1>
         <ol className="mt-8 hidden space-y-1 lg:block">
           {steps.map((s, i) => {
             const active = s.id === current;
@@ -70,7 +67,7 @@ export function WizardFrame({
         <div className="mt-6 flex gap-1 lg:hidden">
           {steps.map((s, i) => <span key={s.id} className={cn("h-1 flex-1 rounded-full", i <= idx ? "bg-[var(--accent)]" : "bg-paper/15")} />)}
         </div>
-        <p className="mt-3 text-[13px] text-paper/60 lg:hidden">Step {idx + 1} of {steps.length} · {steps[idx]?.label}</p>
+        <p className="mt-3 text-[13px] text-paper/60 lg:hidden">Step {idx + 1} of {steps.length}: {steps[idx]?.label}</p>
       </aside>
       <main className="page-enter px-5 py-10 sm:px-12 lg:py-16">
         <div className="mx-auto max-w-2xl">{children}</div>

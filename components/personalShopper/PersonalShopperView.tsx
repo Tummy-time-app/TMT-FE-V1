@@ -30,8 +30,8 @@ function RequestCard({ r, fresh }: { r: ShopperRequest; fresh: boolean }) {
         )}
         <div className="min-w-0 flex-1">
           <p className="font-display text-[18px] font-bold leading-tight">{r.quantity}× {r.itemName}</p>
-          <p className="text-[13px] text-mute">{[r.preferredBrand, r.preferredStore].filter(Boolean).join(" · ") || "Any brand, any store"}</p>
-          <p className="t-num mt-1 text-[12px] text-mute-2">{shortId(r.id)} · {dateShort(r.createdAt ?? "")}</p>
+          <p className="text-[13px] text-mute">{[r.preferredBrand, r.preferredStore].filter(Boolean).join(", ") || "Any brand, any store"}</p>
+          <p className="t-num mt-1 text-[12px] text-mute-2">{shortId(r.id)}, {dateShort(r.createdAt ?? "")}</p>
         </div>
         <Stamp status={r.status} live={r.status === "shopping"}>{LABEL[r.status]}</Stamp>
       </div>
@@ -139,8 +139,7 @@ function Body({ user }: { user: User }) {
 export function PersonalShopperView() {
   return (
     <div>
-      <p className="t-eyebrow">Personal shopper</p>
-      <h1 className="t-display mt-2 max-w-4xl text-[clamp(48px,8vw,112px)]">
+      <h1 className="t-display max-w-4xl text-[clamp(48px,8vw,112px)]">
         Send a list. <span className="t-serif text-pepper">We’ll do the run.</span>
       </h1>
       <p className="mt-4 max-w-xl text-[16px] text-mute">A real person shops it, checks it, and brings it to your door. You pay for what’s bought.</p>

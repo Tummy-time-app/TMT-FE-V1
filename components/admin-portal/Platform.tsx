@@ -94,7 +94,7 @@ function ConfigEditor({ cfg, rule, onClose }: { cfg: PlatformConfig | null; rule
       side
       size="lg"
       onClose={onClose}
-      eyebrow={cfg ? `Version ${cfg.currentVersion}${cfg.ruleId ? ` · ${cfg.ruleId}` : ""}` : "New setting"}
+      eyebrow={cfg ? `Version ${cfg.currentVersion}${cfg.ruleId ? `, ${cfg.ruleId}` : ""}` : "New setting"}
       title={cfg?.key ?? (key || "Configuration")}
       footer={
         <div className="flex w-full items-center gap-3">
@@ -114,7 +114,7 @@ function ConfigEditor({ cfg, rule, onClose }: { cfg: PlatformConfig | null; rule
         {!cfg && !rule && <TextInput label="Key" className="t-num" value={key} onChange={(e) => setKey(e.target.value)} placeholder="delivery.base_fee" />}
         <div className="field">
           <span className="field-label">
-            Value <span className="t-num text-mute">{type}{rule?.min != null ? ` · min ${rule.min}` : ""}{rule?.max != null ? ` · max ${rule.max}` : ""}</span>
+            Value <span className="t-num text-mute">{type}{rule?.min != null ? `, min ${rule.min}` : ""}{rule?.max != null ? `, max ${rule.max}` : ""}</span>
           </span>
           {type === "boolean" ? (
             <div className="segmented"><button data-active={raw === "true" || undefined} onClick={() => setRaw("true")}>On</button><button data-active={raw !== "true" || undefined} onClick={() => setRaw("false")}>Off</button></div>
@@ -176,7 +176,7 @@ export function ConfigView() {
                 <span className="t-num shrink-0 text-[11.5px] text-mute">v{c.currentVersion}</span>
               </div>
               <p className="t-num mt-3 truncate text-[22px] font-semibold">{c.isSensitive ? "••••••" : show(c.value)}</p>
-              <p className="mt-1 truncate text-[12.5px] text-mute">{c.description ?? "No description"} · {relativeTime(c.updatedAt)}</p>
+              <p className="mt-1 truncate text-[12.5px] text-mute">{c.description ?? "No description"}, updated {relativeTime(c.updatedAt)}</p>
             </button>
           ))}
         </div>

@@ -20,8 +20,7 @@ export function FavoritesView() {
 
   return (
     <div>
-      <p className="t-eyebrow">Saved</p>
-      <h1 className="t-display mt-2 text-[clamp(48px,8vw,104px)]">
+      <h1 className="t-display text-[clamp(48px,8vw,104px)]">
         Your <span className="t-serif text-pepper">usuals</span>.
       </h1>
       <p className="mt-3 max-w-lg text-[15.5px] text-mute">Tap the heart on any kitchen or shop to keep it here. Open places float to the top.</p>

@@ -66,7 +66,7 @@ export function HomeHero() {
           </h1>
 
           <p className="mt-6 max-w-[520px] text-[17px] leading-relaxed text-ink-3 short:mt-4 short:text-[16px]" style={{ animation: "rise .9s var(--ease-out-expo) 160ms both" }}>
-            Order food from restaurants, shops, and local markets — delivered fast or ready for easy pickup.
+            Order food from restaurants, shops, and local markets, delivered fast or ready for easy pickup.
           </p>
 
           <div className="mt-8 max-w-[560px] short:mt-6" style={{ animation: "rise .9s var(--ease-out-expo) 240ms both" }}>

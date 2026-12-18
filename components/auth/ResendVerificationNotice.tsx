@@ -43,7 +43,7 @@ export function ResendVerificationNotice({ email }: { email: string }) {
           </div>
         </div>
         <div className="ticket-tear" />
-        <p className="text-[13.5px] text-mute">Open the link on this device. It can take a minute — check spam and promotions too.</p>
+        <p className="text-[13.5px] text-mute">Open the link on this device. It can take a minute, so check spam and promotions too.</p>
       </div>
       <button type="button" className="btn btn-ghost btn-block" onClick={handle} disabled={isLoading || cooldown > 0}>
         {isLoading ? <Spinner size={16} /> : cooldown > 0 ? `Resend in ${cooldown}s` : "Resend verification email"}

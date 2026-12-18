@@ -34,8 +34,7 @@ export function VendorDashboard() {
     <div data-accent="vendor" className="min-h-screen bg-paper">
       <header className="flex h-[72px] items-center justify-between px-6 sm:px-10"><Logo /><span className="text-[13.5px] text-mute">{user?.name}</span></header>
       <main className="mx-auto max-w-5xl px-6 py-12 sm:px-10">
-        <p className="t-eyebrow">Vendor</p>
-        <h1 className="t-display mt-2 text-[clamp(44px,6vw,80px)]">Your stores<span className="text-[var(--accent)]">.</span></h1>
+        <h1 className="t-display text-[clamp(44px,6vw,80px)]">Your stores<span className="text-[var(--accent)]">.</span></h1>
         <div className="mt-10 grid gap-5 sm:grid-cols-2">
           {(stores as OnboardingRestaurant[]).map((s) => (
             <Link key={s.id} href={`/vendor/${s.id}`} className="ticket lift group overflow-hidden">

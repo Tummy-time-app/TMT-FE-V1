@@ -63,10 +63,10 @@ function Sessions() {
               </span>
               <div className="min-w-0 flex-1">
                 <p className="font-semibold">
-                  {describe(s)} {s.isCurrent && <span className="ml-1 text-[12px] font-bold uppercase tracking-wider text-leaf">This device</span>}
+                  {describe(s)} {s.isCurrent && <span className="ml-1 text-[12.5px] font-semibold text-leaf">This device</span>}
                 </p>
                 <p className="t-num truncate text-[12.5px] text-mute" title={`Signed in ${dateTime(s.createdAt)}`}>
-                  {s.ipAddress ?? "IP unknown"} · active {relativeTime(s.lastUsedAt)}
+                  {s.ipAddress ?? "IP unknown"}, active {relativeTime(s.lastUsedAt)}
                 </p>
               </div>
               {!s.isCurrent && (
@@ -224,7 +224,7 @@ function ContactChange({ user }: { user: User }) {
 
 export function SecurityView() {
   return (
-    <AccountFrame eyebrow="Account" title={<>Sign-in & security<span className="text-pepper">.</span></>}>
+    <AccountFrame title={<>Sign-in & security<span className="text-pepper">.</span></>}>
       {(u) => (
         <div className="space-y-6">
           <ContactChange user={u} />

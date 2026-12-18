@@ -25,8 +25,8 @@ const instrument = Instrument_Serif({
 });
 
 export const metadata: Metadata = {
-  title: { default: "TummyTime - Everything you need", template: "%s · TummyTime" },
-  description: "Order food from restaurants, shops, and local markets — delivered fast or ready for easy pickup.",
+  title: { default: "TummyTime - Everything you need", template: "%s - TummyTime" },
+  description: "Order food from restaurants, shops, and local markets, delivered fast or ready for easy pickup.",
 };
 
 export const viewport: Viewport = {

@@ -77,7 +77,7 @@ export function ImageField({
           // eslint-disable-next-line @next/next/no-img-element
           <img src={value} alt="" className="absolute inset-0 size-full object-cover" />
         ) : (
-          <span className="flex flex-col items-center gap-2 text-[13px]"><Icon name="upload" size={22} /> PNG, JPG or WebP · up to 5 MB</span>
+          <span className="flex flex-col items-center gap-2 text-[13px]"><Icon name="upload" size={22} /> PNG, JPG or WebP, up to 5 MB</span>
         )}
         {busy && <span className="absolute inset-0 grid place-items-center bg-paper/70"><Spinner size={22} /></span>}
         {value && !busy && <span className="absolute bottom-2 right-2 rounded-full bg-ink/80 px-3 py-1 text-[12px] font-semibold text-paper opacity-0 transition-opacity group-hover:opacity-100">Replace</span>}

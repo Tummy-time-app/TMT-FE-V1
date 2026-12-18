@@ -11,10 +11,9 @@ export default function ShopsPage() {
       <Suspense fallback={null}>
         <StorefrontDirectory
           businessType="retail,other"
-          eyebrow="Shops"
           title="The corner shop,"
           accent="at your door."
-          blurb="Household bits, toiletries, cold drinks and the thing you forgot — from local businesses you already trust."
+          blurb="Household bits, toiletries, cold drinks and the thing you forgot, from local businesses you already trust."
           noun="shop"
           emptyIcon="store"
         />

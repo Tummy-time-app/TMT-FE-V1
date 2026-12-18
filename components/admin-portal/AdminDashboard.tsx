@@ -8,8 +8,7 @@ import { useListAllOrdersQuery } from "@/features/admin/adminOrdersApi";
 import { useGetAdminRewardsSummaryQuery } from "@/features/admin/adminRewardsApi";
 import { useGetOrderAnalyticsQuery, useListApprovalsQuery } from "@/features/admin/governanceApi";
 import { ORDER_STATUS_META } from "@/features/orders/statusMeta";
-import { useAuth } from "@/features/auth/hooks";
-import { compactNaira, greeting, naira, num, relativeTime, shortId } from "@/lib/format";
+import { compactNaira, naira, num, relativeTime, shortId } from "@/lib/format";
 import { Icon } from "@/components/ds/Icon";
 import { Stamp } from "@/components/ds/Feedback";
 import { Stat } from "@/components/ds/Layout";
@@ -39,7 +38,6 @@ function Funnel({ a }: { a: { totalOrders: number; deliveredOrders: number; pend
 }
 
 export function AdminDashboard() {
-  const { user } = useAuth();
   const users = useListUsersQuery({ page: 1, limit: 1 });
   const vendors = useListVendorsQuery({ page: 1, limit: 1 });
   const riders = useListRidersQuery({ page: 1, limit: 100 });
@@ -54,8 +52,7 @@ export function AdminDashboard() {
   return (
     <div className="space-y-8">
       <div>
-        <p className="t-eyebrow">{greeting()}, {user?.name?.split(" ")[0]}</p>
-        <h1 className="t-display mt-1 text-[clamp(36px,4.5vw,56px)]">The platform, right now.</h1>
+        <h1 className="t-display text-[clamp(36px,4.5vw,56px)]">The platform, right now.</h1>
       </div>
 
       {(pendingRiders > 0 || (approvals.data?.length ?? 0) > 0) && (
@@ -76,10 +73,10 @@ export function AdminDashboard() {
       )}
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <Stat tone="ink" label="GMV" value={a ? compactNaira(a.totalRevenue) : orders.data ? "—" : "…"} icon="trend" sub={a ? `${num(a.totalOrders)} orders` : "analytics offline"} />
-        <Stat label="Customers" value={users.data ? num(users.data.pagination.total) : "—"} icon="users" />
-        <Stat label="Vendors" value={vendors.data ? num(vendors.data.pagination.total) : "—"} icon="store" />
-        <Stat tone="accent" label="Riders online" value={riders.data ? `${onlineRiders}/${riders.data.pagination.total}` : "—"} icon="bike" />
+        <Stat tone="ink" label="GMV" value={a ? compactNaira(a.totalRevenue) : orders.data ? "-" : "…"} icon="trend" sub={a ? `${num(a.totalOrders)} orders` : "analytics offline"} />
+        <Stat label="Customers" value={users.data ? num(users.data.pagination.total) : "-"} icon="users" />
+        <Stat label="Vendors" value={vendors.data ? num(vendors.data.pagination.total) : "-"} icon="store" />
+        <Stat tone="accent" label="Riders online" value={riders.data ? `${onlineRiders}/${riders.data.pagination.total}` : "-"} icon="bike" />
       </div>
 
       <div className="grid gap-6 xl:grid-cols-[1.5fr_1fr]">
@@ -97,7 +94,7 @@ export function AdminDashboard() {
                 {orders.data.data.map((o) => (
                   <tr key={o.id}>
                     <td className="t-num font-semibold">#{shortId(o.id)}</td>
-                    <td className="text-mute">{o.createdAt ? relativeTime(o.createdAt) : "—"}</td>
+                    <td className="text-mute">{o.createdAt ? relativeTime(o.createdAt) : "-"}</td>
                     <td><Stamp status={o.status}>{ORDER_STATUS_META[o.status]?.label}</Stamp></td>
                     <td className="t-num text-right font-semibold">{naira(Number(o.totalAmount))}</td>
                   </tr>
@@ -113,8 +110,8 @@ export function AdminDashboard() {
           </section>
           <section className="panel-ink grain relative overflow-hidden p-6">
             <p className="t-eyebrow !text-paper/50">Rewards liability</p>
-            <p className="t-num mt-3 text-[32px] font-semibold">{rewards.data ? naira(rewards.data.totalWalletBalance) : "—"}</p>
-            <p className="text-[13px] text-paper/60">held in customer wallets{rewards.data ? ` · ${num(rewards.data.loyaltyPointsOutstanding)} points outstanding` : ""}</p>
+            <p className="t-num mt-3 text-[32px] font-semibold">{rewards.data ? naira(rewards.data.totalWalletBalance) : "-"}</p>
+            <p className="text-[13px] text-paper/60">held in customer wallets{rewards.data ? `, ${num(rewards.data.loyaltyPointsOutstanding)} points outstanding` : ""}</p>
             <Link href="/admin/rewards" className="mt-5 inline-flex items-center gap-1 text-[13.5px] font-semibold text-[var(--accent)]">Rewards ledger <Icon name="arrowRight" size={14} /></Link>
           </section>
         </div>

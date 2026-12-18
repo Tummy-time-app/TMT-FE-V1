@@ -138,7 +138,7 @@ export function RestaurantView({ restaurantId }: { restaurantId: string }) {
       <div className="mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-[20px] border hairline bg-[var(--hair)] sm:grid-cols-4">
         {[
           { k: "Rating", v: rating && rating > 0 ? `★ ${rating.toFixed(1)}` : "New" },
-          { k: "Prep time", v: prep ? `${prep}–${prep + 10} min` : "—" },
+          { k: "Prep time", v: prep ? `${prep}–${prep + 10} min` : "-" },
           { k: "Menu", v: `${items.length} items` },
           { k: "Status", v: isOpen ? "Taking orders" : "Not taking orders" },
         ].map((f) => (
@@ -212,7 +212,7 @@ export function RestaurantView({ restaurantId }: { restaurantId: string }) {
                               <span className="t-num text-[15px] font-semibold">{naira(it.discountPrice ?? it.price)}</span>
                               {it.discountPrice && <span className="t-num text-[12.5px] text-mute line-through">{naira(it.price)}</span>}
                               {soldOut && <span className="stamp text-pepper">Sold out</span>}
-                              {(detailById.get(it.id)?.variants.length ?? 0) > 0 && <span className="text-[12px] text-mute">· options</span>}
+                              {(detailById.get(it.id)?.variants.length ?? 0) > 0 && <span className="text-[12px] text-mute">Has options</span>}
                             </div>
                           </div>
                           <Cover src={it.imageUrl} name={it.name} className="size-28 shrink-0" rounded="rounded-[14px]">
@@ -305,7 +305,7 @@ export function RestaurantView({ restaurantId }: { restaurantId: string }) {
           addItem(r.id, r.name, line, qty);
           if (note) updateNote(line.id, note);
           setOpen(null);
-          toast.success(`${qty}× ${line.name}`, switching ? "Started a new bag — one kitchen per order." : "Added to your bag");
+          toast.success(`${qty}× ${line.name}`, switching ? "Started a new bag. One kitchen per order." : "Added to your bag");
         }}
       />
     </div>

@@ -58,7 +58,7 @@ function Row({ item }: { item: VendorMenuItem }) {
           }}
         >
           <button type="button" className="btn btn-icon btn-sm btn-soft" onClick={() => setQty(String(Math.max(0, Number(qty || 0) - 1)))}><Icon name="minus" size={13} /></button>
-          <input className="input t-num !h-9 w-16 !px-2 text-center" inputMode="numeric" value={qty} placeholder="—" onChange={(e) => setQty(e.target.value.replace(/\D/g, ""))} />
+          <input className="input t-num !h-9 w-16 !px-2 text-center" inputMode="numeric" value={qty} placeholder="0" onChange={(e) => setQty(e.target.value.replace(/\D/g, ""))} />
           <button type="button" className="btn btn-icon btn-sm btn-soft" onClick={() => setQty(String(Number(qty || 0) + 1))}><Icon name="plus" size={13} /></button>
           <button className={cn("btn btn-sm btn-primary transition-opacity", dirty ? "opacity-100" : "pointer-events-none opacity-0")} disabled={isLoading}>
             {isLoading ? <Spinner size={13} /> : "Save"}
@@ -100,7 +100,7 @@ export function StoreInventory({ storeId }: { storeId: string }) {
         ].map((x) => (
           <button key={x.k} onClick={() => setFilter(x.k)} className={cn("panel p-5 text-left transition-all", filter === x.k && "!border-ink ring-1 ring-ink")}>
             <p className="t-eyebrow">{x.label}</p>
-            <p className={cn("t-num mt-2 text-[34px] font-semibold leading-none", x.c)}>{x.v ?? "—"}</p>
+            <p className={cn("t-num mt-2 text-[34px] font-semibold leading-none", x.c)}>{x.v ?? "-"}</p>
           </button>
         ))}
       </div>

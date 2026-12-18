@@ -94,7 +94,7 @@ export function StoreMenuNew({ storeId }: { storeId: string }) {
             <Cover src={f.imageUrl} name={f.name || "New dish"} className="aspect-square" rounded="rounded-[22px]" />
             <p className="mt-3 font-display text-[17px] font-bold">{f.name || "Dish name"}</p>
             <p className="line-clamp-2 text-[13px] text-mute">{f.description || "Description shows here."}</p>
-            <p className="t-num mt-1 font-semibold">{f.price ? naira(Number(f.price)) : "₦—"}</p>
+            <p className="t-num mt-1 font-semibold">{f.price ? naira(Number(f.price)) : "₦0"}</p>
           </div>
         </div>
       </aside>

@@ -10,7 +10,6 @@ export default function RiderLoginPage() {
     <AuthShell variant="rider">
       <Suspense>
         <LoginForm
-          eyebrow="Rider app"
           heading="Ready to ride?"
           subtext="Go online, take trips, watch the naira stack up."
           signupHref="/rider/signup"

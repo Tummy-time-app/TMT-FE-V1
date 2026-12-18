@@ -6,7 +6,7 @@ import { useAuth } from "@/features/auth/hooks";
 import { useGetRiderProfileQuery } from "@/features/rider/riderProfileApi";
 import { useGetRiderEarningsHistoryQuery, useGetRiderEarningsSummaryQuery } from "@/features/rider/riderEarningsApi";
 import { useGetAvailableDeliveriesQuery } from "@/features/rider/riderOrdersApi";
-import { greeting, naira } from "@/lib/format";
+import { naira } from "@/lib/format";
 import { Icon } from "@/components/ds/Icon";
 import { Stat } from "@/components/ds/Layout";
 import { useActiveJobs } from "./activeJobs";
@@ -42,8 +42,7 @@ export function RiderDashboard() {
         <div className="pointer-events-none absolute -right-20 -top-20 size-80 rounded-full bg-[var(--accent)]/30 blur-3xl" />
         <div className="relative flex flex-wrap items-end justify-between gap-6">
           <div>
-            <p className="t-eyebrow !text-paper/60">{greeting()}, {user?.name?.split(" ")[0]}</p>
-            <h1 className="t-display mt-2 text-[clamp(40px,6vw,72px)]">{online ? (jobs.length ? `${jobs.length} job${jobs.length === 1 ? "" : "s"} waiting.` : "Waiting for jobs…") : "Ready to ride?"}</h1>
+            <h1 className="t-display text-[clamp(40px,6vw,72px)]">{online ? (jobs.length ? `${jobs.length} job${jobs.length === 1 ? "" : "s"} waiting.` : "Waiting for jobs…") : "Ready to ride?"}</h1>
             <p className="mt-2 text-paper/70">{online ? "Your location is shared with dispatch while you’re online." : "Go online to start receiving delivery jobs."}</p>
           </div>
           {user && <OnlineToggle userId={user.id} online={online} big />}
@@ -62,9 +61,9 @@ export function RiderDashboard() {
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <Stat tone="accent" label="Today" value={naira(today.amount)} sub={`${today.count} deliveries`} icon="wallet" />
-        <Stat label="All-time earnings" value={summary ? naira(summary.totalEarnings) : "—"} icon="trend" spark={week.some(Boolean) ? week : undefined} />
-        <Stat label="Deliveries" value={summary?.completedDeliveries ?? "—"} icon="bike" />
-        <Stat label="Rating" value={profile ? Number(profile.rating).toFixed(1) : "—"} icon="star" sub={profile ? `${profile.vehicleType}${profile.plateNumber ? ` · ${profile.plateNumber}` : ""}` : undefined} />
+        <Stat label="All-time earnings" value={summary ? naira(summary.totalEarnings) : "-"} icon="trend" spark={week.some(Boolean) ? week : undefined} />
+        <Stat label="Deliveries" value={summary?.completedDeliveries ?? "-"} icon="bike" />
+        <Stat label="Rating" value={profile ? Number(profile.rating).toFixed(1) : "-"} icon="star" sub={profile ? `${profile.vehicleType}${profile.plateNumber ? `, ${profile.plateNumber}` : ""}` : undefined} />
       </div>
     </div>
   );

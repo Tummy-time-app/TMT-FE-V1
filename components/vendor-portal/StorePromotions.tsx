@@ -165,8 +165,8 @@ export function StorePromotions({ storeId }: { storeId: string }) {
                 <p className="t-num">{dateShort(p.startDate)} → {dateShort(p.endDate)}</p>
                 <p>
                   {p.minOrderAmount ? `Min ${naira(Number(p.minOrderAmount))}` : "No minimum"}
-                  {p.maxRedemptions ? ` · ${p.maxRedemptions} uses` : ""}
-                  {p.eligibleProductIds?.length ? ` · ${p.eligibleProductIds.length} items` : " · whole menu"}
+                  {p.maxRedemptions ? `, ${p.maxRedemptions} uses` : ""}
+                  {p.eligibleProductIds?.length ? `, ${p.eligibleProductIds.length} items` : ", whole menu"}
                 </p>
               </div>
             </article>

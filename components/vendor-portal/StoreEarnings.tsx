@@ -66,7 +66,7 @@ export function StoreEarnings({ storeId }: { storeId: string }) {
                     <td className="text-mute">{dateShort(r.payoutDate ?? r.createdAt ?? "")}</td>
                     <td className="t-num text-right">{naira(Number(r.grossAmount))}</td>
                     <td className="t-num text-right text-pepper">−{naira(Number(r.platformCommission))}</td>
-                    <td className="t-num text-right text-mute">{r.otherCharges ? `−${naira(Number(r.otherCharges))}` : "—"}</td>
+                    <td className="t-num text-right text-mute">{r.otherCharges ? `−${naira(Number(r.otherCharges))}` : "-"}</td>
                     <td className="t-num text-right font-bold">{naira(Number(r.netEarnings))}</td>
                     <td><Stamp status={r.status}>{r.status === "paid" ? "Paid" : "Pending"}</Stamp></td>
                   </tr>
