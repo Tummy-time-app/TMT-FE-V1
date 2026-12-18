@@ -60,11 +60,10 @@ export function Marquee() {
   );
 }
 
-function Rail({ title, eyebrow, items, href }: { title: string; eyebrow: string; items: FeedRestaurant[]; href: string }) {
+function Rail({ title, items, href }: { title: string; items: FeedRestaurant[]; href: string }) {
   return (
     <Reveal className="mt-16 first:mt-0">
       <SectionTitle
-        eyebrow={eyebrow}
         title={title}
         action={
           <Link href={href} className="btn btn-ghost btn-sm">
@@ -105,16 +104,16 @@ export function LiveFeed() {
           ))}
         </div>
       ) : isError ? (
-        all.length > 0 && <Rail eyebrow="On the menu tonight" title="Kitchens worth the wait" items={all.slice(0, 10) as FeedRestaurant[]} href="/vendors/restaurants" />
+        all.length > 0 && <Rail title="Kitchens worth the wait" items={all.slice(0, 10) as FeedRestaurant[]} href="/vendors/restaurants" />
       ) : (
         <>
-          {popular.length > 0 && <Rail eyebrow="Rated highest near you" title="Popular near you" items={popular} href="/vendors/restaurants" />}
-          {quick.length > 0 && <Rail eyebrow="Ready in 30 minutes or less" title="Quick bites" items={quick} href="/search?sort=fastest" />}
+          {popular.length > 0 && <Rail title="Popular near you" items={popular} href="/vendors/restaurants" />}
+          {quick.length > 0 && <Rail title="Quick bites" items={quick} href="/search?sort=fastest" />}
           {popular.length === 0 && quick.length === 0 && (
             <div className="panel-ink grain flex flex-col items-start gap-4 p-8 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <p className="t-serif text-[32px] leading-tight">The kitchens near you are still lighting their stoves.</p>
-                <p className="mt-2 text-paper/65">New vendors in your zone land here first — check back tonight.</p>
+                <p className="mt-2 text-paper/65">New vendors in your zone land here first. Check back tonight.</p>
               </div>
               <Link href="/vendors/restaurants" className="btn btn-accent shrink-0">
                 Browse everywhere
@@ -128,7 +127,7 @@ export function LiveFeed() {
 }
 
 const TILES: { key: string; title: string; body: string; href: string; img: string; tone: string; icon: IconName }[] = [
-  { key: "food", title: "Food", body: "Local favourites to continental — cooked to order.", href: "/foods", img: "/images/jollof.png", tone: "bg-pepper text-white", icon: "utensils" },
+  { key: "food", title: "Food", body: "Local favourites to continental, cooked to order.", href: "/foods", img: "/images/jollof.png", tone: "bg-pepper text-white", icon: "utensils" },
   { key: "groceries", title: "Groceries", body: "Supermarket staples, household bits, cold drinks.", href: "/vendors/shops", img: "/images/max-food-basket.png", tone: "bg-palm text-ink", icon: "basket" },
   { key: "shop", title: "Markets", body: "Fresh produce straight from the market closest to you.", href: "/vendors/markets", img: "/images/fruit-basket.png", tone: "bg-leaf text-paper", icon: "leaf" },
   { key: "personal_shopper", title: "Personal shopper", body: "Send a list. We haggle, shop and deliver.", href: "/personal-shopper", img: "/images/food-basket.png", tone: "bg-ink text-paper", icon: "bag" },
@@ -140,7 +139,7 @@ export function ServiceTiles() {
 
   return (
     <section className="mx-auto max-w-[1320px] px-4 sm:px-6">
-      <SectionTitle eyebrow="Everything you need" title={<>One app. <span className="t-serif font-normal">Four ways</span> to fill the fridge.</>} />
+      <SectionTitle title={<>One app. <span className="t-serif font-normal">Four ways</span> to fill the fridge.</>} />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {TILES.map((t, i) => {
           const soon = statusFor(t.key) === "coming_soon";
@@ -179,7 +178,7 @@ export function RewardsStrip() {
   const perks = [
     { k: "Cashback", v: "₦ back", body: "on every ₦500 you spend, straight to your wallet.", href: "/cashback", icon: "percent" as const },
     { k: "Loyalty", v: "Points", body: "that turn into deliveries, discounts and treats.", href: "/loyalty-points", icon: "star" as const },
-    { k: "Free delivery", v: "On us", body: "earned as you order — tracked down to the expiry date.", href: "/free-deliveries", icon: "bike" as const },
+    { k: "Free delivery", v: "On us", body: "earned as you order, tracked down to the expiry date.", href: "/free-deliveries", icon: "bike" as const },
   ];
   return (
     <section className="mx-auto mt-24 max-w-[1320px] px-4 sm:px-6">
@@ -187,8 +186,7 @@ export function RewardsStrip() {
         <div className="absolute -right-24 -top-24 size-80 rounded-full bg-palm/90" aria-hidden />
         <div className="relative grid gap-10 lg:grid-cols-[1fr_1.6fr] lg:items-end">
           <div>
-            <p className="t-eyebrow !text-paper/50">TummyTime rewards</p>
-            <h2 className="mt-4 text-[44px] leading-[0.95] sm:text-[60px]">
+            <h2 className="text-[44px] leading-[0.95] sm:text-[60px]">
               Eat well.
               <br />
               <span className="t-serif font-normal text-palm">Get paid</span> for it.
@@ -217,13 +215,12 @@ export function EarnSplit() {
         <Link href="/business" className="group relative flex min-h-[380px] flex-col justify-between overflow-hidden rounded-[28px] bg-palm p-8 text-ink sm:p-10">
           <div className="grain absolute inset-0" />
           <div className="relative z-10">
-            <span className="stamp">For kitchens & shops</span>
-            <h3 className="mt-6 text-[44px] leading-[0.95] sm:text-[56px]">
+            <h3 className="text-[44px] leading-[0.95] sm:text-[56px]">
               Your kitchen,
               <br />
               <span className="t-serif font-normal">fully booked.</span>
             </h3>
-            <p className="mt-4 max-w-[min(24rem,58%)] text-[15.5px] text-ink/75">Menus with variants and extras, busy mode, bulk price updates, payouts you can audit — all from your phone.</p>
+            <p className="mt-4 max-w-[min(24rem,58%)] text-[15.5px] text-ink/75">Menus with variants and extras, busy mode, bulk price updates, payouts you can audit, all from your phone.</p>
           </div>
           <span className="relative z-10 inline-flex items-center gap-2 font-semibold">
             Start selling <Icon name="arrowRight" size={18} className="transition-transform group-hover:translate-x-1" />
@@ -235,8 +232,7 @@ export function EarnSplit() {
         <Link href="/riders" className="group relative flex min-h-[380px] flex-col justify-between overflow-hidden rounded-[28px] bg-leaf p-8 text-paper sm:p-10">
           <div className="grain absolute inset-0" />
           <div className="relative z-10">
-            <span className="stamp">For riders</span>
-            <h3 className="mt-6 text-[44px] leading-[0.95] sm:text-[56px]">
+            <h3 className="text-[44px] leading-[0.95] sm:text-[56px]">
               Ride your hours.
               <br />
               <span className="t-serif font-normal text-palm">Keep your tips.</span>

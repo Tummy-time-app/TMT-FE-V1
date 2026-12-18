@@ -47,8 +47,7 @@ function RewardsFrame({ title, kicker, children }: { title: ReactNode; kicker: s
   const pathname = usePathname();
   return (
     <div>
-      <p className="t-eyebrow">Money & rewards</p>
-      <h1 className="t-display mt-2 text-[clamp(40px,6vw,76px)]">{title}</h1>
+      <h1 className="t-display text-[clamp(40px,6vw,76px)]">{title}</h1>
       <p className="mt-2 max-w-lg text-[15.5px] text-mute">{kicker}</p>
       <nav className="scroll-x mt-8 flex gap-2 border-b hairline pb-4">
         {TABS.map((t) => (
@@ -91,7 +90,7 @@ function Ledger<T extends { id: string; createdAt: string }>({
               <p className="truncate font-semibold">{v.title}</p>
               <p className="text-[12.5px] text-mute">
                 {dateShort(r.createdAt)}
-                {v.sub ? ` · ${v.sub}` : ""}
+                {v.sub ? `, ${v.sub}` : ""}
               </p>
             </div>
             <span className={cn("t-num text-[15px] font-semibold", v.positive ? "text-leaf" : "text-ink")}>{v.amount}</span>
@@ -228,9 +227,9 @@ function WalletBody({ user }: { user: User }) {
 
         <div className="grid grid-cols-3 gap-3">
           {[
-            { href: "/cashback", label: "Cashback", v: cash.data ? naira(cash.data.totalEarned) : "—", icon: "percent" as const },
-            { href: "/loyalty-points", label: "Points", v: pts.data ? num(pts.data.balance) : "—", icon: "sparkle" as const },
-            { href: "/free-deliveries", label: "Free rides", v: fd.data ? String(fd.data.progress.creditsAvailable) : "—", icon: "bike" as const },
+            { href: "/cashback", label: "Cashback", v: cash.data ? naira(cash.data.totalEarned) : "-", icon: "percent" as const },
+            { href: "/loyalty-points", label: "Points", v: pts.data ? num(pts.data.balance) : "-", icon: "sparkle" as const },
+            { href: "/free-deliveries", label: "Free rides", v: fd.data ? String(fd.data.progress.creditsAvailable) : "-", icon: "bike" as const },
           ].map((s) => (
             <Link key={s.href} href={s.href} className="panel lift p-4">
               <Icon name={s.icon} size={16} className="text-pepper" />

@@ -37,10 +37,10 @@ function Drawer({ v, onClose }: { v: V; onClose: () => void }) {
         </div>
         <div className="space-y-2">
           <KV k="Address" v={v.address} />
-          <KV k="Phone" v={v.phone ?? "—"} mono />
-          <KV k="Cuisine" v={v.cuisine ?? "—"} />
-          <KV k="Bank" v={v.bankVerified ? `Verified · ${v.bankAccountName}` : "Not verified"} />
-          <KV k="Joined" v={v.createdAt ? dateShort(v.createdAt) : "—"} />
+          <KV k="Phone" v={v.phone ?? "-"} mono />
+          <KV k="Cuisine" v={v.cuisine ?? "-"} />
+          <KV k="Bank" v={v.bankVerified ? `Verified, ${v.bankAccountName}` : "Not verified"} />
+          <KV k="Joined" v={v.createdAt ? dateShort(v.createdAt) : "-"} />
         </div>
         {docs.length > 0 && (
           <div>
@@ -123,9 +123,9 @@ export function AdminVendorsView() {
               {list.map((v) => (
                 <tr key={v.id} className="cursor-pointer" onClick={() => setOpen(v)}>
                   <td><div className="flex items-center gap-3"><Cover src={v.imageUrl} name={v.name} className="size-9 shrink-0" rounded="rounded-[8px]" /><div className="min-w-0"><p className="truncate font-semibold">{v.name}</p><p className="truncate text-[12px] text-mute">{v.address}</p></div></div></td>
-                  <td className="capitalize">{v.businessType ?? "—"}</td>
-                  <td>{v.verificationStatus ? <Stamp status={v.verificationStatus}>{titleCase(v.verificationStatus.toLowerCase())}</Stamp> : "—"}</td>
-                  <td>{v.onboardingStatus ? <Stamp status={v.onboardingStatus}>{v.onboardingStatus.replace(/_/g, " ")}</Stamp> : <span className="text-mute-2">—</span>}</td>
+                  <td className="capitalize">{v.businessType ?? "-"}</td>
+                  <td>{v.verificationStatus ? <Stamp status={v.verificationStatus}>{titleCase(v.verificationStatus.toLowerCase())}</Stamp> : "-"}</td>
+                  <td>{v.onboardingStatus ? <Stamp status={v.onboardingStatus}>{v.onboardingStatus.replace(/_/g, " ")}</Stamp> : <span className="text-mute-2">-</span>}</td>
                   <td>{v.isOpen ? "Open" : "Closed"}</td>
                 </tr>
               ))}

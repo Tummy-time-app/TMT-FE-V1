@@ -6,15 +6,13 @@ import { useGetEarningsSummaryQuery } from "@/features/vendor/earningsApi";
 import { useGetInventoryQuery } from "@/features/vendor/inventoryApi";
 import { useGetReviewsQuery } from "@/features/vendor/reviewsApi";
 import { ORDER_STATUS_META } from "@/features/orders/statusMeta";
-import { useAuth } from "@/features/auth/hooks";
-import { compactNaira, greeting, naira, relativeTime, shortId } from "@/lib/format";
+import { compactNaira, naira, relativeTime, shortId } from "@/lib/format";
 import { normalizeApiError } from "@/lib/utils/apiError";
 import { Icon, type IconName } from "@/components/ds/Icon";
 import { Empty, ErrorState, Stamp } from "@/components/ds/Feedback";
 import { Stat } from "@/components/ds/Layout";
 
 export function StoreOverview({ storeId }: { storeId: string }) {
-  const { user } = useAuth();
   const { data: m, isLoading, isError, error, refetch } = useGetVendorDashboardQuery(storeId, { pollingInterval: 30000 });
   const earn = useGetEarningsSummaryQuery(storeId);
   const inv = useGetInventoryQuery(storeId);
@@ -33,8 +31,7 @@ export function StoreOverview({ storeId }: { storeId: string }) {
     <div className="space-y-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="t-eyebrow">{greeting()}, {user?.name?.split(" ")[0]}</p>
-          <h1 className="t-display mt-1 text-[clamp(36px,4.5vw,56px)]">Today at a glance.</h1>
+          <h1 className="t-display text-[clamp(36px,4.5vw,56px)]">Today at a glance.</h1>
         </div>
         <Link href={`/vendor/${storeId}/orders`} className="btn btn-primary">Open order board <Icon name="arrowRight" size={16} /></Link>
       </div>
@@ -59,7 +56,7 @@ export function StoreOverview({ storeId }: { storeId: string }) {
             <Stat tone="ink" label="Revenue today" value={naira(m.todayMetrics.totalRevenue)} icon="trend" sub={earn.data ? `${compactNaira(earn.data.thisWeekEarnings)} this week` : undefined} />
             <Stat label="Orders today" value={m.todayMetrics.totalOrders} icon="receipt" sub={`${m.todayMetrics.completedCount} completed`} />
             <Stat label="In progress" value={m.todayMetrics.pendingCount} icon="flame" sub="pending or cooking" />
-            <Stat label="Rating" value={rev.data ? Number(rev.data.overallRating).toFixed(1) : "—"} icon="star" sub={rev.data ? `${rev.data.totalReviews} reviews` : undefined} />
+            <Stat label="Rating" value={rev.data ? Number(rev.data.overallRating).toFixed(1) : "-"} icon="star" sub={rev.data ? `${rev.data.totalReviews} reviews` : undefined} />
           </>
         )}
       </div>
@@ -124,8 +121,8 @@ export function StoreOverview({ storeId }: { storeId: string }) {
           </section>
           <section className="panel-ink grain relative overflow-hidden p-6">
             <p className="t-eyebrow !text-paper/50">Net earnings, all time</p>
-            <p className="t-num mt-3 text-[34px] font-semibold">{earn.data ? naira(earn.data.totalNetEarnings) : "—"}</p>
-            <p className="mt-1 text-[13px] text-paper/60">{earn.data ? `${compactNaira(earn.data.thisMonthEarnings)} this month · ${earn.data.settlementsCount} settlements` : ""}</p>
+            <p className="t-num mt-3 text-[34px] font-semibold">{earn.data ? naira(earn.data.totalNetEarnings) : "-"}</p>
+            <p className="mt-1 text-[13px] text-paper/60">{earn.data ? `${compactNaira(earn.data.thisMonthEarnings)} this month, ${earn.data.settlementsCount} settlements` : ""}</p>
             <Link href={`/vendor/${storeId}/earnings`} className="mt-5 inline-flex items-center gap-1 text-[13.5px] font-semibold text-[var(--accent)]">See payouts <Icon name="arrowRight" size={14} /></Link>
           </section>
         </div>

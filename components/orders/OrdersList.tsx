@@ -31,7 +31,7 @@ function OrderRow({ o, name }: { o: Order; name: string }) {
         <p className="truncate text-[13.5px] text-mute">
           {o.items.map((i) => `${i.quantity}× ${i.name}`).join(", ")}
         </p>
-        <p className="mt-0.5 text-[12.5px] text-mute">{dateTime(o.createdAt)} · {count} item{count === 1 ? "" : "s"}</p>
+        <p className="mt-0.5 text-[12.5px] text-mute">{dateTime(o.createdAt)}, {count} item{count === 1 ? "" : "s"}</p>
       </div>
       <div className="flex flex-col items-end gap-2">
         <span className="t-num font-semibold">{naira(o.totalAmount)}</span>
@@ -63,9 +63,8 @@ export function OrdersList() {
   return (
     <>
       <PageHeader
-        eyebrow="Your orders"
         title={<>Every plate, <span className="t-serif font-normal text-pepper">on record.</span></>}
-        description={orders.length ? `${orders.length} orders · ${naira(spent)} delivered so far` : undefined}
+        description={orders.length ? `${orders.length} orders, ${naira(spent)} delivered so far` : undefined}
       />
 
       {isSessionLoading || isLoading ? (
@@ -73,7 +72,7 @@ export function OrdersList() {
       ) : isError ? (
         <ErrorState message={getErrorMessage(error)} onRetry={refetch} />
       ) : orders.length === 0 ? (
-        <Empty icon="receipt" title="No orders yet" body="Your first order will show up here — with live tracking." action={<Link href="/vendors/restaurants" className="btn btn-primary">Find something good</Link>} />
+        <Empty icon="receipt" title="No orders yet" body="Your first order will show up here, with live tracking." action={<Link href="/vendors/restaurants" className="btn btn-primary">Find something good</Link>} />
       ) : (
         <div className="space-y-12">
           {live.length > 0 && (
@@ -86,7 +85,7 @@ export function OrdersList() {
                     <Link key={o.id} href={`/orders/${o.id}`} className="panel-ink grain group relative overflow-hidden p-6">
                       <div className="flex items-start justify-between">
                         <div>
-                          <p className="t-eyebrow !text-paper/50">{shortId(o.id)} · {relativeTime(o.createdAt)}</p>
+                          <p className="t-eyebrow !text-paper/50">{shortId(o.id)}, {relativeTime(o.createdAt)}</p>
                           <p className="mt-2 font-display text-[26px] font-bold leading-tight">{names.get(o.restaurantId) ?? "Your order"}</p>
                         </div>
                         <span className="stamp stamp-dot stamp-live text-palm">{meta?.label}</span>

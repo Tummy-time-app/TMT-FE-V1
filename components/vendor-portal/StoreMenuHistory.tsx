@@ -48,7 +48,7 @@ export function StoreMenuHistory({ storeId }: { storeId: string }) {
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
                       <p className="font-semibold">
                         {titleCase(l.action.replace(/_/g, " "))}
-                        {l.menuItemId && <span className="text-mute"> · {names.get(l.menuItemId) ?? "Deleted item"}</span>}
+                        {l.menuItemId && <span className="text-mute">, {names.get(l.menuItemId) ?? "Deleted item"}</span>}
                       </p>
                       <span className="t-num text-[12px] text-mute" title={dateTime(l.createdAt)}>{relativeTime(l.createdAt)}</span>
                     </div>

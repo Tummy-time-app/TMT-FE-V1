@@ -111,24 +111,24 @@ export function SiteHeader({ tone = "paper" }: { tone?: "paper" | "transparent" 
     <>
       {/* Utility strip — scrolls away; the island below stays pinned. */}
       <div className="relative z-[51] bg-ink text-paper">
-        <div className="mx-auto flex h-10 max-w-[1320px] items-center gap-4 px-4 font-mono text-[11.5px] tracking-[0.04em] sm:px-6">
+        <div className="mx-auto flex h-10 max-w-[1320px] items-center gap-4 px-4 text-[13px] sm:px-6">
           <button onClick={() => setLocOpen(true)} className="group flex min-w-0 items-center gap-2 text-left">
             <span className="relative grid size-5 shrink-0 place-items-center rounded-full bg-pepper">
               <Icon name="pin" size={11} strokeWidth={2.4} />
             </span>
-            <span className="shrink-0 uppercase text-paper/55">Deliver to</span>
-            <span className="truncate font-sans text-[13px] font-semibold tracking-normal text-paper underline decoration-paper/25 underline-offset-4 group-hover:decoration-palm">
+            <span className="shrink-0 text-paper/55">Deliver to</span>
+            <span className="truncate font-semibold text-paper underline decoration-paper/25 underline-offset-4 group-hover:decoration-palm">
               {locationLabel}
             </span>
             <Icon name="chevronDown" size={13} className="shrink-0 text-paper/60 transition-transform group-hover:translate-y-0.5" />
           </button>
-          <p className="mx-auto hidden items-center gap-2 uppercase text-paper/55 lg:flex">
+          <p className="mx-auto hidden items-center gap-2 text-paper/55 lg:flex">
             <span className="size-1.5 rounded-full bg-palm" />
-            Delivery or pickup · restaurants, shops &amp; markets
+            Delivery or pickup from restaurants, shops and markets
           </p>
           <nav className="ml-auto hidden shrink-0 items-center gap-5 md:flex lg:ml-0" aria-label="For partners">
             {UTILITY.map((u) => (
-              <Link key={u.href} href={u.href} className="uppercase text-paper/70 transition-colors hover:text-palm">
+              <Link key={u.href} href={u.href} className="text-paper/70 transition-colors hover:text-palm">
                 {u.label}
               </Link>
             ))}
@@ -294,7 +294,7 @@ export function SiteHeader({ tone = "paper" }: { tone?: "paper" | "transparent" 
               <Icon name="chevronRight" size={16} />
             </button>
             <nav className="mt-4 flex-1 overflow-y-auto px-5">
-              <div className="flex flex-wrap gap-x-4 gap-y-1 pb-2 font-mono text-[11px] uppercase tracking-[0.06em] text-paper/60">
+              <div className="flex flex-wrap gap-x-4 gap-y-1 pb-2 text-[13px] text-paper/60">
                 {UTILITY.map((u) => <Link key={u.href} href={u.href} className="hover:text-palm">{u.label}</Link>)}
               </div>
               {NAV.map((n, i) => (

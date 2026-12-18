@@ -23,7 +23,6 @@ import { ResendVerificationNotice } from "./ResendVerificationNotice";
 export function LoginForm({
   heading = "Welcome back",
   subtext = "Sign in to reorder, track and earn rewards.",
-  eyebrow = "Sign in",
   signupHref = "/signup",
   signupPrompt = "New to TummyTime?",
   signupLabel = "Create an account",
@@ -31,7 +30,6 @@ export function LoginForm({
 }: {
   heading?: string;
   subtext?: string;
-  eyebrow?: string;
   signupHref?: string;
   signupPrompt?: string;
   signupLabel?: string;
@@ -72,7 +70,7 @@ export function LoginForm({
   if (unverifiedEmail) {
     return (
       <>
-        <AuthHeading eyebrow="One more step" title="Verify your email" sub="This account isn’t verified yet. Tap the link we sent, then come back to sign in." />
+        <AuthHeading title="Verify your email" sub="This account isn’t verified yet. Tap the link we sent, then come back to sign in." />
         <ResendVerificationNotice email={unverifiedEmail} />
         <button type="button" className="btn btn-bare mt-6 text-[14px] font-semibold" onClick={() => setUnverifiedEmail(null)}>
           <Icon name="arrowLeft" size={15} /> Back to sign in
@@ -83,11 +81,11 @@ export function LoginForm({
 
   return (
     <>
-      <AuthHeading eyebrow={eyebrow} title={heading} sub={subtext} />
+      <AuthHeading title={heading} sub={subtext} />
 
       {searchParams.get("verified") === "true" && (
         <Notice tone="success" className="mb-6" title="Email verified">
-          You’re all set — sign in to continue.
+          You’re all set. Sign in to continue.
         </Notice>
       )}
       {searchParams.get("reset") === "1" && (

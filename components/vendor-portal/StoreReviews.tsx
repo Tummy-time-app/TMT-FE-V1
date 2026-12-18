@@ -27,7 +27,7 @@ function Card({ r, storeId }: { r: Review; storeId: string }) {
       <div className="flex items-start justify-between gap-3">
         <div>
           <Stars value={Number(r.ratingOverall)} size={16} />
-          <p className="t-num mt-1 text-[12px] text-mute">Order {shortId(r.orderId)} · {r.createdAt ? relativeTime(r.createdAt) : ""}</p>
+          <p className="t-num mt-1 text-[12px] text-mute">Order {shortId(r.orderId)}, {r.createdAt ? relativeTime(r.createdAt) : ""}</p>
         </div>
         {subs.length > 0 && (
           <div className="flex gap-3 text-[12px] text-mute">
@@ -82,7 +82,7 @@ export function StoreReviews({ storeId }: { storeId: string }) {
       <aside>
         <h1 className="t-display text-[clamp(32px,4vw,48px)]">Reviews</h1>
         <div className="panel-ink grain relative mt-6 overflow-hidden p-6">
-          <p className="t-num text-[64px] font-semibold leading-none">{data ? Number(data.overallRating).toFixed(1) : "—"}</p>
+          <p className="t-num text-[64px] font-semibold leading-none">{data ? Number(data.overallRating).toFixed(1) : "-"}</p>
           <div className="mt-2"><Stars value={Number(data?.overallRating ?? 0)} size={18} /></div>
           <p className="mt-2 text-[13px] text-paper/60">{data?.totalReviews ?? 0} verified reviews</p>
           <div className="mt-5 space-y-1.5">
@@ -99,7 +99,7 @@ export function StoreReviews({ storeId }: { storeId: string }) {
       <div>
         <div className="mb-4 flex gap-2">
           <button className="chip" data-active={filter === "all" || undefined} onClick={() => setFilter("all")}>All</button>
-          <button className="chip" data-active={filter === "unanswered" || undefined} onClick={() => setFilter("unanswered")}>Needs a reply · {(data?.reviews ?? []).filter((r) => !r.vendorReply).length}</button>
+          <button className="chip" data-active={filter === "unanswered" || undefined} onClick={() => setFilter("unanswered")}>Needs a reply ({(data?.reviews ?? []).filter((r) => !r.vendorReply).length}</button>
         </div>
         {isLoading ? (
           <div className="space-y-3">{[0, 1, 2].map((i) => <div key={i} className="skel h-36 rounded-[20px]" />)}</div>

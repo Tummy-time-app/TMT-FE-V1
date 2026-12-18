@@ -32,7 +32,7 @@ function JobCard({ o, r, onAccept, busy }: { o: Order; r?: Restaurant; onAccept:
   return (
     <article className="ticket reveal flex flex-col p-5" data-shown>
       <div className="flex items-start justify-between">
-        <span className="t-num text-[13px] text-mute">#{shortId(o.id)} · {o.createdAt ? relativeTime(o.createdAt) : ""}</span>
+        <span className="t-num text-[13px] text-mute">#{shortId(o.id)}, {o.createdAt ? relativeTime(o.createdAt) : ""}</span>
         {dist != null && <span className="t-num rounded-full bg-[var(--accent-soft)] px-2.5 py-1 text-[12.5px] font-bold">{dist.toFixed(1)} km</span>}
       </div>
       <ol className="relative mt-4 space-y-4 border-l-2 border-dashed border-paper-3 pl-5">
@@ -50,7 +50,7 @@ function JobCard({ o, r, onAccept, busy }: { o: Order; r?: Restaurant; onAccept:
       </ol>
       <div className="ticket-tear" />
       <div className="flex items-center justify-between text-[13px]">
-        <span className="text-mute">{items} item{items === 1 ? "" : "s"} · {o.paymentMethod === "wallet" ? "prepaid" : <b className="text-ink">collect {naira(Number(o.totalAmount))}</b>}</span>
+        <span className="text-mute">{items} item{items === 1 ? "" : "s"}, {o.paymentMethod === "wallet" ? "prepaid" : <b className="text-ink">collect {naira(Number(o.totalAmount))}</b>}</span>
       </div>
       <button className="btn btn-accent btn-block mt-4" disabled={busy} onClick={onAccept}>{busy ? <Spinner size={16} /> : <>Accept job <Icon name="arrowRight" size={16} /></>}</button>
     </article>

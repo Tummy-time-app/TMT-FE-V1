@@ -165,7 +165,7 @@ export function OrderDetail({ orderId }: { orderId: string }) {
               <div className="flex-1">
                 <p className="t-eyebrow">Your rider</p>
                 <p className="font-semibold">{order.riderInfo.name}</p>
-                <p className="text-[13px] text-mute">{[order.riderInfo.vehicle, order.riderInfo.plateNumber].filter(Boolean).join(" · ")}</p>
+                <p className="text-[13px] text-mute">{[order.riderInfo.vehicle, order.riderInfo.plateNumber].filter(Boolean).join(", ")}</p>
               </div>
               {order.riderInfo.phone && (
                 <a href={`tel:${order.riderInfo.phone}`} className="btn btn-primary btn-icon" aria-label="Call rider">
@@ -206,7 +206,7 @@ export function OrderDetail({ orderId }: { orderId: string }) {
             <div className="ticket-tear" />
             <div className="space-y-1.5 text-[14px]">
               <div className="flex justify-between text-mute"><span>Items</span><span className="t-num">{naira(subtotal)}</span></div>
-              <div className="flex justify-between text-mute"><span>Payment</span><span>{order.paymentMethod === "wallet" ? "Wallet" : "On delivery"}{order.paymentStatus ? ` · ${order.paymentStatus}` : ""}</span></div>
+              <div className="flex justify-between text-mute"><span>Payment</span><span>{order.paymentMethod === "wallet" ? "Wallet" : "On delivery"}{order.paymentStatus ? `, ${order.paymentStatus}` : ""}</span></div>
             </div>
             <div className="mt-3 flex items-baseline justify-between">
               <span className="font-semibold">Total</span>

@@ -25,12 +25,12 @@ function Drawer({ o, onClose }: { o: Order; onClose: () => void }) {
       <div className="space-y-6">
         <Stamp status={o.status}>{ORDER_STATUS_META[o.status]?.label}</Stamp>
         <div className="space-y-2">
-          <KV k="Placed" v={o.createdAt ? dateTime(o.createdAt) : "—"} />
+          <KV k="Placed" v={o.createdAt ? dateTime(o.createdAt) : "-"} />
           <KV k="Customer" v={shortId(o.customerId)} mono />
           <KV k="Kitchen" v={shortId(o.restaurantId)} mono />
-          <KV k="Payment" v={`${o.paymentMethod === "wallet" ? "Wallet" : "On delivery"} · ${o.paymentStatus ?? "—"}`} />
-          <KV k="Address" v={o.deliveryAddress ?? "—"} />
-          {o.riderInfo?.name && <KV k="Rider" v={`${o.riderInfo.name}${o.riderInfo.phone ? ` · ${o.riderInfo.phone}` : ""}`} />}
+          <KV k="Payment" v={`${o.paymentMethod === "wallet" ? "Wallet" : "On delivery"}, ${o.paymentStatus ?? "-"}`} />
+          <KV k="Address" v={o.deliveryAddress ?? "-"} />
+          {o.riderInfo?.name && <KV k="Rider" v={`${o.riderInfo.name}${o.riderInfo.phone ? `, ${o.riderInfo.phone}` : ""}`} />}
         </div>
         <div className="ticket p-4">
           {o.items.map((i, k) => (
@@ -91,7 +91,7 @@ export function AdminOrdersView() {
               {data?.data.map((o) => (
                 <tr key={o.id} className="cursor-pointer" onClick={() => setOpen(o)}>
                   <td className="t-num font-semibold">#{shortId(o.id)}</td>
-                  <td className="text-mute">{o.createdAt ? relativeTime(o.createdAt) : "—"}</td>
+                  <td className="text-mute">{o.createdAt ? relativeTime(o.createdAt) : "-"}</td>
                   <td className="max-w-[260px] truncate">{o.items.map((i) => `${i.quantity}× ${i.name}`).join(", ")}</td>
                   <td className="text-mute">{o.paymentMethod === "wallet" ? "Wallet" : "POD"}</td>
                   <td><Stamp status={o.status}>{ORDER_STATUS_META[o.status]?.label}</Stamp></td>

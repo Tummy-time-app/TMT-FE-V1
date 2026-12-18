@@ -10,7 +10,6 @@ export default function RiderSignupPage() {
       <RegisterForm
         role="rider"
         redirectTo="/rider/onboarding"
-        eyebrow="Rider sign up"
         heading="Let’s get you rolling."
         sub="Create your account, then add your vehicle, ID and bank details."
         loginHref="/rider/login"

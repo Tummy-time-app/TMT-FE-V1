@@ -10,9 +10,8 @@ export default function VendorLoginPage() {
     <AuthShell variant="vendor">
       <Suspense>
         <LoginForm
-          eyebrow="Vendor portal"
           heading="Back to the pass."
-          subtext="Orders, menu, payouts — all in one place."
+          subtext="Orders, menu and payouts, all in one place."
           signupHref="/vendor/signup"
           signupPrompt="New kitchen?"
           signupLabel="Register your business"

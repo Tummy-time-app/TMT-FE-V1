@@ -44,9 +44,9 @@ export function RiderEarnings() {
     <div className="space-y-8">
       <h1 className="t-display text-[clamp(32px,4vw,48px)]">Earnings</h1>
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <Stat tone="ink" label="All time" value={s.data ? naira(s.data.totalEarnings) : "—"} icon="wallet" />
+        <Stat tone="ink" label="All time" value={s.data ? naira(s.data.totalEarnings) : "-"} icon="wallet" />
         <Stat label="This week" value={naira(week.reduce((a, b) => a + b, 0))} icon="chart" />
-        <Stat label="Deliveries" value={s.data?.completedDeliveries ?? "—"} icon="bike" />
+        <Stat label="Deliveries" value={s.data?.completedDeliveries ?? "-"} icon="bike" />
         <Stat tone="accent" label="Average per trip" value={naira(Math.round(avg))} icon="trend" />
       </div>
       <section className="panel p-6">
@@ -107,7 +107,7 @@ export function RiderHistory() {
             <section key={day}>
               <div className="mb-2 flex items-baseline justify-between">
                 <h2 className="t-eyebrow">{day}</h2>
-                <span className="t-num text-[13px] font-semibold">{list.length} trips · {naira(list.reduce((a, r) => a + Number(r.amount), 0))}</span>
+                <span className="t-num text-[13px] font-semibold">{list.length} trips, {naira(list.reduce((a, r) => a + Number(r.amount), 0))}</span>
               </div>
               <ul className="panel divide-y divide-[var(--line)]">
                 {list.map((r) => (

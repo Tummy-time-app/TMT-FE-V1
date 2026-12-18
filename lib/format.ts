@@ -22,30 +22,30 @@ export function num(value: number | string | null | undefined): string {
 }
 
 export function dateShort(value: string | number | Date | null | undefined): string {
-  if (!value) return "—";
+  if (!value) return "-";
   const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return "—";
+  if (Number.isNaN(d.getTime())) return "-";
   return d.toLocaleDateString("en-NG", { day: "numeric", month: "short", year: "numeric" });
 }
 
 export function dateTime(value: string | number | Date | null | undefined): string {
-  if (!value) return "—";
+  if (!value) return "-";
   const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return "—";
+  if (Number.isNaN(d.getTime())) return "-";
   return d.toLocaleString("en-NG", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 }
 
 export function timeOnly(value: string | number | Date | null | undefined): string {
-  if (!value) return "—";
+  if (!value) return "-";
   const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return "—";
+  if (Number.isNaN(d.getTime())) return "-";
   return d.toLocaleTimeString("en-NG", { hour: "numeric", minute: "2-digit" });
 }
 
 export function relativeTime(value: string | number | Date | null | undefined): string {
-  if (!value) return "—";
+  if (!value) return "-";
   const d = new Date(value).getTime();
-  if (Number.isNaN(d)) return "—";
+  if (Number.isNaN(d)) return "-";
   const diff = (Date.now() - d) / 1000;
   const abs = Math.abs(diff);
   const fmt = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
@@ -63,7 +63,7 @@ export function initials(name: string | null | undefined): string {
 }
 
 export function shortId(id: string | null | undefined): string {
-  if (!id) return "—";
+  if (!id) return "-";
   return `#${id.replace(/-/g, "").slice(0, 6).toUpperCase()}`;
 }
 
@@ -75,12 +75,6 @@ export function titleCase(value: string | null | undefined): string {
     .replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
-export function greeting(date = new Date()): string {
-  const h = date.getHours();
-  if (h < 12) return "Good morning";
-  if (h < 17) return "Good afternoon";
-  return "Good evening";
-}
 
 /** Stable device id for session-aware endpoints (deviceId / x-device-id). */
 export function deviceIdentity(): { deviceId: string; deviceName: string } {

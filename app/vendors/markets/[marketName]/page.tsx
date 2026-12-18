@@ -11,7 +11,6 @@ export default async function MarketDetailPage({ params }: { params: Promise<{ m
         <StorefrontDirectory
           businessType="market"
           businessCategory={name}
-          eyebrow="Market"
           title={name}
           accent="stall by stall."
           blurb="Pick a stall, fill your bag, and a rider brings it over."

@@ -37,12 +37,11 @@ export function MarketsIndex() {
   return (
     <div>
       <header className="max-w-3xl">
-        <p className="t-eyebrow">Markets</p>
-        <h1 className="t-display mt-2 text-[clamp(48px,8vw,112px)]">
+        <h1 className="t-display text-[clamp(48px,8vw,112px)]">
           The market, <span className="t-serif text-leaf">minus the traffic.</span>
         </h1>
         <p className="mt-4 max-w-xl text-[16px] text-mute">
-          Tomatoes, pepper, yam, fresh fish — picked by stall owners you can name, packed and sent to your door.
+          Tomatoes, pepper, yam and fresh fish, picked by stall owners you can name, packed and sent to your door.
         </p>
       </header>
 
@@ -63,9 +62,9 @@ export function MarketsIndex() {
                     <span className="t-num text-[12px] opacity-60">No. {String(i + 1).padStart(2, "0")}</span>
                     <h2 className="mt-1 font-display text-[30px] font-bold leading-[0.95]">{m.name}</h2>
                     <p className="mt-2 text-[13.5px] opacity-75">
-                      {m.stalls} stall{m.stalls === 1 ? "" : "s"} · {m.open} open now
+                      {m.stalls} stall{m.stalls === 1 ? "" : "s"}, {m.open} open now
                     </p>
-                    {m.cuisines.length > 0 && <p className="mt-1 truncate text-[12.5px] opacity-60">{m.cuisines.slice(0, 3).join(" · ")}</p>}
+                    {m.cuisines.length > 0 && <p className="mt-1 truncate text-[12.5px] opacity-60">{m.cuisines.slice(0, 3).join(", ")}</p>}
                   </div>
                   <span className="absolute right-5 top-5 grid size-11 place-items-center rounded-full bg-paper text-ink transition-transform duration-500 group-hover:rotate-[-45deg]">
                     <Icon name="arrowRight" size={18} />

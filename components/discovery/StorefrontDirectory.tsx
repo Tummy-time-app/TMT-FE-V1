@@ -21,7 +21,6 @@ type Sort = "recommended" | "rating" | "az";
 export function StorefrontDirectory({
   businessType,
   businessCategory,
-  eyebrow,
   title,
   accent,
   blurb,
@@ -31,7 +30,6 @@ export function StorefrontDirectory({
   businessType?: string;
   /** Narrow to one named market's stalls. */
   businessCategory?: string;
-  eyebrow: string;
   title: string;
   accent: string;
   blurb: string;
@@ -86,12 +84,16 @@ export function StorefrontDirectory({
     <div>
       <header className="grid gap-8 pb-10 lg:grid-cols-[1.3fr_1fr] lg:items-end">
         <div style={{ animation: "rise .8s var(--ease-out-expo) both" }}>
-          <p className="t-eyebrow">{eyebrow}{where ? ` · ${where}` : ""}</p>
-          <h1 className="t-display mt-4 text-[clamp(52px,8vw,112px)]">
+          <h1 className="t-display text-[clamp(52px,8vw,112px)]">
             {title}
             <br />
             <span className="t-serif font-normal text-pepper">{accent}</span>
           </h1>
+          {where && (
+            <p className="mt-4 flex items-center gap-1.5 text-[15px] font-medium text-ink-3">
+              <Icon name="pin" size={16} className="text-pepper" /> Near {where}
+            </p>
+          )}
         </div>
         <p className="max-w-md text-[16px] text-mute lg:justify-self-end" style={{ animation: "rise .8s var(--ease-out-expo) 120ms both" }}>
           {blurb}

@@ -49,7 +49,7 @@ export function LocationPickerMap({
       },
       () => {
         setLocating(false);
-        setLocateError("Couldn't get your location — tap the map to drop a pin instead.");
+        setLocateError("Couldn't get your location. Tap the map to drop a pin instead.");
       },
       { enableHighAccuracy: true, timeout: 10000 },
     );

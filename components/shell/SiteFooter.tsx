@@ -44,12 +44,12 @@ export function SiteFooter() {
           <div>
             <Logo mono className="text-paper" />
             <p className="t-serif mt-6 max-w-sm text-[34px] leading-[1.05] text-paper/90">
-              Hot food, fresh market runs, and the little things — right on time.
+              Hot food, fresh market runs and the little things, right on time.
             </p>
             <div className="mt-8 flex flex-wrap gap-2">
               {["App Store", "Google Play"].map((s) => (
                 <span key={s} className="inline-flex items-center gap-2 rounded-full border border-paper/20 px-4 py-2 text-[13px] text-paper/80">
-                  <Icon name="device" size={15} /> {s} · soon
+                  <Icon name="device" size={15} /> {s} (soon)
                 </span>
               ))}
             </div>

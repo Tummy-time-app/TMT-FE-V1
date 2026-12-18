@@ -70,7 +70,7 @@ function Ticket({ order, storeId, tab }: { order: Order; storeId: string; tab: V
         <div>
           <p className="t-num text-[15px] font-bold">#{shortId(order.id)}</p>
           <p className={cn("t-num text-[12px]", urgent ? "font-semibold text-pepper" : "text-mute")}>
-            {order.createdAt ? `${timeOnly(order.createdAt)} · ${age} min ago` : ""}
+            {order.createdAt ? `${timeOnly(order.createdAt)}, ${age} min ago` : ""}
           </p>
         </div>
         <span className="t-num text-[16px] font-semibold">{naira(Number(order.totalAmount))}</span>
@@ -87,7 +87,7 @@ function Ticket({ order, storeId, tab }: { order: Order; storeId: string; tab: V
       <div className="mt-3 flex items-center gap-2 text-[12px] text-mute">
         <Icon name={order.paymentMethod === "wallet" ? "wallet" : "bank"} size={13} />
         {order.paymentMethod === "wallet" ? "Paid by wallet" : "Pay on delivery"}
-        {order.riderInfo?.name && <><span>·</span><Icon name="bike" size={13} /> {order.riderInfo.name}</>}
+        {order.riderInfo?.name && <><Icon name="bike" size={13} className="ml-2" /> {order.riderInfo.name}</>}
       </div>
 
       {tab === "new" && (
@@ -100,7 +100,7 @@ function Ticket({ order, storeId, tab }: { order: Order; storeId: string; tab: V
           <div className="flex gap-2">
             <button className="btn btn-ghost btn-sm" onClick={() => setDeclining(true)}>Decline</button>
             <button className="btn btn-accent btn-sm flex-1" disabled={a.isLoading} onClick={() => run(() => accept({ id: order.id, restaurantId: storeId, estimatedPrepTime: prep ?? undefined }).unwrap(), "Order accepted")}>
-              {a.isLoading ? <Spinner size={14} /> : <>Accept{prep ? ` · ${prep}m` : ""}</>}
+              {a.isLoading ? <Spinner size={14} /> : <>Accept{prep ? ` (${prep} min)` : ""}</>}
             </button>
           </div>
         </div>
@@ -187,7 +187,7 @@ function History({ storeId, tab }: { storeId: string; tab: VendorOrderTab }) {
           {data.map((o) => (
             <tr key={o.id}>
               <td className="t-num font-semibold">#{shortId(o.id)}</td>
-              <td className="text-mute" title={o.createdAt ? dateTime(o.createdAt) : ""}>{o.createdAt ? relativeTime(o.createdAt) : "—"}</td>
+              <td className="text-mute" title={o.createdAt ? dateTime(o.createdAt) : ""}>{o.createdAt ? relativeTime(o.createdAt) : "-"}</td>
               <td className="max-w-[280px] truncate">{o.items.map((i) => `${i.quantity}× ${i.name}`).join(", ")}</td>
               <td className="text-mute">{o.paymentMethod === "wallet" ? "Wallet" : "On delivery"}</td>
               <td><Stamp status={o.status}>{ORDER_STATUS_META[o.status]?.label}</Stamp></td>

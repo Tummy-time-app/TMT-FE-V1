@@ -29,8 +29,7 @@ export function OffersView() {
 
   return (
     <div>
-      <p className="t-eyebrow">Offers</p>
-      <h1 className="t-display mt-2 text-[clamp(48px,8vw,112px)]">
+      <h1 className="t-display text-[clamp(48px,8vw,112px)]">
         Pay less, <span className="t-serif text-pepper">eat more.</span>
       </h1>
 

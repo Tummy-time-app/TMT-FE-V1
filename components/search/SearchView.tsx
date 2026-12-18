@@ -103,7 +103,7 @@ export function SearchView() {
         <div className="segmented">
           {(["all", "places", "dishes"] as const).map((t) => (
             <button key={t} data-active={tab === t || undefined} onClick={() => setTab(t)}>
-              {t === "all" ? "All" : t === "places" ? `Places${places.length ? ` · ${places.length}` : ""}` : `Dishes${meals.length ? ` · ${meals.length}` : ""}`}
+              {t === "all" ? "All" : t === "places" ? `Places${places.length ? ` (${places.length})` : ""}` : `Dishes${meals.length ? ` (${meals.length})` : ""}`}
             </button>
           ))}
         </div>

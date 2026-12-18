@@ -34,14 +34,12 @@ export function RegisterForm({
   redirectTo,
   heading = "Pull up a chair.",
   sub = "Create your TummyTime account in under a minute.",
-  eyebrow = "Create account",
   loginHref = "/login",
 }: {
   role?: RegisterPayload["role"];
   redirectTo?: string;
   heading?: string;
   sub?: string;
-  eyebrow?: string;
   loginHref?: string;
 }) {
   const router = useRouter();
@@ -84,7 +82,7 @@ export function RegisterForm({
     const verifiedLoginHref = redirectTo ? `${loginHref}?redirect=${encodeURIComponent(redirectTo)}` : loginHref;
     return (
       <>
-        <AuthHeading eyebrow="Almost there" title="Check your inbox" sub="We sent a verification link. Tap it to activate your account, then sign in." />
+        <AuthHeading title="Check your inbox" sub="We sent a verification link. Tap it to activate your account, then sign in." />
         <ResendVerificationNotice email={submittedEmail} />
         <div className="mt-6 flex items-center justify-between text-[14px]">
           <button type="button" className="btn btn-bare font-semibold" onClick={() => setSubmittedEmail(null)}>
@@ -100,7 +98,7 @@ export function RegisterForm({
 
   return (
     <>
-      <AuthHeading eyebrow={eyebrow} title={heading} sub={sub} />
+      <AuthHeading title={heading} sub={sub} />
 
       {role === "customer" && (
         <div className="segmented mb-6 w-full">

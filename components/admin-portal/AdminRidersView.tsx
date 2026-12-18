@@ -35,9 +35,9 @@ function Drawer({ r, onClose }: { r: AdminRider; onClose: () => void }) {
         <div className="space-y-2">
           <KV k="Email" v={r.email} mono />
           <KV k="Phone" v={r.phone} mono />
-          <KV k="Vehicle" v={`${titleCase(r.vehicleType)}${r.plateNumber ? ` · ${r.plateNumber}` : ""}`} />
+          <KV k="Vehicle" v={`${titleCase(r.vehicleType)}${r.plateNumber ? `, ${r.plateNumber}` : ""}`} />
           <KV k="Rating" v={Number(r.rating).toFixed(1)} />
-          <KV k="Joined" v={r.createdAt ? dateShort(r.createdAt) : "—"} />
+          <KV k="Joined" v={r.createdAt ? dateShort(r.createdAt) : "-"} />
         </div>
         <section className="rounded-[18px] border hairline p-4">
           <p className="mb-3 font-semibold">Onboarding decision</p>

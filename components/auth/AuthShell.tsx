@@ -11,7 +11,7 @@ const COPY: Record<Variant, { kicker: string; line1: string; line2: string; body
     kicker: "Everything you need",
     line1: "Fastest Delivery",
     line2: "& Easy Pickup",
-    body: "Order food from restaurants, shops, and local markets — delivered fast or ready for easy pickup.",
+    body: "Order food from restaurants, shops, and local markets, delivered fast or ready for easy pickup.",
     img: "/images/hamburger-1.png",
     bg: "bg-pepper",
     accent: "text-palm",
@@ -56,8 +56,7 @@ export function AuthShell({ children, variant = "customer" }: { children: ReactN
           <Logo mono />
         </Link>
         <div className="relative z-10 mt-auto max-w-lg">
-          <p className="t-eyebrow !text-current opacity-60">{c.kicker}</p>
-          <h2 className="t-display mt-4 text-[clamp(64px,7vw,112px)]">
+          <h2 className="t-display text-[clamp(64px,7vw,112px)]">
             {c.line1}
             <br />
             <span className={`t-serif font-normal ${c.accent}`}>{c.line2}</span>
@@ -99,10 +98,9 @@ export function AuthShell({ children, variant = "customer" }: { children: ReactN
   );
 }
 
-export function AuthHeading({ eyebrow, title, sub }: { eyebrow?: string; title: ReactNode; sub?: ReactNode }) {
+export function AuthHeading({ title, sub }: { title: ReactNode; sub?: ReactNode }) {
   return (
     <div className="mb-8">
-      {eyebrow && <p className="t-eyebrow mb-3">{eyebrow}</p>}
       <h1 className="text-[40px] leading-[0.98] sm:text-[46px]">{title}</h1>
       {sub && <p className="mt-3 text-[15px] text-mute">{sub}</p>}
     </div>

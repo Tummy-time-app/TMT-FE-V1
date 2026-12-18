@@ -116,7 +116,7 @@ export function CommandPalette() {
           kind: "restaurant",
           id: r.id,
           title: r.name,
-          sub: [r.cuisine, `${r.effectivePrepTime} min`, r.rating ? `★ ${Number(r.rating).toFixed(1)}` : null].filter(Boolean).join(" · "),
+          sub: [r.cuisine, `${r.effectivePrepTime} min`, r.rating ? `★ ${Number(r.rating).toFixed(1)}` : null].filter(Boolean).join(", "),
           href: `/vendors/restaurants/${r.id}`,
         });
       }
@@ -237,7 +237,7 @@ export function CommandPalette() {
             })}
             {debounced.length >= 2 && !isFetching && data && rows.length === 1 && data.suggestions.length > 0 && (
               <li className="px-3 py-4">
-                <p className="mb-3 text-[14px] text-mute">Nothing matched — people nearby are ordering:</p>
+                <p className="mb-3 text-[14px] text-mute">Nothing matched. People nearby are ordering:</p>
                 <div className="flex flex-wrap gap-2">
                   {data.suggestions.map((s) => (
                     <button key={s} className="chip" onClick={() => setQ(s)}>
@@ -252,7 +252,7 @@ export function CommandPalette() {
           <div className="flex items-center gap-4 border-t hairline bg-paper/60 px-5 py-2.5 text-[12px] text-mute">
             <span className="flex items-center gap-1.5"><span className="kbd">↑</span><span className="kbd">↓</span> navigate</span>
             <span className="flex items-center gap-1.5"><span className="kbd">↵</span> open</span>
-            <span className="ml-auto hidden sm:inline">Typos are fine — “jolof” finds jollof.</span>
+            <span className="ml-auto hidden sm:inline">Typos are fine: “jolof” finds jollof.</span>
           </div>
         </div>
       </div>

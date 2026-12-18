@@ -25,14 +25,14 @@ const STEPS: { label: string; time: string; icon: IconName; title: string; body:
     time: "7:58 PM",
     icon: "bike",
     title: "We ride.",
-    body: "Follow your rider on the map, from the counter to your street — or skip the ride and pick it up yourself.",
+    body: "Follow your rider on the map, from the counter to your street, or skip the ride and pick it up yourself.",
   },
   {
     label: "At your gate",
     time: "8:09 PM",
     icon: "home",
     title: "You eat.",
-    body: "Give the rider your 4-digit handover PIN. No PIN, no handover — your food only goes to you.",
+    body: "Give the rider your 4-digit handover PIN. No PIN, no handover. Your food only goes to you.",
   },
 ];
 
@@ -42,7 +42,7 @@ function Ticket({ current }: { current: number }) {
     <div className="ticket w-[300px] rotate-[2.5deg] p-5 [--ticket-pad:20px] sm:w-[340px]">
       <span className="t-eyebrow">Order #TT4821</span>
       <p className="mt-3 font-display text-[22px] font-bold leading-tight">Smoky party jollof, double chicken</p>
-      <p className="t-num mt-1 text-[13px] text-mute">2 items · ₦7,450</p>
+      <p className="t-num mt-1 text-[13px] text-mute">2 items, ₦7,450</p>
       <div className="ticket-tear" />
       <ol className="space-y-3.5">
         {STEPS.map((s, i) => {
@@ -121,9 +121,8 @@ export function OrderJourney() {
       <div className="sticky top-[76px] flex h-[calc(100svh-76px)] items-center overflow-hidden">
         <div className="mx-auto grid w-full max-w-[1320px] items-center gap-10 px-4 sm:px-6 lg:grid-cols-[1fr_1fr]">
           <div className="order-2 lg:order-1">
-            <p className="t-eyebrow">How it works · {String(step + 1).padStart(2, "0")} / {String(STEPS.length).padStart(2, "0")}</p>
 
-            <div className="relative mt-4 min-h-[190px] sm:min-h-[220px]">
+            <div className="relative min-h-[190px] sm:min-h-[220px]">
               <h2 key={s.title} className="t-display text-[clamp(48px,7vw,104px)]" style={{ animation: "rise .6s var(--ease-out-expo) both" }}>
                 {s.title.split(" ")[0]}{" "}
                 <span className="t-serif font-normal tracking-[-0.03em] text-pepper">{s.title.split(" ").slice(1).join(" ")}</span>
@@ -141,7 +140,7 @@ export function OrderJourney() {
                     <div className="h-1 overflow-hidden rounded-full bg-paper-3">
                       <div className="h-full rounded-full bg-pepper" style={{ width: `${fill * 100}%` }} />
                     </div>
-                    <p className={cn("mt-2 font-mono text-[10.5px] uppercase tracking-[0.08em] transition-colors", i <= step ? "text-ink" : "text-mute-2")}>
+                    <p className={cn("mt-2 text-[13px] font-medium transition-colors", i <= step ? "text-ink" : "text-mute-2")}>
                       {x.title.replace(".", "")}
                     </p>
                   </li>

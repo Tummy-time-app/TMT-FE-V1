@@ -153,7 +153,7 @@ export function LocationSheet({ open, onClose }: { open: boolean; onClose: () =>
               Use this spot
             </button>
           </div>
-          {verdict && verdict.status === "inside" && <Stamp status="inside" className="mt-3">Deliverable{verdict.zone ? ` · ${verdict.zone.name}` : ""}</Stamp>}
+          {verdict && verdict.status === "inside" && <Stamp status="inside" className="mt-3">Deliverable{verdict.zone ? ` in ${verdict.zone.name}` : ""}</Stamp>}
         </div>
       </div>
     </Modal>

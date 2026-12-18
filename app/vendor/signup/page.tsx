@@ -10,7 +10,6 @@ export default function VendorSignupPage() {
       <RegisterForm
         role="restaurant_owner"
         redirectTo="/vendor"
-        eyebrow="Vendor sign up"
         heading="Open your doors."
         sub="Create your owner account. Store setup, KYC and payouts come next."
         loginHref="/vendor/login"

@@ -52,14 +52,12 @@ export function Avatar({ name, size = 36, className, tone = "ink" }: { name?: st
 }
 
 export function PageHeader({
-  eyebrow,
   title,
   description,
   actions,
   back,
   className,
 }: {
-  eyebrow?: ReactNode;
   title: ReactNode;
   description?: ReactNode;
   actions?: ReactNode;
@@ -74,7 +72,6 @@ export function PageHeader({
             <Icon name="arrowLeft" size={15} /> {back.label}
           </Link>
         )}
-        {eyebrow && <p className="t-eyebrow mb-3">{eyebrow}</p>}
         <h1 className="text-[34px] sm:text-[44px]">{title}</h1>
         {description && <p className="mt-3 max-w-2xl text-[15.5px] text-mute">{description}</p>}
       </div>
@@ -83,11 +80,10 @@ export function PageHeader({
   );
 }
 
-export function SectionTitle({ title, eyebrow, action, className }: { title: ReactNode; eyebrow?: ReactNode; action?: ReactNode; className?: string }) {
+export function SectionTitle({ title, action, className }: { title: ReactNode; action?: ReactNode; className?: string }) {
   return (
     <div className={cn("mb-5 flex items-end justify-between gap-4", className)}>
       <div>
-        {eyebrow && <p className="t-eyebrow mb-1.5">{eyebrow}</p>}
         <h2 className="text-[24px] sm:text-[28px]">{title}</h2>
       </div>
       {action}

@@ -29,7 +29,7 @@ import { Modal } from "@/components/ds/Modal";
 import { useToast } from "@/components/ds/Toast";
 import { AdminHeader, Pager, ReasonDialog, TablePanel } from "./AdminKit";
 
-const fmt = (v: unknown) => (v === undefined ? "—" : typeof v === "string" ? v : JSON.stringify(v));
+const fmt = (v: unknown) => (v === undefined ? "-" : typeof v === "string" ? v : JSON.stringify(v));
 
 /** Side-by-side before/after with changed keys highlighted. */
 export function Diff({ before, after }: { before: Record<string, unknown> | null; after: Record<string, unknown> | null }) {
@@ -37,7 +37,7 @@ export function Diff({ before, after }: { before: Record<string, unknown> | null
   if (!keys.length) return <p className="text-[13px] text-mute">No state recorded.</p>;
   return (
     <div className="overflow-hidden rounded-[14px] border hairline">
-      <div className="grid grid-cols-[minmax(110px,0.8fr)_1fr_1fr] bg-paper-2 px-3 py-2 text-[11px] font-bold uppercase tracking-wider text-mute">
+      <div className="grid grid-cols-[minmax(110px,0.8fr)_1fr_1fr] bg-paper-2 px-3 py-2 text-[12.5px] font-semibold text-mute">
         <span>Field</span><span>Before</span><span>After</span>
       </div>
       {keys.map((k) => {
@@ -78,7 +78,7 @@ function ApprovalCard({ a, me }: { a: Approval; me?: string }) {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="font-display text-[20px] font-bold">{ACTION_LABEL[a.actionType] ?? a.actionType}</p>
-          <p className="t-num text-[12.5px] text-mute">{a.resource} · {shortId(a.targetId)} · requested {relativeTime(a.createdAt)} by {titleCase(a.creatorRole.replace(/_/g, " "))}</p>
+          <p className="t-num text-[12.5px] text-mute">{a.resource} {shortId(a.targetId)}, requested {relativeTime(a.createdAt)} by {titleCase(a.creatorRole.replace(/_/g, " "))}</p>
         </div>
         <Stamp status={a.status}>{a.status}</Stamp>
       </div>
@@ -97,7 +97,7 @@ function ApprovalCard({ a, me }: { a: Approval; me?: string }) {
           )}
         </div>
       ) : (
-        a.decisionReason && <p className="mt-3 text-[13px] text-mute">Decision: “{a.decisionReason}” {a.decidedAt && `· ${dateTime(a.decidedAt)}`}</p>
+        a.decisionReason && <p className="mt-3 text-[13px] text-mute">Decision: “{a.decisionReason}”{a.decidedAt && `, ${dateTime(a.decidedAt)}`}</p>
       )}
       <ReasonDialog
         open={!!dialog}
@@ -183,9 +183,9 @@ export function AuditLogView() {
                   <tr key={l.id} className="cursor-pointer" onClick={() => setOpen(l)}>
                     <td className="t-num whitespace-nowrap text-mute" title={dateTime(l.createdAt)}>{relativeTime(l.createdAt)}</td>
                     <td><span className="t-num rounded-[6px] bg-paper-2 px-1.5 py-0.5 text-[12.5px]">{l.action}</span></td>
-                    <td className="t-num text-[12.5px]">{l.entityType} · {shortId(l.entityId)}</td>
+                    <td className="t-num text-[12.5px]">{l.entityType} {shortId(l.entityId)}</td>
                     <td className="text-[13px]">{titleCase(l.actorRole.replace(/_/g, " "))} <span className="t-num text-mute">{l.actorId ? shortId(l.actorId) : "system"}</span></td>
-                    <td className="max-w-[280px] truncate text-mute">{l.reason ?? "—"}</td>
+                    <td className="max-w-[280px] truncate text-mute">{l.reason ?? "-"}</td>
                   </tr>
                 ))}
               </tbody>
@@ -197,9 +197,9 @@ export function AuditLogView() {
         <Modal open side size="lg" onClose={() => setOpen(null)} eyebrow={dateTime(open.createdAt)} title={open.action}>
           <div className="space-y-5">
             <div className="space-y-2">
-              <KV k="Entity" v={`${open.entityType} · ${open.entityId}`} mono />
-              <KV k="Actor" v={`${open.actorRole} · ${open.actorId ?? "system"}`} mono />
-              <KV k="IP" v={open.ipAddress ?? "—"} mono />
+              <KV k="Entity" v={`${open.entityType} ${open.entityId}`} mono />
+              <KV k="Actor" v={`${open.actorRole}, ${open.actorId ?? "system"}`} mono />
+              <KV k="IP" v={open.ipAddress ?? "-"} mono />
             </div>
             {open.reason && <p className="rounded-[12px] bg-paper p-3 text-[14px]">“{open.reason}”</p>}
             <Diff before={open.previousState} after={open.newState} />
@@ -276,7 +276,7 @@ export function RbacView() {
             </tbody>
           </table>
           <p className="flex items-center gap-2 px-3 py-3 text-[12.5px] text-mute">
-            <span className="size-2.5 rounded-full bg-palm" /> overridden from the role default{role === "super_admin" && " · Super admin always has full access."}
+            <span className="size-2.5 rounded-full bg-palm" /> overridden from the role default.{role === "super_admin" && " Super admin always has full access."}
           </p>
         </div>
       )}

@@ -67,7 +67,6 @@ export function AdminLoginFlow() {
     return (
       <>
         <AuthHeading
-          eyebrow={setup ? "Set up two-factor" : "Two-factor"}
           title={setup ? "Link your authenticator" : "Enter your code"}
           sub={
             setup
@@ -79,7 +78,7 @@ export function AdminLoginFlow() {
           <Icon name="shield" size={18} className="text-sky" />
           <div className="min-w-0 flex-1 text-[13.5px]">
             <span className="font-semibold">{pending.admin.name}</span>
-            <span className="text-mute"> · {titleCase(pending.admin.role)}</span>
+            <span className="text-mute"> ({titleCase(pending.admin.role)})</span>
           </div>
         </div>
         {setup && (
@@ -129,7 +128,7 @@ export function AdminLoginFlow() {
 
   return (
     <>
-      <AuthHeading eyebrow="Staff only" title="Admin sign in" sub="Password, then a code from your authenticator. Every action is audited." />
+      <AuthHeading title="Admin sign in" sub="Password, then a code from your authenticator. Every action is audited." />
       <form
         className="space-y-4"
         onSubmit={(e) => {

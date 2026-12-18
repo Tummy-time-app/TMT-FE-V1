@@ -39,8 +39,8 @@ function Detail({ u, onClose }: { u: AdminUser; onClose: () => void }) {
         <div className="space-y-2">
           <KV k="User ID" v={u.id} mono />
           <KV k="Email" v={m?.email ?? u.email} mono />
-          <KV k="Phone" v={m?.phone ?? u.phone ?? "—"} mono />
-          <KV k="Joined" v={u.createdAt ? dateTime(u.createdAt) : "—"} />
+          <KV k="Phone" v={m?.phone ?? u.phone ?? "-"} mono />
+          <KV k="Joined" v={u.createdAt ? dateTime(u.createdAt) : "-"} />
         </div>
         {masked.isError && <p className="text-[13px] text-mute">Masked profile unavailable: {normalizeApiError(masked.error as never).message}</p>}
         <div className="flex flex-wrap gap-2">
@@ -115,8 +115,8 @@ export function AdminCustomersView() {
                   <td><div className="flex items-center gap-3"><Avatar name={u.name} size={30} /><span className="font-semibold">{u.name}</span></div></td>
                   <td className="t-num text-mute">{u.email}</td>
                   <td>{titleCase(u.role.replace(/_/g, " "))}</td>
-                  <td>{u.isEmailVerified ? <Icon name="check" size={16} className="text-leaf" /> : <span className="text-mute-2">—</span>}</td>
-                  <td className="text-mute">{u.createdAt ? dateShort(u.createdAt) : "—"}</td>
+                  <td>{u.isEmailVerified ? <Icon name="check" size={16} className="text-leaf" /> : <span className="text-mute-2">-</span>}</td>
+                  <td className="text-mute">{u.createdAt ? dateShort(u.createdAt) : "-"}</td>
                 </tr>
               ))}
             </tbody>

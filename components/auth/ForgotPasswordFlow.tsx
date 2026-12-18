@@ -58,7 +58,7 @@ export function ForgotPasswordFlow() {
   if (stage === "confirm") {
     return (
       <>
-        <AuthHeading eyebrow="Step 2 of 2" title="New password" sub={info ?? "If that account exists, a code is on its way."} />
+        <AuthHeading title="New password" sub={info ?? "If that account exists, a code is on its way."} />
         <div className="space-y-5">
           <div>
             <p className="field-label mb-2">6-digit code sent to {isEmail ? "your email" : "your phone"}</p>
@@ -81,7 +81,7 @@ export function ForgotPasswordFlow() {
 
   return (
     <>
-      <AuthHeading eyebrow="Step 1 of 2" title="Forgot it? Happens." sub="Tell us the email or phone on your account and we’ll send a reset code." />
+      <AuthHeading title="Forgot it? Happens." sub="Tell us the email or phone on your account and we’ll send a reset code." />
       <form
         className="space-y-4"
         onSubmit={(e) => {

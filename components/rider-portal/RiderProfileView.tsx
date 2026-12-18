@@ -42,7 +42,7 @@ export function RiderProfileView() {
         <Avatar name={user.name} size={72} tone="accent" />
         <div className="flex-1">
           <p className="font-display text-[28px] font-bold">{user.name}</p>
-          <p className="text-paper/60">{user.email}{user.phone ? ` · ${user.phone}` : ""}</p>
+          <p className="text-paper/60">{user.email}{user.phone ? `, ${user.phone}` : ""}</p>
         </div>
         <div className="text-right">
           <p className="t-num text-[36px] font-semibold leading-none">{Number(p.rating).toFixed(1)}</p>

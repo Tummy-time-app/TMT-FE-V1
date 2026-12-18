@@ -61,7 +61,7 @@ export function ItemSheet({
           ...item,
           id: `${item.id}::${[...chosenVariants.map((v) => v.id), ...chosenExtras.map((e) => e.id)].sort().join(",")}`,
           baseId: item.id,
-          name: `${item.name} · ${parts.join(" ")}`,
+          name: `${item.name} (${parts.join(" ")})`,
           price: unit,
         }
       : item;
@@ -83,7 +83,7 @@ export function ItemSheet({
           <button className="btn btn-accent btn-lg flex-1" disabled={!canOrder || !item.available || missingRequired} onClick={add}>
             {!canOrder ? "Kitchen is closed" : !item.available ? "Sold out" : missingRequired ? "Choose an option" : (
               <>
-                Add · <span className="t-num">{naira(unit * qty)}</span>
+                Add <span className="t-num ml-1">{naira(unit * qty)}</span>
               </>
             )}
           </button>

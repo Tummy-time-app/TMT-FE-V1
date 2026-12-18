@@ -82,7 +82,7 @@ export function RestaurantCard({
           <p className="mt-0.5 truncate text-[13.5px] text-mute">
             {[r.cuisine && r.cuisine !== "General" ? r.cuisine : r.businessCategory, r.deliveryFee != null ? `${naira(r.deliveryFee)} delivery` : null]
               .filter(Boolean)
-              .join(" · ") || r.address}
+              .join(", ") || r.address}
           </p>
         </div>
         {rating != null && rating > 0 && (

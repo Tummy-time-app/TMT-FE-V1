@@ -103,14 +103,14 @@ export function PortalShell({
           <Logo mono compact={mini} />
         </Link>
         {!mini && (
-          <span className="rounded-full bg-[var(--accent)] px-2 py-0.5 text-[10.5px] font-bold uppercase tracking-[0.12em] text-[var(--accent-ink)]">{role}</span>
+          <span className="rounded-full bg-[var(--accent)] px-2 py-0.5 text-[12px] font-semibold capitalize text-[var(--accent-ink)]">{role}</span>
         )}
       </div>
       {switcher && !mini && <div className="px-3 pb-3">{switcher}</div>}
       <nav className="flex-1 space-y-6 overflow-y-auto px-3 pb-6 pt-2">
         {nav.map((g, gi) => (
           <div key={gi}>
-            {g.label && !mini && <p className="mb-2 px-3 text-[10.5px] font-bold uppercase tracking-[0.16em] text-paper/35">{g.label}</p>}
+            {g.label && !mini && <p className="mb-2 px-3 text-[12.5px] font-semibold text-paper/45">{g.label}</p>}
             <ul className="space-y-0.5">
               {g.items.map((i) => {
                 const active = isActive(i);
