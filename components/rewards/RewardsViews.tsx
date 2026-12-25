@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import {
-  useDepositWalletMutation,
+  useInitiateDepositMutation,
+  useVerifyDepositMutation,
   useGetCashbackSummaryQuery,
   useGetFreeDeliveryProgressQuery,
   useGetLoyaltyBalanceQuery,
@@ -20,13 +21,17 @@ import {
   LOYALTY_DEPOSIT_THRESHOLD,
   LOYALTY_POINTS_PER_COMPLETED_ORDER,
   LOYALTY_REDEMPTION_RATE,
+  WALLET_DEPOSIT_MAX,
+  WALLET_DEPOSIT_MIN,
   WALLET_QUICK_AMOUNTS,
 } from "@/features/rewards/constants";
-import type { LoyaltyReason, WalletTransactionType } from "@/features/rewards/types";
+import type { LoyaltyReason, WalletDeposit, WalletTransactionType } from "@/features/rewards/types";
 import type { User } from "@/features/auth/types";
 import { dateShort, naira, num, relativeTime, shortId } from "@/lib/format";
 import { normalizeApiError } from "@/lib/utils/apiError";
 import { cn } from "@/lib/utils/cn";
+import { goToGateway, loadPendingPayment, paymentFailureMessage, savePendingPayment, type PendingPayment } from "@/lib/pendingPayment";
+import { PendingPaymentPanel } from "@/components/payments/PendingPaymentPanel";
 import { Icon, type IconName } from "@/components/ds/Icon";
 import { Empty, ErrorState, Spinner } from "@/components/ds/Feedback";
 import { Modal } from "@/components/ds/Modal";
@@ -103,22 +108,88 @@ function Ledger<T extends { id: string; createdAt: string }>({
 
 /* ------------------------------------------------------------------ wallet */
 
-const TX: Record<WalletTransactionType, { label: string; icon: IconName; positive: boolean }> = {
-  deposit: { label: "Top-up", icon: "plus", positive: true },
-  order_payment: { label: "Order payment", icon: "bag", positive: false },
-  cashback_credit: { label: "Cashback", icon: "percent", positive: true },
-  refund: { label: "Refund", icon: "refresh", positive: true },
-  loyalty_redemption: { label: "Points redeemed", icon: "sparkle", positive: true },
+const TX: Record<WalletTransactionType, { label: string; icon: IconName }> = {
+  deposit: { label: "Top-up", icon: "plus" },
+  order_payment: { label: "Order payment", icon: "bag" },
+  cashback_credit: { label: "Cashback", icon: "percent" },
+  refund: { label: "Refund", icon: "refresh" },
+  loyalty_redemption: { label: "Points redeemed", icon: "sparkle" },
+  reversal: { label: "Cashback taken back", icon: "refresh" },
+  adjustment: { label: "Balance adjustment", icon: "wallet" },
 };
 
-function TopUpModal({ userId, open, onClose }: { userId: string; open: boolean; onClose: () => void }) {
+function TopUpModal({
+  userId,
+  open,
+  onClose,
+  pending,
+  setPending,
+}: {
+  userId: string;
+  open: boolean;
+  onClose: () => void;
+  pending: PendingPayment | null;
+  setPending: (p: PendingPayment | null) => void;
+}) {
   const [preset, setPreset] = useState<number>(WALLET_QUICK_AMOUNTS[1]);
   const [custom, setCustom] = useState("");
+  const [method, setMethod] = useState<"card" | "bank_transfer">("card");
   const [error, setError] = useState<string | null>(null);
-  const [deposit, { isLoading }] = useDepositWalletMutation();
+  const [initiate, { isLoading }] = useInitiateDepositMutation();
+  const [verify] = useVerifyDepositMutation();
+  const attemptKey = useRef<string | null>(null);
   const toast = useToast();
-  const amount = custom ? Number(custom.replace(/\D/g, "")) : preset;
+  const amount = custom ? Number(custom) : preset;
   const pts = computeLoyaltyPointsForDeposit(amount);
+  const outOfRange = amount < WALLET_DEPOSIT_MIN || amount > WALLET_DEPOSIT_MAX;
+
+  /** Returns true once the top-up has succeeded or failed for good. */
+  const settle = (deposit: WalletDeposit): boolean => {
+    if (deposit.status === "pending") return false;
+    setPending(null);
+    if (deposit.status === "successful") {
+      toast.success(`${naira(deposit.amount)} added to your wallet`);
+      setCustom("");
+      onClose();
+    } else {
+      setError(paymentFailureMessage(deposit.failureReason));
+    }
+    return true;
+  };
+
+  const submit = async () => {
+    setError(null);
+    // The same key is reused after a lost connection, so a retry can't charge twice.
+    attemptKey.current ??= crypto.randomUUID();
+    try {
+      const r = await initiate({ userId, amount, method, idempotencyKey: attemptKey.current }).unwrap();
+      attemptKey.current = null;
+      if (settle(r.deposit)) return;
+      setPending({ userId, reference: r.deposit.reference, amount: Number(r.deposit.amount), virtualAccount: r.virtualAccount });
+      if (r.authorizationUrl) goToGateway(r.authorizationUrl);
+    } catch (e) {
+      const err = normalizeApiError(e as never);
+      if (typeof err.status === "number") attemptKey.current = null;
+      setError(err.message);
+    }
+  };
+
+  const check = async () => {
+    if (!pending) return;
+    try {
+      settle((await verify(pending.reference).unwrap()).deposit);
+    } catch {
+      // Not confirmed yet or offline: the next check tries again.
+    }
+  };
+
+  if (pending) {
+    return (
+      <Modal open={open} onClose={onClose} eyebrow="Wallet" title="Finish your top-up">
+        <PendingPaymentPanel payment={pending} check={check} onSwitch={() => setPending(null)} />
+      </Modal>
+    );
+  }
 
   return (
     <Modal
@@ -127,21 +198,7 @@ function TopUpModal({ userId, open, onClose }: { userId: string; open: boolean; 
       eyebrow="Wallet"
       title="Add money"
       footer={
-        <button
-          className="btn btn-primary btn-block btn-lg"
-          disabled={isLoading || !amount}
-          onClick={async () => {
-            setError(null);
-            try {
-              const r = await deposit({ userId, amount }).unwrap();
-              toast.success(`${naira(amount)} added`, r.pointsAwarded ? `+${num(r.pointsAwarded)} loyalty points` : undefined);
-              setCustom("");
-              onClose();
-            } catch (e) {
-              setError(normalizeApiError(e as never).message);
-            }
-          }}
-        >
+        <button className="btn btn-primary btn-block btn-lg" disabled={isLoading || outOfRange} onClick={submit}>
           {isLoading ? <Spinner size={16} /> : <>Add {naira(amount || 0)}</>}
         </button>
       }
@@ -153,6 +210,7 @@ function TopUpModal({ userId, open, onClose }: { userId: string; open: boolean; 
             onClick={() => {
               setPreset(a);
               setCustom("");
+              attemptKey.current = null;
             }}
             className={cn(
               "t-num rounded-[14px] border py-3.5 text-[15px] font-semibold transition-all",
@@ -165,7 +223,31 @@ function TopUpModal({ userId, open, onClose }: { userId: string; open: boolean; 
       </div>
       <div className="input-group mt-3">
         <span className="input-adorn t-num">₦</span>
-        <input className="input t-num" inputMode="numeric" placeholder="Other amount" value={custom} onChange={(e) => setCustom(e.target.value.replace(/\D/g, ""))} />
+        <input
+          className="input t-num"
+          inputMode="numeric"
+          placeholder="Other amount"
+          value={custom}
+          onChange={(e) => {
+            setCustom(e.target.value.replace(/\D/g, ""));
+            attemptKey.current = null;
+          }}
+        />
+      </div>
+      {outOfRange && <p className="field-error mt-2">Enter between {naira(WALLET_DEPOSIT_MIN)} and {naira(WALLET_DEPOSIT_MAX)}.</p>}
+      <div className="mt-4 grid grid-cols-2 gap-2">
+        {([["card", "Card"], ["bank_transfer", "Bank transfer"]] as const).map(([k, label]) => (
+          <button
+            key={k}
+            onClick={() => {
+              setMethod(k);
+              attemptKey.current = null;
+            }}
+            className={cn("rounded-[14px] border py-3 text-[14px] font-semibold", method === k ? "border-ink bg-ink text-paper" : "hairline bg-chalk hover:border-ink")}
+          >
+            {label}
+          </button>
+        ))}
       </div>
       <div className={cn("mt-4 rounded-[14px] p-4 text-[14px]", pts ? "bg-palm/15" : "bg-paper-2")}>
         {pts ? (
@@ -182,7 +264,12 @@ function TopUpModal({ userId, open, onClose }: { userId: string; open: boolean; 
 }
 
 function WalletBody({ user }: { user: User }) {
-  const [topUp, setTopUp] = useState(false);
+  const [pending, setPendingState] = useState(() => loadPendingPayment("deposit", user.id));
+  const [topUp, setTopUp] = useState(!!pending);
+  const setPending = (p: PendingPayment | null) => {
+    savePendingPayment("deposit", p);
+    setPendingState(p);
+  };
   const wallet = useGetWalletQuery(user.id);
   const tx = useGetWalletTransactionsQuery(user.id);
   const cash = useGetCashbackSummaryQuery(user.id);
@@ -191,7 +278,7 @@ function WalletBody({ user }: { user: User }) {
   const [filter, setFilter] = useState<"all" | "in" | "out">("all");
 
   const rows = useMemo(
-    () => (tx.data ?? []).filter((t) => filter === "all" || (filter === "in") === TX[t.type].positive),
+    () => (tx.data ?? []).filter((t) => filter === "all" || (filter === "in") === (Number(t.amount) > 0)),
     [tx.data, filter],
   );
 
@@ -260,20 +347,21 @@ function WalletBody({ user }: { user: User }) {
             emptyTitle="Nothing here yet"
             emptyBody="Top-ups, payments and refunds will be listed here."
             render={(t) => {
-              const m = TX[t.type];
+              const m = TX[t.type] ?? { label: "Wallet activity", icon: "wallet" };
+              const positive = Number(t.amount) > 0;
               const a = Math.abs(Number(t.amount));
               return {
                 icon: m.icon,
                 title: m.label,
                 sub: t.orderId ? `Order ${shortId(t.orderId)}` : undefined,
-                amount: `${m.positive ? "+" : "−"}${naira(a)}`,
-                positive: m.positive,
+                amount: `${positive ? "+" : "−"}${naira(a)}`,
+                positive,
               };
             }}
           />
         )}
       </div>
-      <TopUpModal userId={user.id} open={topUp} onClose={() => setTopUp(false)} />
+      <TopUpModal userId={user.id} open={topUp} onClose={() => setTopUp(false)} pending={pending} setPending={setPending} />
     </div>
   );
 }
@@ -302,13 +390,13 @@ function CashbackBody({ user }: { user: User }) {
         <div className="ticket p-6">
           <p className="t-eyebrow">How it works</p>
           <p className="mt-2 font-display text-[26px] font-bold leading-tight">
-            Every ₦500 you spend earns ₦{Math.round(500 * CASHBACK_RATE)} back.
+            Every ₦500 of items earns ₦{Math.round(500 * CASHBACK_RATE)} back.
           </p>
           <div className="ticket-tear" />
           <ul className="space-y-2 text-[14px] text-mute">
             <li className="flex gap-2"><Icon name="check" size={16} className="mt-0.5 text-leaf" /> Credited when the order is marked delivered</li>
-            <li className="flex gap-2"><Icon name="check" size={16} className="mt-0.5 text-leaf" /> Minimum ₦2 on every order</li>
-            <li className="flex gap-2"><Icon name="check" size={16} className="mt-0.5 text-leaf" /> Spend it on any order, no expiry</li>
+            <li className="flex gap-2"><Icon name="check" size={16} className="mt-0.5 text-leaf" /> Counted on your items, not delivery or service fees</li>
+            <li className="flex gap-2"><Icon name="check" size={16} className="mt-0.5 text-leaf" /> Spend it on any order</li>
           </ul>
         </div>
       </div>
@@ -322,7 +410,16 @@ function CashbackBody({ user }: { user: User }) {
             emptyIcon="percent"
             emptyTitle="No cashback yet"
             emptyBody="Your first delivered order starts the count."
-            render={(c) => ({ icon: "receipt", title: `Order ${shortId(c.orderId)}`, amount: `+${naira(Number(c.amount))}`, positive: true })}
+            render={(c) => {
+              const net = Math.max(0, Number(c.amount) - Number(c.reversedAmount ?? 0));
+              return {
+                icon: "receipt",
+                title: `Order ${shortId(c.orderId)}`,
+                sub: Number(c.reversedAmount) > 0 ? "refunded order" : undefined,
+                amount: `+${naira(net)}`,
+                positive: net > 0,
+              };
+            }}
           />
         )}
       </div>

@@ -1,0 +1,86 @@
+import { mockCreateOrder } from "@/lib/mocks/orders.mock";
+import { computeCashback } from "@/features/rewards/constants";
+import type { CartInput, CheckoutInput, CheckoutResult, Payment, Quote } from "@/features/checkout/types";
+
+/**
+ * DEVELOPMENT MOCK, not a production code path. Prices the cart from the
+ * client's own preview lines; the real quote comes from restaurant-service.
+ * Every payment succeeds immediately.
+ */
+export interface MockCartPreview {
+  name: string;
+  unitPrice: number;
+}
+
+const DELIVERY_FEE = 1000;
+const SERVICE_FEE = 1000;
+
+let saved: { cart: CartInput; preview: MockCartPreview[]; quote: Quote } | null = null;
+const settled = new Map<string, CheckoutResult>();
+
+export async function mockSaveCart(cart: CartInput, preview: MockCartPreview[]): Promise<Quote> {
+  const subtotal = cart.items.reduce((sum, line, i) => sum + preview[i].unitPrice * line.quantity, 0);
+  const quote: Quote = {
+    restaurant: { id: cart.restaurantId, name: "", isOpen: true, storeStatus: "OPEN" },
+    zoneStatus: "active",
+    unavailableItems: [],
+    pricing: {
+      subtotal,
+      discountAmount: 0,
+      deliveryFee: DELIVERY_FEE,
+      serviceFee: SERVICE_FEE,
+      totalAmount: subtotal + DELIVERY_FEE + SERVICE_FEE,
+      expectedCashback: computeCashback(subtotal),
+      minimumOrder: 0,
+      minimumOrderShortfall: 0,
+    },
+    eta: { totalMinutes: 40 },
+    promotionApplied: null,
+    promoError: cart.promoCode ? "Promotion code not found for this vendor." : null,
+  };
+  saved = { cart, preview, quote };
+  return quote;
+}
+
+export async function mockCheckout(userId: string, input: Omit<CheckoutInput, "idempotencyKey">): Promise<CheckoutResult> {
+  if (!saved) throw { status: 400, message: "Your cart is empty." };
+  const { cart, preview, quote } = saved;
+  const total = quote.pricing.totalAmount;
+  const walletPortion = input.paymentMethod === "wallet" ? total : (input.walletAmount ?? 0);
+  const order = await mockCreateOrder({
+    customerId: userId,
+    restaurantId: cart.restaurantId,
+    items: cart.items.map((line, i) => ({
+      menuItemId: line.menuItemId,
+      name: preview[i].name,
+      quantity: line.quantity,
+      unitPrice: preview[i].unitPrice,
+      specialInstructions: line.specialInstructions,
+    })),
+    subtotalAmount: quote.pricing.subtotal,
+    deliveryFee: quote.pricing.deliveryFee,
+    serviceFee: quote.pricing.serviceFee,
+    totalAmount: total,
+    walletPortion,
+    deliveryAddress: input.deliveryAddress,
+  });
+  const payment: Payment = {
+    id: crypto.randomUUID(),
+    reference: `TMT_PAY_${crypto.randomUUID().slice(0, 8)}`,
+    provider: "mock",
+    status: "successful",
+    amountTotal: total,
+    walletPortion,
+    gatewayPortion: total - walletPortion,
+  };
+  const result: CheckoutResult = { payment, order };
+  settled.set(payment.reference, result);
+  saved = null;
+  return result;
+}
+
+export async function mockReconcilePayment(reference: string): Promise<CheckoutResult> {
+  const result = settled.get(reference);
+  if (!result) throw { status: 404, message: "Payment not found." };
+  return result;
+}

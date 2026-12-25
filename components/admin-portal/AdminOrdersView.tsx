@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useListAllOrdersQuery, useOverrideOrderStatusMutation } from "@/features/admin/adminOrdersApi";
 import { ORDER_STATUS_META } from "@/features/orders/statusMeta";
+import { paymentLabel } from "@/features/orders/display";
 import type { Order, OrderStatus } from "@/features/orders/types";
 import { dateTime, naira, relativeTime, shortId } from "@/lib/format";
 import { normalizeApiError } from "@/lib/utils/apiError";
@@ -28,7 +29,7 @@ function Drawer({ o, onClose }: { o: Order; onClose: () => void }) {
           <KV k="Placed" v={o.createdAt ? dateTime(o.createdAt) : "-"} />
           <KV k="Customer" v={shortId(o.customerId)} mono />
           <KV k="Kitchen" v={shortId(o.restaurantId)} mono />
-          <KV k="Payment" v={`${o.paymentMethod === "wallet" ? "Wallet" : "On delivery"}, ${o.paymentStatus ?? "-"}`} />
+          <KV k="Payment" v={`${paymentLabel(o)}, ${o.paymentStatus ?? "-"}`} />
           <KV k="Address" v={o.deliveryAddress ?? "-"} />
           {o.riderInfo?.name && <KV k="Rider" v={`${o.riderInfo.name}${o.riderInfo.phone ? `, ${o.riderInfo.phone}` : ""}`} />}
         </div>
@@ -93,7 +94,7 @@ export function AdminOrdersView() {
                   <td className="t-num font-semibold">#{shortId(o.id)}</td>
                   <td className="text-mute">{o.createdAt ? relativeTime(o.createdAt) : "-"}</td>
                   <td className="max-w-[260px] truncate">{o.items.map((i) => `${i.quantity}× ${i.name}`).join(", ")}</td>
-                  <td className="text-mute">{o.paymentMethod === "wallet" ? "Wallet" : "POD"}</td>
+                  <td className="text-mute">{paymentLabel(o)}</td>
                   <td><Stamp status={o.status}>{ORDER_STATUS_META[o.status]?.label}</Stamp></td>
                   <td className="t-num text-right font-semibold">{naira(Number(o.totalAmount))}</td>
                 </tr>

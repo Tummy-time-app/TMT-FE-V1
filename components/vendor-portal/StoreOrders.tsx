@@ -12,6 +12,7 @@ import {
 import type { VendorOrderTab } from "@/features/vendor/types";
 import type { Order } from "@/features/orders/types";
 import { ORDER_STATUS_META } from "@/features/orders/statusMeta";
+import { itemLabel, paymentLabel } from "@/features/orders/display";
 import { dateTime, naira, relativeTime, shortId, timeOnly } from "@/lib/format";
 import { normalizeApiError } from "@/lib/utils/apiError";
 import { cn } from "@/lib/utils/cn";
@@ -30,7 +31,14 @@ const PAST: { id: VendorOrderTab; label: string }[] = [
   { id: "completed", label: "Completed" },
   { id: "cancelled", label: "Cancelled" },
 ];
-const REASONS = ["Out of stock", "Store too busy", "Closing soon", "Other"];
+/** Values are order-service's rejection_reason enum. */
+const REASONS = [
+  { value: "out_of_stock", label: "Out of stock" },
+  { value: "too_busy", label: "Store too busy" },
+  { value: "store_closing", label: "Closing soon" },
+  { value: "technical_problem", label: "Technical problem" },
+  { value: "other", label: "Other" },
+];
 const PREP = [10, 15, 20, 30, 45];
 
 function useAge(iso?: string) {
@@ -50,7 +58,7 @@ function Ticket({ order, storeId, tab }: { order: Order; storeId: string; tab: V
   const [reject, rj] = useRejectOrderMutation();
   const [prep, setPrep] = useState<number | null>(null);
   const [declining, setDeclining] = useState(false);
-  const [reason, setReason] = useState(REASONS[0]);
+  const [reason, setReason] = useState(REASONS[0].value);
   const [note, setNote] = useState("");
   const age = useAge(order.createdAt);
   const urgent = tab === "new" && age >= 5;
@@ -80,13 +88,16 @@ function Ticket({ order, storeId, tab }: { order: Order; storeId: string; tab: V
         {order.items.map((it, i) => (
           <li key={i} className="flex gap-2">
             <span className="t-num w-7 shrink-0 font-bold">{it.quantity}×</span>
-            <span className="flex-1">{it.name}</span>
+            <span className="flex-1">
+              {itemLabel(it)}
+              {it.specialInstructions && <span className="block text-[12.5px] text-pepper">“{it.specialInstructions}”</span>}
+            </span>
           </li>
         ))}
       </ul>
       <div className="mt-3 flex items-center gap-2 text-[12px] text-mute">
         <Icon name={order.paymentMethod === "wallet" ? "wallet" : "bank"} size={13} />
-        {order.paymentMethod === "wallet" ? "Paid by wallet" : "Pay on delivery"}
+        {paymentLabel(order)}
         {order.riderInfo?.name && <><Icon name="bike" size={13} className="ml-2" /> {order.riderInfo.name}</>}
       </div>
 
@@ -133,9 +144,9 @@ function Ticket({ order, storeId, tab }: { order: Order; storeId: string; tab: V
         }
       >
         <div className="space-y-4">
-          <Select label="Reason" value={reason} onChange={(e) => setReason(e.target.value)}>{REASONS.map((x) => <option key={x}>{x}</option>)}</Select>
+          <Select label="Reason" value={reason} onChange={(e) => setReason(e.target.value)}>{REASONS.map((x) => <option key={x.value} value={x.value}>{x.label}</option>)}</Select>
           <TextArea label="Note to customer (optional)" rows={3} value={note} onChange={(e) => setNote(e.target.value)} />
-          <p className="text-[13px] text-mute">The customer is notified and any wallet payment is refunded.</p>
+          <p className="text-[13px] text-mute">The customer is notified and their payment is refunded.</p>
         </div>
       </Modal>
     </article>
@@ -188,8 +199,8 @@ function History({ storeId, tab }: { storeId: string; tab: VendorOrderTab }) {
             <tr key={o.id}>
               <td className="t-num font-semibold">#{shortId(o.id)}</td>
               <td className="text-mute" title={o.createdAt ? dateTime(o.createdAt) : ""}>{o.createdAt ? relativeTime(o.createdAt) : "-"}</td>
-              <td className="max-w-[280px] truncate">{o.items.map((i) => `${i.quantity}× ${i.name}`).join(", ")}</td>
-              <td className="text-mute">{o.paymentMethod === "wallet" ? "Wallet" : "On delivery"}</td>
+              <td className="max-w-[280px] truncate">{o.items.map((i) => `${i.quantity}× ${itemLabel(i)}`).join(", ")}</td>
+              <td className="text-mute">{paymentLabel(o)}</td>
               <td><Stamp status={o.status}>{ORDER_STATUS_META[o.status]?.label}</Stamp></td>
               <td className="t-num text-right font-semibold">{naira(Number(o.totalAmount))}</td>
             </tr>

@@ -5,13 +5,13 @@ import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/features/auth/hooks";
-import { useGetOrderQuery, useUpdateOrderStatusMutation } from "@/features/orders/ordersApi";
+import { useGetOrderQuery } from "@/features/orders/ordersApi";
 import { useCancelOrderMutation } from "@/features/discovery/discoveryApi";
 import { useGetRestaurantQuery } from "@/features/restaurants/restaurantsApi";
 import { CANCELABLE_STATUSES, ORDER_JOURNEY, ORDER_STATUS_META } from "@/features/orders/statusMeta";
 import type { OrderStatus } from "@/features/orders/types";
-import { isDevMode } from "@/lib/dev/devMode";
-import { dateTime, naira, shortId, timeOnly } from "@/lib/format";
+import { itemLabel, paymentLabel } from "@/features/orders/display";
+import { dateTime, naira, nairaExact, shortId, timeOnly } from "@/lib/format";
 import { normalizeApiError } from "@/lib/utils/apiError";
 import { cn } from "@/lib/utils/cn";
 import { Icon, type IconName } from "@/components/ds/Icon";
@@ -46,8 +46,7 @@ export function OrderDetail({ orderId }: { orderId: string }) {
 
   const { data: order, isLoading, isError } = useGetOrderQuery(orderId, { skip: !isAuthenticated, pollingInterval: 15000 });
   const { data: restaurant } = useGetRestaurantQuery(order?.restaurantId ?? "", { skip: !order });
-  const [cancelV1, { isLoading: c1 }] = useCancelOrderMutation();
-  const [cancelLegacy, { isLoading: c2 }] = useUpdateOrderStatusMutation();
+  const [cancelOrder, { isLoading: cancelling }] = useCancelOrderMutation();
 
   if (isSessionLoading || isLoading) {
     return (
@@ -78,9 +77,8 @@ export function OrderDetail({ orderId }: { orderId: string }) {
 
   const doCancel = async () => {
     try {
-      if (isDevMode) await cancelLegacy({ id: order.id, status: "cancelled" }).unwrap();
-      else await cancelV1(order.id).unwrap();
-      toast.success("Order cancelled", "If you paid from your wallet, the refund is on its way.");
+      await cancelOrder(order.id).unwrap();
+      toast.success("Order cancelled", "Your refund is on its way to where you paid from.");
       setConfirmCancel(false);
     } catch (e) {
       toast.error("Couldn’t cancel", normalizeApiError(e as never).message);
@@ -105,7 +103,7 @@ export function OrderDetail({ orderId }: { orderId: string }) {
               {stopped ? (order.status === "cancelled" ? "Cancelled." : "Declined.") : STEP_COPY[order.status]?.title ?? meta?.label}
             </h1>
             <p className="mt-2 max-w-md text-[15.5px] opacity-75">
-              {stopped ? "This order won’t be delivered. Any wallet payment is refunded automatically." : STEP_COPY[order.status]?.body}
+              {stopped ? "This order won’t be delivered. Your payment goes back to where you paid from." : STEP_COPY[order.status]?.body}
             </p>
             {!stopped && order.status !== "delivered" && order.deliveryPin && (
               <div className="mt-6 inline-flex items-center gap-4 rounded-[18px] bg-paper/10 px-5 py-3 backdrop-blur">
@@ -198,7 +196,10 @@ export function OrderDetail({ orderId }: { orderId: string }) {
               {order.items.map((i, k) => (
                 <li key={k} className="flex gap-3">
                   <span className="t-num text-mute">{i.quantity}×</span>
-                  <span className="flex-1">{i.name}</span>
+                  <span className="flex-1">
+                    {itemLabel(i)}
+                    {i.specialInstructions && <span className="block text-[12.5px] text-mute">“{i.specialInstructions}”</span>}
+                  </span>
                   <span className="t-num">{naira(i.unitPrice * i.quantity)}</span>
                 </li>
               ))}
@@ -206,11 +207,14 @@ export function OrderDetail({ orderId }: { orderId: string }) {
             <div className="ticket-tear" />
             <div className="space-y-1.5 text-[14px]">
               <div className="flex justify-between text-mute"><span>Items</span><span className="t-num">{naira(subtotal)}</span></div>
-              <div className="flex justify-between text-mute"><span>Payment</span><span>{order.paymentMethod === "wallet" ? "Wallet" : "On delivery"}{order.paymentStatus ? `, ${order.paymentStatus}` : ""}</span></div>
+              {Number(order.discountAmount) > 0 && <div className="flex justify-between text-leaf"><span>Discount</span><span className="t-num">−{nairaExact(order.discountAmount)}</span></div>}
+              {Number(order.deliveryFee) > 0 && <div className="flex justify-between text-mute"><span>Delivery</span><span className="t-num">{nairaExact(order.deliveryFee)}</span></div>}
+              {Number(order.serviceFee) > 0 && <div className="flex justify-between text-mute"><span>Service fee</span><span className="t-num">{nairaExact(order.serviceFee)}</span></div>}
+              <div className="flex justify-between text-mute"><span>Payment</span><span>{paymentLabel(order)}{order.paymentStatus ? `, ${order.paymentStatus}` : ""}</span></div>
             </div>
             <div className="mt-3 flex items-baseline justify-between">
               <span className="font-semibold">Total</span>
-              <span className="t-num text-[28px] font-semibold">{naira(order.totalAmount)}</span>
+              <span className="t-num text-[28px] font-semibold">{nairaExact(order.totalAmount)}</span>
             </div>
             {order.deliveryAddress && (
               <>
@@ -237,10 +241,10 @@ export function OrderDetail({ orderId }: { orderId: string }) {
         open={confirmCancel}
         onClose={() => setConfirmCancel(false)}
         onConfirm={doCancel}
-        busy={c1 || c2}
+        busy={cancelling}
         danger
         title="Cancel this order?"
-        body="The kitchen hasn’t started cooking, so you can still cancel. Wallet payments are refunded automatically."
+        body="The kitchen hasn’t accepted it yet, so you can still cancel. Your payment goes back to where you paid from."
         confirmLabel="Yes, cancel"
       />
     </div>

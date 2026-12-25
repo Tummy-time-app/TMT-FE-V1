@@ -247,13 +247,13 @@ export function ContactView() {
 
 export const FAQS: { cat: string; q: string; a: string }[] = [
   { cat: "Orders", q: "How do I track my order?", a: "Open Orders from your account menu and pick the order. You’ll see live status, your rider and a handover PIN." },
-  { cat: "Orders", q: "Can I cancel an order?", a: "Yes, until the kitchen starts preparing it. Open the order and tap Cancel. Wallet payments are refunded automatically." },
+  { cat: "Orders", q: "Can I cancel an order?", a: "Yes, until the kitchen accepts it. Open the order and tap Cancel. Your payment goes back to where you paid from." },
   { cat: "Orders", q: "What’s the handover PIN?", a: "A 4-digit code on your order page. Give it to the rider at the door so we know it reached the right person." },
   { cat: "Delivery", q: "How do I change my delivery address?", a: "Use “Deliver to” in the header, or manage saved addresses under Account → Addresses. We check coverage as soon as you drop a pin." },
   { cat: "Delivery", q: "Do you deliver to my area?", a: "Drop a pin in the Deliver-to sheet. If we’re not there yet you can join the waitlist and we’ll tell you when we arrive." },
-  { cat: "Payments", q: "Which payment methods can I use?", a: "Pay from your TummyTime wallet or pay on delivery. Pick at checkout." },
-  { cat: "Payments", q: "How do refunds work?", a: "Refunds for cancelled or declined orders go back to your wallet straight away." },
-  { cat: "Rewards", q: "How does cashback work?", a: "Every delivered order earns cashback into your wallet: ₦2 for every ₦500 spent, minimum ₦2." },
+  { cat: "Payments", q: "Which payment methods can I use?", a: "Pay by card, bank transfer or from your TummyTime wallet. You can also use your wallet balance for part of an order." },
+  { cat: "Payments", q: "How do refunds work?", a: "Refunds for cancelled or declined orders go back to where you paid from: your wallet, card or bank account." },
+  { cat: "Rewards", q: "How does cashback work?", a: "Every delivered order earns cashback into your wallet: ₦2 for every ₦500 of items." },
   { cat: "Rewards", q: "What are loyalty points worth?", a: "100 points = ₦10 of wallet credit. You earn 20 points per delivered order and 1 point per ₦100 on top-ups of ₦8,000 or more." },
   { cat: "Rewards", q: "How do I get free delivery?", a: "Every 3 delivered orders earns a free-delivery credit." },
   { cat: "Account", q: "How do I sign out other devices?", a: "Account → Sign-in & security lists every device you’re signed in on. Sign out any of them, or all at once." },

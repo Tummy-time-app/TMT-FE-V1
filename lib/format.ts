@@ -10,6 +10,11 @@ export function naira(value: number | string | null | undefined, opts: { decimal
   return `${sign}₦${(opts.decimals ? nairaFmt2 : nairaFmt).format(Math.abs(n))}`;
 }
 
+/** For amounts the customer actually pays: shows kobo when there are any. */
+export function nairaExact(value: number | string | null | undefined): string {
+  return naira(value, { decimals: !Number.isInteger(Number(value ?? 0)) });
+}
+
 export function compactNaira(value: number | string | null | undefined): string {
   const n = Number(value ?? 0);
   if (Math.abs(n) >= 1_000_000) return `₦${(n / 1_000_000).toFixed(n >= 10_000_000 ? 0 : 1)}M`;

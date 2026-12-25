@@ -16,6 +16,7 @@ import type {
   Wallet,
   WalletTransaction,
   CashbackSummary,
+  DepositResult,
   LoyaltyHistoryEntry,
   RedemptionOption,
   FreeDeliveryProgress,
@@ -70,19 +71,43 @@ export const rewardsApi = baseApi.injectEndpoints({
       providesTags: ["Wallet"],
     }),
 
-    depositWallet: builder.mutation<{ wallet: Wallet; pointsAwarded: number }, { userId: string; amount: number }>({
-      queryFn: async ({ userId, amount }, _api, _extra, fetchWithBQ) => {
+    initiateDeposit: builder.mutation<
+      DepositResult,
+      { userId: string; amount: number; method: "card" | "bank_transfer"; idempotencyKey: string }
+    >({
+      queryFn: async ({ userId, amount, method, idempotencyKey }, _api, _extra, fetchWithBQ) => {
         try {
           if (isDevMode) return { data: await mockDepositWallet(userId, amount) };
-          const result = await fetchWithBQ({ url: "/api/rewards/wallet/deposit", method: "POST", body: { userId, amount } });
+          const result = await fetchWithBQ({
+            url: "/api/rewards/wallet/deposits/initiate",
+            method: "POST",
+            body: { amount, method },
+            headers: { "Idempotency-Key": idempotencyKey },
+          });
           if (result.error) return { error: result.error };
-          const data = result.data as { wallet: Wallet; pointsAwarded: number };
-          return { data: { wallet: data.wallet, pointsAwarded: data.pointsAwarded } };
+          return { data: result.data as DepositResult };
         } catch (error) {
           return { error: toQueryError(error) };
         }
       },
       invalidatesTags: ["Wallet", "Loyalty"],
+    }),
+
+    /** Asks the server to check a pending top-up with the gateway. */
+    verifyDeposit: builder.mutation<DepositResult, string>({
+      queryFn: async (reference, _api, _extra, fetchWithBQ) => {
+        try {
+          const result = await fetchWithBQ({
+            url: `/api/rewards/wallet/deposits/${encodeURIComponent(reference)}/verify`,
+            method: "POST",
+          });
+          if (result.error) return { error: result.error };
+          return { data: result.data as DepositResult };
+        } catch (error) {
+          return { error: toQueryError(error) };
+        }
+      },
+      invalidatesTags: (result) => (result && result.deposit.status !== "pending" ? ["Wallet", "Loyalty"] : []),
     }),
 
     getCashbackSummary: builder.query<CashbackSummary, string>({
@@ -175,7 +200,8 @@ export const rewardsApi = baseApi.injectEndpoints({
 export const {
   useGetWalletQuery,
   useGetWalletTransactionsQuery,
-  useDepositWalletMutation,
+  useInitiateDepositMutation,
+  useVerifyDepositMutation,
   useGetCashbackSummaryQuery,
   useGetLoyaltyBalanceQuery,
   useGetRedemptionOptionsQuery,
