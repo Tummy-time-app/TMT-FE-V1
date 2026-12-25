@@ -5,8 +5,7 @@ import { mockGetStaff, mockRemoveStaff } from "@/lib/mocks/vendorStaff.mock";
 import type { StaffMember } from "./types";
 
 /**
- * TMT-BE-V1's user-service staff.ts — `/api/users/vendor-staff/...`
- * (already-proxied `/api/users` base, same as authApi.ts). Only list/
+ * TMT-BE-V1's user-service vendorRoutes.ts, `/api/v1/vendor/staff`. Only list/
  * remove — see StaffMember's doc comment for why "add" isn't built.
  */
 export const staffApi = baseApi.injectEndpoints({
@@ -15,7 +14,7 @@ export const staffApi = baseApi.injectEndpoints({
       queryFn: async (restaurantId, _api, _extra, fetchWithBQ) => {
         try {
           if (isDevMode) return { data: await mockGetStaff(restaurantId) };
-          const result = await fetchWithBQ(`/api/users/vendor-staff/${restaurantId}`);
+          const result = await fetchWithBQ(`/api/v1/vendor/staff/${restaurantId}`);
           if (result.error) return { error: result.error };
           return { data: (result.data as { staff: StaffMember[] }).staff };
         } catch (error) {
@@ -33,7 +32,7 @@ export const staffApi = baseApi.injectEndpoints({
       queryFn: async ({ id }, _api, _extra, fetchWithBQ) => {
         try {
           if (isDevMode) return { data: await mockRemoveStaff(id) };
-          const result = await fetchWithBQ({ url: `/api/users/vendor-staff/${id}`, method: "DELETE" });
+          const result = await fetchWithBQ({ url: `/api/v1/vendor/staff/${id}`, method: "DELETE" });
           if (result.error) return { error: result.error };
           return { data: result.data as { message: string } };
         } catch (error) {

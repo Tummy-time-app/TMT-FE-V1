@@ -1,3 +1,5 @@
+import type { VirtualAccount } from "@/features/checkout/types";
+
 /**
  * Mirrors TMT-BE-V1's new rewards-service (services/rewards-service/src/db/
  * schema.ts + routes/rewards.ts) — a real backend now exists for these, so
@@ -15,7 +17,7 @@ export interface Wallet {
   updatedAt?: string;
 }
 
-export type WalletTransactionType = "deposit" | "order_payment" | "cashback_credit" | "refund" | "loyalty_redemption";
+export type WalletTransactionType = "deposit" | "order_payment" | "cashback_credit" | "refund" | "loyalty_redemption" | "reversal" | "adjustment";
 
 export interface WalletTransaction {
   id: string;
@@ -33,7 +35,24 @@ export interface CashbackEntry {
   userId: string;
   orderId: string;
   amount: string | number;
+  /** Set when the order was cancelled or refunded after cashback was paid. */
+  reversedAmount?: string | number;
+  status?: "pending" | "available" | "redeemed" | "reversed" | "expired";
   createdAt: string;
+}
+
+export interface WalletDeposit {
+  id: string;
+  reference: string;
+  amount: string | number;
+  status: "pending" | "successful" | "failed";
+  failureReason?: string | null;
+}
+
+export interface DepositResult {
+  deposit: WalletDeposit;
+  virtualAccount?: VirtualAccount;
+  authorizationUrl?: string;
 }
 
 export interface CashbackSummary {

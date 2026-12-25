@@ -315,7 +315,7 @@ export interface Settlement {
 }
 
 /* ── Staff ────────────────────────────────────────────────────────
- * user-service staff.ts (GET/DELETE `/api/users/vendor-staff/...`).
+ * user-service vendorRoutes.ts (GET/DELETE `/api/v1/vendor/staff/...`).
  * There's no email-lookup/invite endpoint anywhere on the backend —
  * `POST .../vendor-staff` requires an existing raw userId with no way to
  * resolve one from an email, so this portal only supports listing and

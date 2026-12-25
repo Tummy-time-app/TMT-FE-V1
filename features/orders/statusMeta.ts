@@ -33,10 +33,5 @@ export const ORDER_JOURNEY: OrderStatus[] = [
   "delivered",
 ];
 
-/**
- * Once a vendor starts actually preparing food, letting the customer
- * cancel from the app stops making sense — matches common practice in
- * real delivery apps. There's no backend rule enforcing this; it's a
- * frontend judgment call, easy to loosen later if the product wants to.
- */
-export const CANCELABLE_STATUSES: OrderStatus[] = ["pending", "confirmed"];
+/** order-service rejects a customer's cancellation once the vendor has accepted. */
+export const CANCELABLE_STATUSES: OrderStatus[] = ["pending"];

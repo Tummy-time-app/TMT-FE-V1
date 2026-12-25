@@ -24,8 +24,15 @@ export interface OrderItem {
   name: string;
   quantity: number;
   unitPrice: number;
+  variantName?: string;
+  selectedExtras?: { name: string; price: number }[];
+  specialInstructions?: string;
 }
 
+/**
+ * "wallet" now means prepaid by any method (wallet, card or transfer); the
+ * split lives on the payment. "pay_on_delivery" only exists on older orders.
+ */
 export type PaymentMethod = "wallet" | "pay_on_delivery";
 
 /** Set once a rider accepts the delivery (order-service's riderOrders.ts PUT /:id/accept) — see features/rider/. */
@@ -46,7 +53,12 @@ export interface Order {
   restaurantId: string;
   items: OrderItem[];
   status: OrderStatus;
+  subtotalAmount?: string | number | null;
+  discountAmount?: string | number | null;
+  deliveryFee?: string | number | null;
+  serviceFee?: string | number | null;
   totalAmount: string | number;
+  expectedCashback?: string | number | null;
   /** Added alongside TMT-BE-V1's rewards-service integration — see features/rewards/. */
   paymentMethod?: PaymentMethod;
   paymentStatus?: "pending" | "paid" | "refunded";
@@ -62,19 +74,15 @@ export interface Order {
   updatedAt?: string;
 }
 
-/**
- * There's no auth-derived customerId on the backend — no route is actually
- * protected (see authApi.ts's doc comment) — so the caller must supply it
- * explicitly from the signed-in user (`useAuth().user.id`).
- */
-export interface CreateOrderPayload {
+/** Input for the dev mock only: real orders are created by checkout (features/checkout/). */
+export interface MockOrderInput {
   customerId: string;
   restaurantId: string;
   items: OrderItem[];
+  subtotalAmount: number;
+  deliveryFee: number;
+  serviceFee: number;
   totalAmount: number;
-  /** Defaults to "pay_on_delivery" backend-side if omitted. */
-  paymentMethod?: PaymentMethod;
+  walletPortion: number;
   deliveryAddress?: string;
-  deliveryLat?: number;
-  deliveryLng?: number;
 }

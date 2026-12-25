@@ -9,6 +9,7 @@ import { useGetRestaurantQuery } from "@/features/restaurants/restaurantsApi";
 import { useCompleteDeliveryMutation, useConfirmPickupMutation, useMarkRiderArrivedMutation } from "@/features/rider/riderOrdersApi";
 import { naira, shortId } from "@/lib/format";
 import { normalizeApiError } from "@/lib/utils/apiError";
+import { itemLabel } from "@/features/orders/display";
 import { cn } from "@/lib/utils/cn";
 import { Icon } from "@/components/ds/Icon";
 import { Empty, Spinner } from "@/components/ds/Feedback";
@@ -119,7 +120,7 @@ export function RiderDeliveryDetail({ orderId }: { orderId: string }) {
           </div>
           <div className="ticket-tear" />
           <ul className="space-y-1 text-[14px]">
-            {o.items.map((i, k) => <li key={k} className="flex gap-2"><span className="t-num w-7 font-bold">{i.quantity}×</span>{i.name}</li>)}
+            {o.items.map((i, k) => <li key={k} className="flex gap-2"><span className="t-num w-7 font-bold">{i.quantity}×</span>{itemLabel(i)}</li>)}
           </ul>
           <div className={cn("mt-4 rounded-[14px] p-3 text-[14px]", o.paymentMethod === "wallet" ? "bg-paper-2" : "bg-palm/20")}>
             {o.paymentMethod === "wallet" ? <>Prepaid. Nothing to collect.</> : <>Collect <b className="t-num">{naira(Number(o.totalAmount))}</b> on delivery.</>}
