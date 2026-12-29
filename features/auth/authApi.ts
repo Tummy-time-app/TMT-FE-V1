@@ -1,6 +1,6 @@
 import type { RootState } from "@/store";
 import type { FetchBaseQueryError } from "@reduxjs/toolkit/query/react";
-import { baseApi } from "@/store/api/baseApi";
+import { ACCESS_TOKEN_TTL_MS, baseApi } from "@/store/api/baseApi";
 import { isDevMode } from "@/lib/dev/devMode";
 import { toQueryError } from "@/lib/utils/apiError";
 import { mockAddRole, mockGetSession, mockLogin, mockRegister, mockResendVerification } from "@/lib/mocks/auth.mock";
@@ -21,7 +21,8 @@ import type {
  * protected* — shared/src/middleware/auth.ts's authenticateJWT exists but
  * isn't applied anywhere server-side yet.
  *
- * Access tokens live 15 minutes, refresh tokens 7 days (both JWTs signed
+ * Access tokens live 15 minutes and are renewed by store/api/baseApi.ts;
+ * refresh tokens live 7 days for admins and 30 for others (both JWTs signed
  * with the same payload: {id, email, name, role}) — see user-service's
  * generateTokens(). GET /users/me only decodes whichever access token you
  * send it; it does NOT hit the DB, so the `phone`/`isEmailVerified` fields
@@ -48,8 +49,7 @@ import type {
  * ═══════════════════════════════════════════════════════════════════════
  */
 
-/** Mirrors user-service's generateTokens() access-token lifetime. */
-export const ACCESS_TOKEN_TTL_MS = 15 * 60 * 1000;
+export { ACCESS_TOKEN_TTL_MS };
 
 /** The exact envelope a *verified* POST /users/login returns. */
 export interface BackendAuthResponse {
@@ -181,15 +181,16 @@ export const authApi = baseApi.injectEndpoints({
     addRole: builder.mutation<AuthResponse, { role: "rider" | "vendor_owner" }>({
       queryFn: async ({ role }, api, _extra, fetchWithBQ) => {
         try {
-          const { user, session } = (api.getState() as RootState).auth;
-          if (isDevMode) return { data: await mockAddRole(user?.id ?? "", role) };
+          const auth = () => (api.getState() as RootState).auth;
+          if (isDevMode) return { data: await mockAddRole(auth().user?.id ?? "", role) };
 
           const added = await fetchWithBQ({ url: "/api/v1/user/auth/roles", method: "POST", body: { role } });
           if (added.error) return { error: added.error };
           const refreshed = await fetchWithBQ({
             url: "/api/v1/user/auth/refresh",
             method: "POST",
-            body: { refreshToken: session?.refreshToken },
+            // Read now: adding the role may have renewed the session.
+            body: { refreshToken: auth().session?.refreshToken },
           });
           if (refreshed.error) return { error: refreshed.error };
           const tokens = refreshed.data as Omit<BackendAuthResponse, "user">;
@@ -201,58 +202,19 @@ export const authApi = baseApi.injectEndpoints({
     }),
 
     /**
-     * Validates a persisted access token and returns the current user.
-     * Used by AuthProvider on boot. Since GET /users/me can't refresh a
-     * dead token itself, a 401 here is followed by one POST /users/refresh
-     * attempt (when a refresh token is available) before giving up.
+     * Checks the session being restored and returns its user. The base query
+     * renews an expired one first, so the session is read back afterwards.
      */
-    getSession: builder.query<AuthResponse, { accessToken: string; refreshToken?: string }>({
-      queryFn: async ({ accessToken, refreshToken }, _api, _extra, fetchWithBQ) => {
+    getSession: builder.query<AuthResponse, void>({
+      queryFn: async (_arg, api, _extra, fetchWithBQ) => {
         try {
-          if (isDevMode) return { data: await mockGetSession(accessToken) };
-
-          const me = await fetchWithBQ({
-            url: "/api/users/me",
-            headers: { Authorization: `Bearer ${accessToken}` },
-          });
-
-          if (!me.error) {
-            const { user } = me.data as { user: User };
-            return {
-              data: {
-                user,
-                session: { accessToken, refreshToken: refreshToken ?? "", expiresAt: Date.now() + ACCESS_TOKEN_TTL_MS },
-              },
-            };
-          }
-
-          if (!refreshToken) return { error: me.error };
-
-          const refreshed = await fetchWithBQ({
-            url: "/api/users/refresh",
-            method: "POST",
-            body: { refreshToken },
-          });
-          if (refreshed.error) return { error: refreshed.error };
-          const refreshedTokens = refreshed.data as { accessToken: string; refreshToken: string };
-
-          const retryMe = await fetchWithBQ({
-            url: "/api/users/me",
-            headers: { Authorization: `Bearer ${refreshedTokens.accessToken}` },
-          });
-          if (retryMe.error) return { error: retryMe.error };
-          const { user } = retryMe.data as { user: User };
-
-          return {
-            data: {
-              user,
-              session: {
-                accessToken: refreshedTokens.accessToken,
-                refreshToken: refreshedTokens.refreshToken,
-                expiresAt: Date.now() + ACCESS_TOKEN_TTL_MS,
-              },
-            },
-          };
+          const current = () => (api.getState() as RootState).auth.session;
+          if (isDevMode) return { data: await mockGetSession(current()?.accessToken ?? "") };
+          const me = await fetchWithBQ("/api/users/me");
+          if (me.error) return { error: me.error };
+          const session = current();
+          if (!session) return { error: { status: 401, data: { error: "Signed out" } } };
+          return { data: { user: (me.data as { user: User }).user, session } };
         } catch (error) {
           return { error: toQueryError(error) };
         }
@@ -269,7 +231,6 @@ export const {
   useResendVerificationMutation,
   useGoogleSignInMutation,
   useAddRoleMutation,
-  useLazyGetSessionQuery,
 } = authApi;
 
 /** Which user-service portal a Google sign-in targets. */
