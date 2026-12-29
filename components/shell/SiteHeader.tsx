@@ -14,12 +14,12 @@ import { Icon, type IconName } from "@/components/ds/Icon";
 import { Avatar, Logo } from "@/components/ds/Layout";
 import { LocationSheet } from "./LocationSheet";
 
-const NAV: { href: string; label: string; icon: IconName; tint: string }[] = [
+const NAV: { href: string; label: string; icon: IconName; tint: string; soon?: boolean }[] = [
   { href: "/foods", label: "Food", icon: "utensils", tint: "bg-pepper-soft text-pepper-deep" },
   { href: "/vendors/restaurants", label: "Kitchens", icon: "flame", tint: "bg-palm-soft text-[#9a5f00]" },
   { href: "/vendors/shops", label: "Shops", icon: "store", tint: "bg-sky-soft text-sky" },
   { href: "/vendors/markets", label: "Markets", icon: "basket", tint: "bg-leaf-soft text-leaf" },
-  { href: "/personal-shopper", label: "Shopper", icon: "bag", tint: "bg-[#efdcea] text-plum" },
+  { href: "/personal-shopper", label: "Shopper", icon: "bag", tint: "bg-[#efdcea] text-plum", soon: true },
   { href: "/offers", label: "Offers", icon: "percent", tint: "bg-pepper text-white" },
 ];
 
@@ -171,7 +171,7 @@ export function SiteHeader({ tone = "paper" }: { tone?: "paper" | "transparent" 
                     <span className={cn("grid size-7 place-items-center rounded-full transition-transform duration-300 group-hover:-rotate-12 group-hover:scale-110", n.tint)}>
                       <Icon name={n.icon} size={14} strokeWidth={2.2} />
                     </span>
-                    {n.label}
+                    {n.label}{n.soon && <span className="text-[11px] font-medium opacity-60">Soon</span>}
                   </Link>
                 );
               })}
@@ -311,7 +311,7 @@ export function SiteHeader({ tone = "paper" }: { tone?: "paper" | "transparent" 
                     <span className={cn("grid size-10 place-items-center rounded-full", n.tint)}>
                       <Icon name={n.icon} size={18} strokeWidth={2.2} />
                     </span>
-                    {n.label}
+                    {n.label}{n.soon && <span className="text-[13px] font-medium text-paper/60">Soon</span>}
                   </span>
                   <Icon name="arrowUpRight" size={22} className="text-paper/40" />
                 </Link>

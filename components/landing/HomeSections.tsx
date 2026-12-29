@@ -126,11 +126,11 @@ export function LiveFeed() {
   );
 }
 
-const TILES: { key: string; title: string; body: string; href: string; img: string; tone: string; icon: IconName }[] = [
+const TILES: { key: string; title: string; body: string; href: string; img: string; tone: string; icon: IconName; soon?: boolean }[] = [
   { key: "food", title: "Food", body: "Local favourites to continental, cooked to order.", href: "/foods", img: "/images/jollof.png", tone: "bg-pepper text-white", icon: "utensils" },
   { key: "groceries", title: "Groceries", body: "Supermarket staples, household bits, cold drinks.", href: "/vendors/shops", img: "/images/max-food-basket.png", tone: "bg-palm text-ink", icon: "basket" },
   { key: "shop", title: "Markets", body: "Fresh produce straight from the market closest to you.", href: "/vendors/markets", img: "/images/fruit-basket.png", tone: "bg-leaf text-paper", icon: "leaf" },
-  { key: "personal_shopper", title: "Personal shopper", body: "Send a list. We haggle, shop and deliver.", href: "/personal-shopper", img: "/images/food-basket.png", tone: "bg-ink text-paper", icon: "bag" },
+  { key: "personal_shopper", title: "Personal shopper", body: "Send a list. We haggle, shop and deliver.", href: "/personal-shopper", img: "/images/food-basket.png", tone: "bg-ink text-paper", icon: "bag", soon: true },
 ];
 
 export function ServiceTiles() {
@@ -142,7 +142,7 @@ export function ServiceTiles() {
       <SectionTitle title={<>One app. <span className="t-serif font-normal">Four ways</span> to fill the fridge.</>} />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {TILES.map((t, i) => {
-          const soon = statusFor(t.key) === "coming_soon";
+          const soon = t.soon || statusFor(t.key) === "coming_soon";
           return (
             <Reveal key={t.key} delay={i * 80}>
               <Link href={t.href} className={`group relative flex h-[340px] flex-col overflow-hidden rounded-[24px] p-6 ${t.tone} lift`}>

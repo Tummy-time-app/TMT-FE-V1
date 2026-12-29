@@ -66,7 +66,7 @@ export function AboutView() {
             { icon: "utensils", title: "Food", body: "Order from kitchens across every cuisine, delivered hot." },
             { icon: "basket", title: "Groceries", body: "Daily essentials and fresh market produce near you." },
             { icon: "store", title: "Shops", body: "The corner shop, the pharmacy, the thing you forgot." },
-            { icon: "bag", title: "Personal shopper", body: "Send a list. Someone shops it and brings it over." },
+            { icon: "bag", title: "Personal shopper", body: "Coming soon. Send a list, and someone shops it and brings it over." },
           ]}
         />
       </Band>
@@ -183,7 +183,7 @@ export function CareersView() {
 /* ------------------------------------------------------------------- blog */
 
 const POSTS = [
-  { tag: "Product", title: "Groceries, shops and personal shopper are here", body: "TummyTime is now more than food delivery: order groceries, support a local shop, or send a personal shopper, all from one app." },
+  { tag: "Product", title: "Groceries and local shops are here", body: "TummyTime is now more than food delivery: order groceries or support a local shop, all from one app. Personal shopper is coming soon." },
   { tag: "Vendors", title: "Setting up your store now takes minutes, not days", body: "A guided setup walks vendors from sign-up to a live storefront (menu, categories and stock) without leaving the app." },
   { tag: "Behind the build", title: "Why we’re building block by block", body: "How we’re rolling out vendor tools in phases: orders and menus first, promotions and analytics next." },
 ];
