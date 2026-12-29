@@ -57,17 +57,17 @@ export function SearchView() {
     router.replace(`${pathname}?${next.toString()}`, { scroll: false });
   };
 
-  const { state, zoneId, isChecking } = useDeliveryArea();
+  const { delivers, searchArgs, isChecking } = useDeliveryArea();
   const { data, isFetching, isError } = useSearchQuery(
-    { q, zoneId, sort, openNow: openNow || undefined, minRating, maxPrice, maxDeliveryFee, page, limit: 24 },
+    { q, ...searchArgs, sort, openNow: openNow || undefined, minRating, maxPrice, maxDeliveryFee, page, limit: 24 },
     { skip: isChecking || q.trim().length < 2 },
   );
   // Fallback when the search service can't be reached: filter the plain catalogue.
   const catalogue = useListRestaurantsQuery(undefined, { skip: !isError });
   const fallback = useMemo(() => {
     const t = q.toLowerCase();
-    return (catalogue.data ?? []).filter((r) => (!state || r.state === state) && `${r.name} ${r.cuisine ?? ""} ${r.address}`.toLowerCase().includes(t) && (!openNow || r.isOpen));
-  }, [catalogue.data, q, openNow, state]);
+    return (catalogue.data ?? []).filter((r) => delivers(r) && `${r.name} ${r.cuisine ?? ""} ${r.address}`.toLowerCase().includes(t) && (!openNow || r.isOpen));
+  }, [catalogue.data, q, openNow, delivers]);
 
   const places = useMemo(() => (isError ? fallback : data?.results.restaurants ?? []), [isError, fallback, data]);
   const meals = isError ? [] : data?.results.meals ?? [];

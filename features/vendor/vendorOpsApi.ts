@@ -37,6 +37,8 @@ export interface VendorOnboardingDraft {
   name?: string;
   description?: string;
   address?: string;
+  latitude?: number;
+  longitude?: number;
   zoneId?: string | null;
   phone?: string;
   email?: string;

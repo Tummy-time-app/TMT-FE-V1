@@ -49,9 +49,10 @@ export function CommandPalette() {
 
   const [runSearch, { data, isFetching, isError }] = useLazySearchQuery();
   // Fallback for mock mode / search outages: plain name match over the catalogue.
-  const { state, zoneId } = useDeliveryArea();
+  const { delivers, searchArgs } = useDeliveryArea();
+  const { zoneId, lat, lng } = searchArgs;
   const { data: allStores = [] } = useListRestaurantsQuery(undefined, { skip: !open || !isError });
-  const catalogue = useMemo(() => allStores.filter((r) => !state || r.state === state), [allStores, state]);
+  const catalogue = useMemo(() => allStores.filter(delivers), [allStores, delivers]);
 
   useEffect(() => {
     const t = setTimeout(() => setDebounced(q.trim()), 180);
@@ -59,8 +60,8 @@ export function CommandPalette() {
   }, [q]);
 
   useEffect(() => {
-    if (open && debounced.length >= 2) void runSearch({ q: debounced, zoneId, limit: 6 });
-  }, [debounced, open, runSearch, zoneId]);
+    if (open && debounced.length >= 2) void runSearch({ q: debounced, zoneId, lat, lng, limit: 6 });
+  }, [debounced, open, runSearch, zoneId, lat, lng]);
 
   const close = useCallback(() => {
     setOpen(false);

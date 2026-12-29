@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { Restaurant } from "@/features/restaurants/types";
 import type { FeedRestaurant } from "@/features/discovery/discoveryApi";
+import { useDeliveryArea } from "@/features/discovery/useDeliveryArea";
 import { useFavorites } from "@/lib/useFavorites";
 import { naira } from "@/lib/format";
 import { cn } from "@/lib/utils/cn";
@@ -31,6 +32,7 @@ export function RestaurantCard({
   className?: string;
 }) {
   const { isFavorite, toggle } = useFavorites();
+  const fee = useDeliveryArea().feeFor(r);
   const fav = isFavorite(r.id);
   const closed = r.dimmed ?? (!r.isOpen || (r.storeStatus && r.storeStatus !== "OPEN"));
   const rating = r.rating != null ? Number(r.rating) : null;
@@ -80,7 +82,7 @@ export function RestaurantCard({
         <div className="min-w-0">
           <h3 className={cn("truncate font-display font-bold tracking-tight", size === "lg" ? "text-[21px]" : "text-[17px]")}>{r.name}</h3>
           <p className="mt-0.5 truncate text-[13.5px] text-mute">
-            {[r.cuisine && r.cuisine !== "General" ? r.cuisine : r.businessCategory, r.deliveryFee != null ? `${naira(r.deliveryFee)} delivery` : null]
+            {[r.cuisine && r.cuisine !== "General" ? r.cuisine : r.businessCategory, fee !== null ? `${naira(fee)} delivery` : r.deliveryFee != null ? `Delivery from ${naira(r.deliveryFee)}` : null]
               .filter(Boolean)
               .join(", ") || r.address}
           </p>

@@ -3,6 +3,7 @@ import { qs, v1 } from "@/store/api/v1";
 import { isDevMode } from "@/lib/dev/devMode";
 import { mockUpdateOrderStatus } from "@/lib/mocks/orders.mock";
 import type { MenuItem, Restaurant } from "@/features/restaurants/types";
+import type { DeliveryPricing } from "@/lib/deliveryFee";
 
 /**
  * Sprint 2 discovery surface — restaurant-service
@@ -62,6 +63,8 @@ export type SearchSort = "recommended" | "fastest" | "rating" | "price" | "deliv
 export interface SearchParams {
   q?: string;
   zoneId?: string;
+  lat?: number;
+  lng?: number;
   sort?: SearchSort;
   openNow?: boolean;
   minRating?: number;
@@ -89,6 +92,8 @@ export interface CoverageResult {
   deliverable: boolean;
   approximate?: boolean;
   zone: DeliveryZone | null;
+  /** What delivery costs in the zone’s state. */
+  pricing?: DeliveryPricing | null;
   message: string;
   nextStep?: string;
 }

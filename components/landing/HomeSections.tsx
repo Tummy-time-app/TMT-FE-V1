@@ -82,11 +82,11 @@ function Rail({ title, items, href }: { title: string; items: FeedRestaurant[]; 
 
 /** Zone-aware live sections from GET /api/v1/user/home; catalogue fallback. */
 export function LiveFeed() {
-  const { feedArgs, state, isChecking } = useDeliveryArea();
+  const { feedArgs, state, delivers, isChecking } = useDeliveryArea();
   const { data: feed, isLoading, isError } = useGetHomeFeedQuery(feedArgs, { skip: isChecking });
   const { data: catalogue = [], isLoading: allLoading } = useListRestaurantsQuery(undefined, { skip: !isError });
 
-  const all = catalogue.filter((r) => !state || r.state === state);
+  const all = catalogue.filter(delivers);
   const popular = feed?.sections.popularNearYou ?? [];
   const quick = feed?.sections.quickMeals ?? [];
   const loading = isChecking || isLoading || (isError && allLoading);
@@ -111,8 +111,8 @@ export function LiveFeed() {
           {popular.length === 0 && quick.length === 0 && (
             <div className="panel-ink grain flex flex-col items-start gap-4 p-8 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <p className="t-serif text-[32px] leading-tight">{state ? `No kitchens in ${state} yet.` : "The kitchens near you are still lighting their stoves."}</p>
-                <p className="mt-2 text-paper/65">{state ? "We only deliver from stores in your state. New ones land here first." : "New vendors in your zone land here first. Check back tonight."}</p>
+                <p className="t-serif text-[32px] leading-tight">{state ? "No kitchens near you yet." : "The kitchens near you are still lighting their stoves."}</p>
+                <p className="mt-2 text-paper/65">{state ? "No open store is close enough to deliver to you. New ones land here first." : "New vendors in your zone land here first. Check back tonight."}</p>
               </div>
               {!state && (
                 <Link href="/vendors/restaurants" className="btn btn-accent shrink-0">

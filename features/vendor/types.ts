@@ -32,6 +32,8 @@ export interface VendorRestaurant {
   state?: string | null;
   city?: string | null;
   additionalDirections?: string | null;
+  latitude?: string | number | null;
+  longitude?: string | number | null;
   phone?: string | null;
   email?: string | null;
   cuisine?: string | null;
@@ -75,6 +77,8 @@ export interface UpdateStoreProfilePayload {
     state: string;
     city: string;
     additionalDirections: string;
+    latitude: number;
+    longitude: number;
     phone: string;
     email: string;
     cuisine: string;

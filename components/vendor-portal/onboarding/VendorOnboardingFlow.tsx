@@ -25,6 +25,8 @@ import { useBankCode } from "@/components/account/BankCode";
 import { JoinPortal } from "@/components/shell/JoinPortal";
 import { PortalLoading } from "@/components/shell/PortalShell";
 import { StepHeader, WizardFrame } from "@/components/shell/WizardFrame";
+import { storePin } from "@/lib/deliveryFee";
+import { StorePin } from "../StorePin";
 import { useVendorGuard } from "../useVendorGuard";
 
 const STEPS = [
@@ -136,6 +138,7 @@ function Wizard({ store }: { store: OnboardingRestaurant }) {
     address: store.address ?? "",
     city: store.city ?? "",
     state: store.state ?? "",
+    pin: storePin(store),
     phone: store.phone ?? "",
     email: store.email ?? "",
     logoUrl: store.logoUrl ?? "",
@@ -150,13 +153,13 @@ function Wizard({ store }: { store: OnboardingRestaurant }) {
 
   const done: Record<StepId, boolean> = {
     business: !!f.name && !!f.description,
-    location: !!f.address && !!f.phone && !!f.state,
+    location: !!f.address && !!f.phone && !!f.state && !!f.pin,
     brand: !!f.logoUrl || !!f.coverImageUrl,
     documents: !!f.docs.govId && !!f.docs.regDoc,
     payouts: !!bankName,
     review: false,
   };
-  const flagged = (id: StepId) => Object.keys(notes).some((k) => ({ business: ["name", "description"], location: ["address", "state", "phone", "email"], brand: ["logoUrl", "coverImageUrl", "openingHours"], documents: ["verificationDocs"], payouts: ["bank", "bankAccountNumber"], review: [] })[id].some((x) => k.includes(x)));
+  const flagged = (id: StepId) => Object.keys(notes).some((k) => ({ business: ["name", "description"], location: ["address", "state", "mapPin", "phone", "email"], brand: ["logoUrl", "coverImageUrl", "openingHours"], documents: ["verificationDocs"], payouts: ["bank", "bankAccountNumber"], review: [] })[id].some((x) => k.includes(x)));
 
   const persist = async () => {
     await withBankCode({ bankCode: f.bankCode, bankAccountNumber: f.bankAccountNumber }, saveDraft);
@@ -174,6 +177,8 @@ function Wizard({ store }: { store: OnboardingRestaurant }) {
         name: f.name || undefined,
         description: f.description || undefined,
         address: f.address || undefined,
+        latitude: f.pin?.lat,
+        longitude: f.pin?.lng,
         phone: f.phone || undefined,
         email: f.email || undefined,
         logoUrl: f.logoUrl || undefined,
@@ -254,6 +259,7 @@ function Wizard({ store }: { store: OnboardingRestaurant }) {
               <TextInput label="City" value={f.city} onChange={(e) => set({ city: e.target.value })} />
               <StateSelect value={f.state} onChange={(state) => set({ state })} />
             </div>
+            <StorePin value={f.pin} state={f.state} onChange={(pin) => set({ pin })} onAddressResolved={(a) => setF((x) => (x.address ? x : { ...x, address: a.line1 }))} />
             <div className="grid gap-4 sm:grid-cols-2">
               <TextInput label="Business phone" icon="phone" value={f.phone} onChange={(e) => set({ phone: e.target.value })} />
               <TextInput label="Business email" icon="mail" type="email" value={f.email} onChange={(e) => set({ email: e.target.value })} />

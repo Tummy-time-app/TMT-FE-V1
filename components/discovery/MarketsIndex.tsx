@@ -20,13 +20,13 @@ interface Market {
 /** One card per named market (stalls grouped by businessCategory). */
 export function MarketsIndex() {
   const { data = [], isLoading: loadingStores, isError, error, refetch } = useListRestaurantsQuery({ businessType: "market" });
-  const { state, isChecking } = useDeliveryArea();
+  const { state, delivers, isChecking } = useDeliveryArea();
   const isLoading = loadingStores || isChecking;
 
   const markets = useMemo<Market[]>(() => {
     const by = new Map<string, Market>();
     for (const s of data) {
-      if (state && s.state !== state) continue;
+      if (!delivers(s)) continue;
       const name = s.businessCategory?.trim() || s.name;
       const m = by.get(name) ?? { name, stalls: 0, open: 0, imageUrl: s.imageUrl, cuisines: [] };
       m.stalls += 1;
@@ -36,7 +36,7 @@ export function MarketsIndex() {
       by.set(name, m);
     }
     return [...by.values()].sort((a, b) => b.open - a.open || b.stalls - a.stalls);
-  }, [data, state]);
+  }, [data, delivers]);
 
   return (
     <div>

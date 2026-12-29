@@ -31,6 +31,7 @@ const QUOTE_DELAY_MS = 400;
 /** Why this quote can't be ordered yet, or null when it can. */
 function quoteProblem(quote: Quote): string | null {
   if (!quote.restaurant.isOpen) return "This kitchen is closed right now. Your bag will be here when it opens.";
+  if (quote.deliveryProblem) return quote.deliveryProblem.message;
   if (quote.zoneStatus !== "active") return "Delivery to this area is paused right now.";
   if (quote.unavailableItems.length) return `No longer available: ${quote.unavailableItems.join(", ")}. Remove to continue.`;
   if (quote.pricing.minimumOrderShortfall > 0)
@@ -114,11 +115,13 @@ export function CartView() {
             items: toCartLines(cart.entries),
             promoCode,
             zoneId,
+            latitude: addr.lat ?? null,
+            longitude: addr.lng ?? null,
             deliveryAddress: deliveryAddress || null,
             replaceCart: true,
           }
         : null,
-    [cart, promoCode, zoneId, deliveryAddress],
+    [cart, promoCode, zoneId, addr.lat, addr.lng, deliveryAddress],
   );
   const preview = useMemo(() => cart.entries.map((e) => ({ name: e.item.name, unitPrice: Number(e.item.price) })), [cart]);
   const cartKey = useMemo(() => JSON.stringify(cartInput), [cartInput]);
@@ -153,6 +156,8 @@ export function CartView() {
   const split = canSplit && useBalance && payWith !== "wallet";
   const gatewayAmount = total === null ? 0 : payWith === "wallet" ? 0 : split ? total - balance : total;
   const problem = quote ? quoteProblem(quote) : null;
+  const needsPin = quote?.deliveryProblem?.code === "LOCATION_REQUIRED";
+  const deliversHere = covered && !quote?.deliveryProblem;
 
   const setPending = (p: PendingPayment | null) => {
     savePendingPayment("order", p);
@@ -354,7 +359,7 @@ export function CartView() {
                 {checking ? "Checking coverage…" : coverage ? coverage.message : addr.city || "Saved places, a pin or your current location"}
               </span>
             </span>
-            {coverage && <span className={cn("stamp stamp-dot", coverage.deliverable ? "text-leaf-bright" : "text-pepper")}>{coverage.deliverable ? "Covered" : "Not covered"}</span>}
+            {coverage && <span className={cn("stamp stamp-dot", deliversHere ? "text-leaf-bright" : "text-pepper")}>{deliversHere ? "Covered" : needsPin ? "Needs a pin" : "Not covered"}</span>}
             <Icon name="chevronRight" size={18} className="text-mute" />
           </button>
         </section>
@@ -451,7 +456,7 @@ export function CartView() {
             {quote && (
               <>
                 {quote.pricing.discountAmount > 0 && <div className="flex justify-between text-leaf"><span>{quote.promotionApplied?.name ?? "Discount"}</span><span className="t-num">−{nairaExact(quote.pricing.discountAmount)}</span></div>}
-                <div className="flex justify-between"><span>Delivery</span><span className="t-num">{quote.pricing.deliveryFee ? nairaExact(quote.pricing.deliveryFee) : "Free"}</span></div>
+                <div className="flex justify-between"><span>Delivery{quote.distanceKm != null && ` (${quote.distanceKm} km)`}</span><span className="t-num">{quote.pricing.deliveryFee ? nairaExact(quote.pricing.deliveryFee) : "Free"}</span></div>
                 <div className="flex justify-between"><span>Service fee</span><span className="t-num">{nairaExact(quote.pricing.serviceFee)}</span></div>
                 {!!quote.pricing.vatAmount && <div className="flex justify-between"><span>VAT ({quote.pricing.vatRatePct}%)</span><span className="t-num">{nairaExact(quote.pricing.vatAmount)}</span></div>}
               </>
@@ -479,14 +484,19 @@ export function CartView() {
             </Notice>
           )}
           {quote?.promoError && <Notice tone="warn" className="mt-4">{quote.promoError}</Notice>}
-          {problem && <Notice tone="warn" className="mt-4">{problem}</Notice>}
+          {problem && (
+            <Notice tone="warn" className="mt-4">
+              {problem}{" "}
+              {quote?.deliveryProblem && <button className="font-semibold underline" onClick={() => setLocOpen(true)}>{quote.deliveryProblem.code === "LOCATION_REQUIRED" ? "Open the map" : "Change address"}</button>}
+            </Notice>
+          )}
           {error && <Notice tone="error" className="mt-4">{error}</Notice>}
           {coverageFailed && !coverage && !checking && addr.line1 && (
             <Notice tone="error" className="mt-4">
               We couldn’t check that we deliver to your address. <button className="font-semibold underline" onClick={runCoverage}>Try again</button>
             </Notice>
           )}
-          {blocked && <Notice tone="warn" className="mt-4">{coverage?.message}</Notice>}
+          {blocked && !quote?.deliveryProblem && <Notice tone="warn" className="mt-4">{coverage?.message}</Notice>}
           {isAuthenticated ? (
             <button onClick={placeOrder} disabled={placing || !quote || !!problem || !!quote.promoError || !covered || !addr.line1} className="btn btn-accent btn-lg btn-block mt-5">
               {placing ? <Spinner size={18} /> : (<>Place order {total !== null && <span className="t-num ml-1">{nairaExact(total)}</span>}</>)}

@@ -1,3 +1,4 @@
+import type { DeliveryPricing } from "@/lib/deliveryFee";
 import { baseApi } from "@/store/api/baseApi";
 import { qs, v1 } from "@/store/api/v1";
 import { ACCESS_TOKEN_TTL_MS } from "@/features/auth/authApi";
@@ -283,6 +284,14 @@ export const governanceApi = baseApi.injectEndpoints({
       queryFn: v1(() => `${A}/locations/zones`, (d) => (d as { zones: DeliveryZone[] }).zones),
       providesTags: ["Zones"],
     }),
+    getDeliveryPricing: b.query<{ defaults: DeliveryPricing; pricing: (DeliveryPricing & { state: string })[] }, void>({
+      queryFn: v1(() => `${A}/locations/delivery-pricing`),
+      providesTags: ["Zones"],
+    }),
+    saveDeliveryPricing: b.mutation<unknown, { state: string } & DeliveryPricing>({
+      queryFn: v1(({ state, ...body }) => ({ url: `${A}/locations/delivery-pricing/${encodeURIComponent(state)}`, method: "PUT", body })),
+      invalidatesTags: ["Zones", "HomeFeed"],
+    }),
     createZone: b.mutation<unknown, ZoneInput>({
       queryFn: v1((body) => ({ url: `${A}/locations/zones`, method: "POST", body })),
       invalidatesTags: ["Zones", "HomeFeed"],
@@ -337,6 +346,8 @@ export const {
   useUpdateConfigMutation,
   useGetConfigHistoryQuery,
   useListZonesQuery,
+  useGetDeliveryPricingQuery,
+  useSaveDeliveryPricingMutation,
   useCreateZoneMutation,
   useUpdateZoneMutation,
   useDeleteZoneMutation,

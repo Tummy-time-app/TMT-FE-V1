@@ -20,11 +20,19 @@ export function LocationPickerMap({
   onChange,
   onAddressResolved,
   className,
+  hint = "Tap the map to drop a pin at your delivery spot.",
+  kind = "customer",
+  center = DEFAULT_CENTER,
 }: {
   value: LatLng | null;
   onChange: (pos: LatLng) => void;
   onAddressResolved?: (addr: { line1: string; city: string }) => void;
   className?: string;
+  /** Shown until there is a pin. */
+  hint?: string;
+  kind?: "customer" | "vendor";
+  /** Where the map opens without a pin. */
+  center?: LatLng;
 }) {
   const [locating, setLocating] = useState(false);
   const [locateError, setLocateError] = useState<string | null>(null);
@@ -59,9 +67,9 @@ export function LocationPickerMap({
     <div className={className}>
       <div style={{ position: "relative" }}>
         <Map
-          center={value ?? DEFAULT_CENTER}
+          center={value ?? center}
           zoom={value ? 16 : 12}
-          markers={value ? [{ id: "picked", kind: "customer", ...value }] : []}
+          markers={value ? [{ id: "picked", kind, ...value }] : []}
           onPick={(pos) => void applyPick(pos)}
           scrollZoom
           height={220}
@@ -73,7 +81,7 @@ export function LocationPickerMap({
       </div>
       <p className="tmt-map-hint">
         {locateError ??
-          (value ? "Tap the map again to adjust the pin." : "Tap the map to drop a pin at your delivery spot.")}
+          (value ? "Tap the map again to adjust the pin." : hint)}
       </p>
     </div>
   );
