@@ -58,15 +58,18 @@ export function LoginForm({
     formState: { errors },
   } = useForm<LoginFormValues>({ resolver: zodResolver(loginSchema) });
 
+  /** The rider and vendor forms always open their own portal, which offers to add the role if it's missing. */
+  const homeFor = (user: User) => (googlePortal === "user" ? defaultRouteForRole(user.role) : PORTAL_HOME[googlePortal]);
+
   const finish = (response: AuthResponse) => {
     dispatch(setCredentials(response));
-    router.push(safeRedirectPath(searchParams.get("redirect"), defaultRouteForRole(response.user.role)));
+    router.push(safeRedirectPath(searchParams.get("redirect"), homeFor(response.user)));
   };
 
   const finishGoogle = (result: GoogleSignInResult) => {
     dispatch(setCredentials(result));
-    const fallback = safeRedirectPath(searchParams.get("redirect"), defaultRouteForRole(result.user.role));
-    router.push(googleSignInDestination(result, fallback));
+    const fallback = safeRedirectPath(searchParams.get("redirect"), homeFor(result.user));
+    router.push(googlePortal === "user" ? googleSignInDestination(result, fallback) : fallback);
   };
 
   /** Admins land in the portal they signed in from, if their role can use it. */

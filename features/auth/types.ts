@@ -38,7 +38,10 @@ export interface User {
   id: string;
   email: string;
   name: string;
+  /** The role the account signed up with. */
   role: UserRole;
+  /** Every role the account can use. Missing on sessions from before accounts could have several: use hasRole(). */
+  roles?: UserRole[];
   /**
    * Present right after login/register (returned straight from the DB row).
    * Absent after a session restore via GET /users/me — that endpoint only

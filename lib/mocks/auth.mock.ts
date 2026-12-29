@@ -119,6 +119,7 @@ function toPublicUser(record: MockUserRecord): User {
     email: record.email,
     name: record.name,
     role: record.role,
+    roles: record.roles ?? [record.role],
     phone: record.phone,
     isEmailVerified: record.isEmailVerified,
   };
@@ -179,6 +180,17 @@ export async function mockRegister(payload: RegisterPayload): Promise<RegisterRe
     requiresVerification: true,
     user: { ...toPublicUser(record), isEmailVerified: false },
   };
+}
+
+export async function mockAddRole(userId: string, role: "rider" | "vendor_owner"): Promise<AuthResponse> {
+  await mockDelay();
+  const users = loadUsers();
+  const record = users.find((u) => u.id === userId);
+  if (!record) throw { status: 401, message: "Invalid or expired access token" };
+  record.roles = [...new Set([...(record.roles ?? [record.role]), role])];
+  saveUsers(users);
+  if (role === "rider") getOrCreateRiderProfileSync(record.id);
+  return { user: toPublicUser(record), session: issueSession(record.id) };
 }
 
 export async function mockResendVerification(email: string): Promise<{ message: string }> {

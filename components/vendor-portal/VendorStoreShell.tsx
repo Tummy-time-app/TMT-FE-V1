@@ -11,7 +11,8 @@ import { Icon } from "@/components/ds/Icon";
 import { Empty } from "@/components/ds/Feedback";
 import { useToast } from "@/components/ds/Toast";
 import { normalizeApiError } from "@/lib/utils/apiError";
-import { PortalLoading, PortalShell, WrongRole, type PortalNavGroup } from "@/components/shell/PortalShell";
+import { JoinPortal } from "@/components/shell/JoinPortal";
+import { PortalLoading, PortalShell, type PortalNavGroup } from "@/components/shell/PortalShell";
 import { useManagedStores, useVendorGuard } from "./useVendorGuard";
 
 export type VendorSection =
@@ -121,7 +122,7 @@ export function VendorStoreShell({ storeId, active, children }: { storeId: strin
 
   if (isSessionLoading || !isReady) return <PortalLoading />;
   if (!isVendor)
-    return <WrongRole accent="vendor" title="Not a vendor account" body="Register a business account to manage a store on TummyTime." cta={{ href: "/vendor/signup", label: "Register your business" }} />;
+    return <JoinPortal accent="vendor" />;
 
   const base = `/vendor/${storeId}`;
   const allowed = !isStaff || active === "orders" || (active === "staff" && isManager);

@@ -1,8 +1,9 @@
+import type { RootState } from "@/store";
 import type { FetchBaseQueryError } from "@reduxjs/toolkit/query/react";
 import { baseApi } from "@/store/api/baseApi";
 import { isDevMode } from "@/lib/dev/devMode";
 import { toQueryError } from "@/lib/utils/apiError";
-import { mockGetSession, mockLogin, mockRegister, mockResendVerification } from "@/lib/mocks/auth.mock";
+import { mockAddRole, mockGetSession, mockLogin, mockRegister, mockResendVerification } from "@/lib/mocks/auth.mock";
 import type {
   AuthResponse,
   LoginCredentials,
@@ -152,7 +153,11 @@ export const authApi = baseApi.injectEndpoints({
               } as FetchBaseQueryError,
             };
           }
-          const result = await fetchWithBQ({ url: `/api/v1/${portal}/auth/google`, method: "POST", body });
+          let result = await fetchWithBQ({ url: `/api/v1/${portal}/auth/google`, method: "POST", body });
+          // An existing account without this portal's role: sign in anyway, and the portal offers to add it.
+          if ((result.error?.data as { code?: string } | undefined)?.code === "WRONG_PORTAL") {
+            result = await fetchWithBQ({ url: "/api/v1/user/auth/google", method: "POST", body });
+          }
           if (result.error) return { error: result.error };
           const data = result.data as BackendAuthResponse & { isNewUser?: boolean; requiresPhone?: boolean };
           return {
@@ -167,6 +172,32 @@ export const authApi = baseApi.injectEndpoints({
         }
       },
       invalidatesTags: ["Auth"],
+    }),
+
+    /**
+     * Adds the rider or store owner role to the signed-in account, then
+     * refreshes the session so its token carries the new role.
+     */
+    addRole: builder.mutation<AuthResponse, { role: "rider" | "vendor_owner" }>({
+      queryFn: async ({ role }, api, _extra, fetchWithBQ) => {
+        try {
+          const { user, session } = (api.getState() as RootState).auth;
+          if (isDevMode) return { data: await mockAddRole(user?.id ?? "", role) };
+
+          const added = await fetchWithBQ({ url: "/api/v1/user/auth/roles", method: "POST", body: { role } });
+          if (added.error) return { error: added.error };
+          const refreshed = await fetchWithBQ({
+            url: "/api/v1/user/auth/refresh",
+            method: "POST",
+            body: { refreshToken: session?.refreshToken },
+          });
+          if (refreshed.error) return { error: refreshed.error };
+          const tokens = refreshed.data as Omit<BackendAuthResponse, "user">;
+          return { data: toAuthResponse({ ...tokens, user: (added.data as { user: User }).user }) };
+        } catch (error) {
+          return { error: toQueryError(error) };
+        }
+      },
     }),
 
     /**
@@ -237,6 +268,7 @@ export const {
   useRegisterMutation,
   useResendVerificationMutation,
   useGoogleSignInMutation,
+  useAddRoleMutation,
   useLazyGetSessionQuery,
 } = authApi;
 

@@ -11,7 +11,8 @@ import { Empty, ErrorState, Stamp } from "@/components/ds/Feedback";
 import { TextInput } from "@/components/ds/Form";
 import { Logo } from "@/components/ds/Layout";
 import { Cover } from "@/components/discovery/Cover";
-import { PortalLoading, WrongRole } from "@/components/shell/PortalShell";
+import { JoinPortal } from "@/components/shell/JoinPortal";
+import { PortalLoading } from "@/components/shell/PortalShell";
 import { useManagedStores, useVendorGuard } from "./useVendorGuard";
 
 /** /vendor — routes straight into the only store, or lets a multi-store owner (or an admin) pick. */
@@ -30,7 +31,7 @@ export function VendorDashboard() {
 
   const redirecting = !isAdmin && !isError && (stores.length === 1 || (stores.length === 0 && !isStaff));
   if (isSessionLoading || !isReady || isLoading || redirecting) {
-    if (isReady && !isVendor) return <WrongRole accent="vendor" title="Not a vendor account" body="Register a business account to manage a store." cta={{ href: "/vendor/signup", label: "Register your business" }} />;
+    if (isReady && !isVendor) return <JoinPortal accent="vendor" />;
     return <PortalLoading />;
   }
 

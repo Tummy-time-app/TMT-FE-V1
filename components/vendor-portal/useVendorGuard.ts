@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { useAuth } from "@/features/auth/hooks";
-import { canUseAllPortals } from "@/features/auth/roleHome";
+import { canUseAllPortals, hasRole } from "@/features/auth/roleHome";
 import { useGetAllStoresQuery, useGetMyStoresQuery, useGetStaffStoresQuery } from "@/features/vendor/vendorApi";
 import type { UserRole } from "@/features/auth/types";
 
@@ -20,11 +20,8 @@ const STAFF_ROLES: UserRole[] = ["vendor_manager", "vendor_kitchen", "vendor_acc
 
 /**
  * Shared by every /vendor page: bounces a logged-out visitor to login
- * (same pattern as onboarding/orders), but — unlike those — a logged-in
- * customer account isn't bounced, just told this isn't a vendor account.
- * There's no way to change roles after registration (no PATCH /users/me
- * on TMT-BE-V1 at all), so a customer genuinely needs a separate vendor
- * account, not a redirect loop.
+ * (same pattern as onboarding/orders). A logged-in account without a vendor
+ * role isn't bounced: JoinPortal offers to add it.
  */
 export function useVendorGuard() {
   const router = useRouter();
@@ -32,12 +29,12 @@ export function useVendorGuard() {
 
   useEffect(() => {
     if (!isSessionLoading && !isAuthenticated) {
-      router.replace("/login?redirect=/vendor");
+      router.replace("/vendor/login");
     }
   }, [isSessionLoading, isAuthenticated, router]);
 
   const isAdmin = canUseAllPortals(user?.role);
-  const isVendor = isAdmin || (!!user && VENDOR_ROLES.includes(user.role));
+  const isVendor = isAdmin || hasRole(user, VENDOR_ROLES);
 
   return {
     user,

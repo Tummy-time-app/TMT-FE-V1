@@ -8,7 +8,8 @@ import { useGetAvailableDeliveriesQuery } from "@/features/rider/riderOrdersApi"
 import { normalizeApiError } from "@/lib/utils/apiError";
 import { cn } from "@/lib/utils/cn";
 import { useToast } from "@/components/ds/Toast";
-import { PortalLoading, PortalShell, WrongRole } from "@/components/shell/PortalShell";
+import { JoinPortal } from "@/components/shell/JoinPortal";
+import { PortalLoading, PortalShell } from "@/components/shell/PortalShell";
 import { useActiveJobs } from "./activeJobs";
 import { useRiderGuard } from "./useRiderGuard";
 
@@ -77,7 +78,7 @@ export function RiderPortalShell({ active, children }: { active: RiderSection; c
   }, [isRider, riderProfile, verified, router]);
 
   if (isSessionLoading || !isReady || (isRider && (isLoadingProfile || (riderProfile && !verified)))) return <PortalLoading />;
-  if (!isRider) return <WrongRole accent="rider" title="Not a rider account" body="Sign up as a rider to deliver with TummyTime." cta={{ href: "/rider/signup", label: "Become a rider" }} />;
+  if (!isRider) return <JoinPortal accent="rider" />;
 
   return (
     <PortalShell

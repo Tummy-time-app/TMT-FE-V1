@@ -20,7 +20,8 @@ import { Spinner } from "@/components/ds/Feedback";
 import { Notice, Select, TextArea, TextInput } from "@/components/ds/Form";
 import { ImageField } from "@/components/ds/ImageField";
 import { useToast } from "@/components/ds/Toast";
-import { PortalLoading, WrongRole } from "@/components/shell/PortalShell";
+import { JoinPortal } from "@/components/shell/JoinPortal";
+import { PortalLoading } from "@/components/shell/PortalShell";
 import { StepHeader, WizardFrame } from "@/components/shell/WizardFrame";
 import { useVendorGuard } from "../useVendorGuard";
 
@@ -391,7 +392,7 @@ export function VendorOnboardingFlow() {
   }, [createdId, refetch]);
 
   if (isSessionLoading || !isReady || isLoading) return <PortalLoading />;
-  if (!isVendor) return <WrongRole accent="vendor" title="Not a vendor account" body="Register a business account to open a store." cta={{ href: "/vendor/signup", label: "Register your business" }} />;
+  if (!isVendor) return <JoinPortal accent="vendor" />;
   if (!target) return <CreateStore ownerId={user!.id} onCreated={setCreatedId} />;
   if (target.onboardingStatus && !["draft", "requires_correction"].includes(target.onboardingStatus)) return <StatusView store={target} />;
   return <Wizard key={target.id} store={target} />;
