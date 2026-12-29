@@ -2,17 +2,18 @@
 
 import { useState, type ReactNode } from "react";
 import { useAuth } from "@/features/auth/hooks";
-import { useGetMyStoresQuery, useUpdateStoreProfileMutation } from "@/features/vendor/vendorApi";
+import { useUpdateStoreProfileMutation } from "@/features/vendor/vendorApi";
 import { useSaveOnboardingDraftMutation, useVerifyVendorBankMutation, type OnboardingRestaurant } from "@/features/vendor/vendorOpsApi";
 import type { BusinessType, VendorRestaurant } from "@/features/vendor/types";
 import { normalizeApiError } from "@/lib/utils/apiError";
 import { cn } from "@/lib/utils/cn";
 import { Icon } from "@/components/ds/Icon";
-import { Spinner } from "@/components/ds/Feedback";
+import { Empty, ErrorState, Spinner } from "@/components/ds/Feedback";
 import { Notice, Select, TextArea, TextInput } from "@/components/ds/Form";
 import { ImageField } from "@/components/ds/ImageField";
 import { PayoutAccount } from "@/components/account/PayoutAccount";
 import { useToast } from "@/components/ds/Toast";
+import { useManagedStores } from "./useVendorGuard";
 
 const DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
 const TYPES: { v: BusinessType; l: string }[] = [
@@ -107,9 +108,11 @@ function Operations({ store }: { store: OnboardingRestaurant }) {
 function Payouts({ store }: { store: OnboardingRestaurant }) {
   const [save] = useSaveOnboardingDraftMutation();
   const [verify] = useVerifyVendorBankMutation();
+  const { user } = useAuth();
   return (
     <PayoutAccount
       {...store}
+      readOnly={store.ownerId !== user?.id}
       onSave={(draft) => save({ restaurantId: store.id, draft }).unwrap()}
       onVerify={() => verify(store.id).unwrap()}
     />
@@ -117,9 +120,8 @@ function Payouts({ store }: { store: OnboardingRestaurant }) {
 }
 
 export function StoreSettings({ storeId }: { storeId: string }) {
-  const { user } = useAuth();
-  const { data: stores = [], isLoading } = useGetMyStoresQuery(user?.id ?? "", { skip: !user });
-  const store = stores.find((s) => s.id === storeId);
+  const { data: stores, isError, error: loadError, refetch } = useManagedStores();
+  const store = stores?.find((s) => s.id === storeId);
   const [update, { isLoading: saving }] = useUpdateStoreProfileMutation();
   const toast = useToast();
   const [f, setF] = useState<Form | null>(null);
@@ -132,7 +134,9 @@ export function StoreSettings({ storeId }: { storeId: string }) {
     if (!dirty || !f) setF(toForm(store));
   }
 
-  if (isLoading || !f || !store) return <div className="skel h-[70vh] rounded-[24px]" />;
+  if (!store && isError) return <ErrorState message={normalizeApiError(loadError as never).message} onRetry={refetch} />;
+  if (stores && !store) return <Empty icon="store" title="Store not found" body="This account can’t open that store’s settings." />;
+  if (!f || !store) return <div className="skel h-[70vh] rounded-[24px]" />;
   const set = (p: Partial<Form>) => { setF((x) => (x ? { ...x, ...p } : x)); setDirty(true); };
   const setDay = (d: string, p: Partial<Form["hours"][string]>) => set({ hours: { ...f.hours, [d]: { ...f.hours[d], ...p } } });
 

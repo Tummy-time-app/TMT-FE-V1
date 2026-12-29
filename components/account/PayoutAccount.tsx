@@ -17,6 +17,7 @@ export function PayoutAccount({
   bankVerified,
   onSave,
   onVerify,
+  readOnly = false,
 }: {
   bankCode?: string | null;
   bankAccountNumber?: string | null;
@@ -25,6 +26,8 @@ export function PayoutAccount({
   onSave: (bank: NewBank & { bankChangeToken?: string }) => Promise<unknown>;
   /** Checks the saved account with the bank. */
   onVerify: () => Promise<unknown>;
+  /** For an admin looking at someone else’s account: only its owner can change where they’re paid. */
+  readOnly?: boolean;
 }) {
   const { withBankCode, dialog } = useBankCode();
   const toast = useToast();
@@ -75,24 +78,27 @@ export function PayoutAccount({
             )}
           </div>
           {hasBank && <Stamp tone={bankVerified ? "leaf" : undefined}>{bankVerified ? "Verified" : "Not verified"}</Stamp>}
-          {hasBank && !bankVerified && (
+          {hasBank && !bankVerified && !readOnly && (
             <button className="btn btn-primary btn-sm" disabled={busy} onClick={() => run(check)}>
               {busy ? <Spinner size={14} /> : "Verify"}
             </button>
           )}
-          <button
-            className="btn btn-ghost btn-sm"
-            disabled={busy}
-            onClick={() => {
-              setBank({ bankCode: "", bankAccountNumber: "" });
-              setError(null);
-              setEditing(true);
-            }}
-          >
-            {hasBank ? "Change" : "Add"}
-          </button>
+          {!readOnly && (
+            <button
+              className="btn btn-ghost btn-sm"
+              disabled={busy}
+              onClick={() => {
+                setBank({ bankCode: "", bankAccountNumber: "" });
+                setError(null);
+                setEditing(true);
+              }}
+            >
+              {hasBank ? "Change" : "Add"}
+            </button>
+          )}
         </div>
       )}
+      {readOnly && <p className="text-[13.5px] text-mute">Only the store’s owner can {hasBank ? "change" : "add"} this. They need to sign in to their own account.</p>}
       {editing && (
         <div className="space-y-4 rounded-[18px] border hairline bg-chalk p-5">
           <Select label="Bank" value={bank.bankCode} onChange={(e) => setBank({ ...bank, bankCode: e.target.value })}>
