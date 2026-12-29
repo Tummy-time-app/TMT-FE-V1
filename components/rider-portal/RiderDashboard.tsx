@@ -3,11 +3,10 @@
 import Link from "next/link";
 import { useMemo } from "react";
 import { useGetRiderEarningsQuery } from "@/features/rider/riderEarningsApi";
-import { useGetAvailableDeliveriesQuery } from "@/features/rider/riderOrdersApi";
+import { useGetActiveDeliveriesQuery, useGetAvailableDeliveriesQuery } from "@/features/rider/riderOrdersApi";
 import { naira } from "@/lib/format";
 import { Icon } from "@/components/ds/Icon";
 import { Stat } from "@/components/ds/Layout";
-import { useActiveJobs } from "./activeJobs";
 import { ActiveJobLink } from "./RiderJobs";
 import { OnlineToggle } from "./RiderPortalShell";
 import { useRiderGuard } from "./useRiderGuard";
@@ -17,7 +16,7 @@ export function RiderDashboard() {
   const { data: earnings } = useGetRiderEarningsQuery(user?.id ?? "", { skip: !user });
   const history = useMemo(() => earnings?.deliveries ?? [], [earnings]);
   const { data: jobs = [] } = useGetAvailableDeliveriesQuery(undefined, { skip: !online, pollingInterval: 20000 });
-  const { ids } = useActiveJobs();
+  const { data: active = [] } = useGetActiveDeliveriesQuery(undefined, { skip: !user, pollingInterval: 20000 });
 
   const today = useMemo(() => {
     const d = new Date().toDateString();
@@ -49,10 +48,10 @@ export function RiderDashboard() {
         )}
       </div>
 
-      {ids.length > 0 && (
+      {active.length > 0 && (
         <section>
           <h2 className="mb-3 text-[22px]">In progress</h2>
-          <div className="grid gap-3 sm:grid-cols-2">{ids.map((id) => <ActiveJobLink key={id} id={id} />)}</div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">{active.map((job) => <ActiveJobLink key={job.id} job={job} />)}</div>
         </section>
       )}
 

@@ -4,13 +4,12 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, type ReactNode } from "react";
 import { useSetRiderOnlineStatusMutation } from "@/features/rider/riderProfileApi";
 import { useUpdateRiderLocationMutation } from "@/features/rider/riderOnboardingApi";
-import { useGetAvailableDeliveriesQuery } from "@/features/rider/riderOrdersApi";
+import { useGetActiveDeliveriesQuery, useGetAvailableDeliveriesQuery } from "@/features/rider/riderOrdersApi";
 import { normalizeApiError } from "@/lib/utils/apiError";
 import { cn } from "@/lib/utils/cn";
 import { useToast } from "@/components/ds/Toast";
 import { JoinPortal } from "@/components/shell/JoinPortal";
 import { PortalLoading, PortalShell } from "@/components/shell/PortalShell";
-import { useActiveJobs } from "./activeJobs";
 import { useRiderGuard } from "./useRiderGuard";
 
 export type RiderSection = "dashboard" | "deliveries" | "history" | "earnings" | "profile";
@@ -70,7 +69,7 @@ export function RiderPortalShell({ active, children }: { active: RiderSection; c
   const online = !!riderProfile?.isOnline;
   const verified = isAdmin || riderProfile?.verificationStatus === "verified";
   const { data: jobs = [] } = useGetAvailableDeliveriesQuery(undefined, { skip: !canSeeJobs || !verified, pollingInterval: 20000 });
-  const { ids } = useActiveJobs();
+  const { data: myJobs = [] } = useGetActiveDeliveriesQuery(undefined, { skip: !isRider || !verified, pollingInterval: 20000 });
   useLocationBeacon(user?.id, online && verified);
 
   useEffect(() => {
@@ -89,7 +88,7 @@ export function RiderPortalShell({ active, children }: { active: RiderSection; c
       nav={[
         {
           items: [
-            { href: "/rider", label: "Today", icon: "home", exact: true, badge: ids.length || null },
+            { href: "/rider", label: "Today", icon: "home", exact: true, badge: myJobs.length || null },
             { href: "/rider/deliveries", label: "Delivery jobs", icon: "bike", badge: canSeeJobs ? jobs.length || null : null },
           ],
         },

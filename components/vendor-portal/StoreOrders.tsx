@@ -26,7 +26,7 @@ import { useVendorGuard } from "./useVendorGuard";
 const LIVE: { id: VendorOrderTab; label: string; hint: string }[] = [
   { id: "new", label: "New", hint: "Accept or decline" },
   { id: "preparing", label: "Cooking", hint: "Mark ready when packed" },
-  { id: "ready", label: "Ready", hint: "Hand to the rider" },
+  { id: "ready", label: "Ready", hint: "Hand over once a rider accepts" },
 ];
 const PAST: { id: VendorOrderTab; label: string }[] = [
   { id: "completed", label: "Completed" },
@@ -130,7 +130,10 @@ function Ticket({ order, storeId, tab }: { order: Order; storeId: string; tab: V
           {r.isLoading ? <Spinner size={14} /> : <><Icon name="bag" size={15} /> Packed & ready</>}
         </button>
       )}
-      {tab === "ready" && actionable && (
+      {tab === "ready" && isPrepaid(order) && !order.riderInfo && (
+        <p className="mt-4 flex items-center gap-2 rounded-[12px] bg-paper-2 p-3 text-[13px] text-mute"><Icon name="clock" size={15} /> Waiting for a rider to accept. Keep the order until then.</p>
+      )}
+      {tab === "ready" && actionable && order.riderInfo && (
         <button className="btn btn-primary btn-sm btn-block mt-4" disabled={h.isLoading} onClick={() => run(() => handover({ id: order.id, restaurantId: storeId }).unwrap(), "Handed to rider")}>
           {h.isLoading ? <Spinner size={14} /> : <><Icon name="bike" size={15} /> Handed to rider</>}
         </button>

@@ -34,6 +34,11 @@ export async function mockListAvailableDeliveries(): Promise<Order[]> {
     .sort((a, b) => new Date(a.updatedAt ?? 0).getTime() - new Date(b.updatedAt ?? 0).getTime());
 }
 
+export async function mockListActiveDeliveries(): Promise<Order[]> {
+  await mockDelay();
+  return loadOrders().filter((o) => o.riderInfo && ["ready_for_pickup", "rider_arrived", "picked_up", "out_for_delivery"].includes(o.status));
+}
+
 export async function mockAcceptDelivery(id: string, riderInfo: RiderInfo): Promise<Order> {
   await mockDelay();
   const orders = loadOrders();

@@ -3,6 +3,7 @@ import { isDevMode } from "@/lib/dev/devMode";
 import { toQueryError } from "@/lib/utils/apiError";
 import {
   mockListAvailableDeliveries,
+  mockListActiveDeliveries,
   mockAcceptDelivery,
   mockRiderArrived,
   mockRiderPickup,
@@ -36,6 +37,21 @@ export const riderOrdersApi = baseApi.injectEndpoints({
         result
           ? [...result.map((o) => ({ type: "Orders" as const, id: o.id })), { type: "Orders", id: "rider-available" }]
           : [{ type: "Orders", id: "rider-available" }],
+    }),
+
+    /** Every delivery this rider has accepted and not finished, on whichever device they accepted it. */
+    getActiveDeliveries: builder.query<Order[], void>({
+      queryFn: async (_arg, _api, _extra, fetchWithBQ) => {
+        try {
+          if (isDevMode) return { data: await mockListActiveDeliveries() };
+          const result = await fetchWithBQ("/api/rider/orders/active");
+          if (result.error) return { error: result.error };
+          return { data: (result.data as { orders: Order[] }).orders };
+        } catch (error) {
+          return { error: toQueryError(error) };
+        }
+      },
+      providesTags: [{ type: "Orders", id: "rider-active" }],
     }),
 
     /** One delivery, for its assigned rider (or an admin). Never includes the customer's PIN. */
@@ -116,6 +132,7 @@ function riderOrderInvalidation(_result: unknown, _error: unknown, { id }: { id:
   return [
     { type: "Orders" as const, id },
     { type: "Orders" as const, id: "rider-available" },
+    { type: "Orders" as const, id: "rider-active" },
     { type: "Orders" as const, id: "LIST" },
     "Notifications" as const,
   ];
@@ -123,6 +140,7 @@ function riderOrderInvalidation(_result: unknown, _error: unknown, { id }: { id:
 
 export const {
   useGetAvailableDeliveriesQuery,
+  useGetActiveDeliveriesQuery,
   useGetDeliveryQuery,
   useAcceptDeliveryMutation,
   useMarkRiderArrivedMutation,
