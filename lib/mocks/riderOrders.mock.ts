@@ -1,7 +1,6 @@
 import { mockDelay } from "@/lib/dev/devMode";
 import { loadOrders, saveOrders, publishNotification } from "./orders.mock";
 import { mockSettleOrderRewards } from "./rewards.mock";
-import { mockCreditRiderEarnings } from "./riderEarnings.mock";
 import type { Order, RiderInfo } from "@/features/orders/types";
 
 /**
@@ -79,9 +78,6 @@ export async function mockRiderDeliver(id: string, pin: string): Promise<Order> 
   const order = updateOrder(id, { status: "delivered", deliveredAt: new Date().toISOString() });
 
   await mockSettleOrderRewards(order.customerId, order.id, Number(order.totalAmount));
-  if (order.riderInfo?.riderId) {
-    mockCreditRiderEarnings(order.riderInfo.riderId, order.id);
-  }
 
   publishNotification({ event: "ORDER_STATUS_UPDATED", orderId: id, message: `Order #${id.slice(0, 8)} was delivered successfully` });
   return order;

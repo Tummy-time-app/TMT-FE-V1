@@ -6,7 +6,7 @@ import { useState } from "react";
 import { useAuth } from "@/features/auth/hooks";
 import { useGetRestaurantQuery } from "@/features/restaurants/restaurantsApi";
 import { useCompleteDeliveryMutation, useConfirmPickupMutation, useGetDeliveryQuery, useMarkRiderArrivedMutation } from "@/features/rider/riderOrdersApi";
-import { shortId } from "@/lib/format";
+import { nairaExact, shortId } from "@/lib/format";
 import { normalizeApiError } from "@/lib/utils/apiError";
 import { isPrepaid, itemLabel } from "@/features/orders/display";
 import { cn } from "@/lib/utils/cn";
@@ -100,6 +100,7 @@ export function RiderDeliveryDetail({ orderId }: { orderId: string }) {
             <span className="t-num text-[13px] text-mute">Job {shortId(o.id)}</span>
             {dist != null && <span className="t-num text-[13px] font-bold">{dist.toFixed(1)} km trip</span>}
           </div>
+          {o.riderPay != null && <p className="mt-2 text-[14px]">You earn <strong className="t-num text-[17px]">{nairaExact(o.riderPay)}</strong></p>}
           <div className="mt-4 space-y-4">
             <div className={cn("flex gap-3", stage >= 2 && "opacity-50")}>
               <span className="grid size-9 shrink-0 place-items-center rounded-full bg-ink text-paper"><Icon name="store" size={16} /></span>

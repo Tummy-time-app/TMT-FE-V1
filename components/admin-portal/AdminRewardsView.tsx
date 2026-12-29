@@ -10,17 +10,16 @@ import { AdminHeader } from "./AdminKit";
 export function AdminRewardsView() {
   const { data: d, isLoading, isError, error, refetch } = useGetAdminRewardsSummaryQuery();
   if (isError) return <ErrorState message={normalizeApiError(error as never).message} onRetry={refetch} />;
-  if (isLoading || !d) return <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">{Array.from({ length: 8 }).map((_, i) => <div key={i} className="skel h-[130px] rounded-[20px]" />)}</div>;
+  if (isLoading || !d) return <div className="grid gap-4 sm:grid-cols-3">{Array.from({ length: 3 }).map((_, i) => <div key={i} className="skel h-[130px] rounded-[20px]" />)}</div>;
   const fdTotal = Math.max(1, d.freeDeliveriesEarned);
 
   return (
     <div className="space-y-8">
       <AdminHeader title="Rewards ledger" sub="Money and points the platform owes or has paid out." />
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-3">
         <Stat tone="ink" label="Held in wallets" value={naira(d.totalWalletBalance)} icon="wallet" sub="current liability" />
         <Stat label="Wallet top-ups" value={naira(d.totalWalletDeposits)} icon="plus" />
         <Stat label="Cashback issued" value={naira(d.totalCashbackIssued)} icon="percent" />
-        <Stat tone="accent" label="Rider earnings paid" value={naira(d.totalRiderEarningsPaid)} icon="bike" />
       </div>
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="panel p-6">

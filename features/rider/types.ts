@@ -1,9 +1,10 @@
 /**
  * Mirrors TMT-BE-V1's rider_profiles table (services/user-service/src/db/
  * schema.ts) and the rider-owned order-transition endpoints added to
- * order-service's routes/riderOrders.ts, plus rewards-service's new
- * per-delivery riderEarnings ledger. Built alongside the Rider app.
+ * order-service's routes/riderOrders.ts. Built alongside the Rider app.
  */
+
+import type { PayoutBase } from "@/features/vendor/types";
 
 export type VehicleType = "bicycle" | "motorcycle" | "car" | "van";
 export type RiderVerificationStatus = "pending" | "verified" | "rejected";
@@ -20,15 +21,23 @@ export interface RiderProfile {
   currentLng?: number | null;
 }
 
-export interface RiderEarningEntry {
-  id: string;
-  riderId: string;
+/* Earnings & payouts: order-service riderPayoutService.ts */
+export interface RiderDelivery {
   orderId: string;
-  amount: string | number;
-  createdAt: string;
+  amount: number;
+  deliveredAt: string;
 }
 
-export interface RiderEarningsSummary {
-  totalEarnings: number;
-  completedDeliveries: number;
+export interface RiderEarnings {
+  /** Everything earned so far, paid out or not. */
+  total: number;
+  /** From past weeks, so it can be paid now. */
+  ready: { orders: number; net: number };
+  /** This week's deliveries. */
+  waiting: { orders: number; net: number };
+  onTheWay: number;
+  paidOut: number;
+  /** Newest first. */
+  deliveries: RiderDelivery[];
+  payouts: PayoutBase[];
 }

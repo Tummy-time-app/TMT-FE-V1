@@ -295,15 +295,12 @@ export interface OwedAmount {
   net: number;
 }
 
-export interface StorePayout {
+/** What store and rider payouts have in common. */
+export interface PayoutBase {
   id: string;
   reference: string;
-  restaurantId: string;
-  storeName: string;
   status: "pending" | "paid" | "cancelled";
   orderCount: number;
-  foodSales: string;
-  commission: string;
   netAmount: string;
   bankCode: string;
   bankAccountName: string;
@@ -313,6 +310,13 @@ export interface StorePayout {
   cancelReason?: string | null;
   createdAt: string;
   closedAt: string | null;
+}
+
+export interface StorePayout extends PayoutBase {
+  restaurantId: string;
+  storeName: string;
+  foodSales: string;
+  commission: string;
 }
 
 export interface StoreEarnings {
