@@ -3,13 +3,15 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useUpdateRiderProfileMutation } from "@/features/rider/riderProfileApi";
+import { useGetRiderOnboardingQuery, useSaveRiderOnboardingDraftMutation, useVerifyRiderBankMutation } from "@/features/rider/riderOnboardingApi";
 import type { VehicleType } from "@/features/rider/types";
 import { normalizeApiError } from "@/lib/utils/apiError";
 import { cn } from "@/lib/utils/cn";
 import { Icon, type IconName } from "@/components/ds/Icon";
-import { Empty, Spinner, Stamp } from "@/components/ds/Feedback";
+import { Empty, ErrorState, Spinner, Stamp } from "@/components/ds/Feedback";
 import { TextInput } from "@/components/ds/Form";
 import { Avatar } from "@/components/ds/Layout";
+import { PayoutAccount } from "@/components/account/PayoutAccount";
 import { useToast } from "@/components/ds/Toast";
 import { useRiderGuard } from "./useRiderGuard";
 
@@ -19,6 +21,21 @@ export const VEHICLES: { v: VehicleType; label: string; icon: IconName }[] = [
   { v: "car", label: "Car", icon: "navigation" },
   { v: "van", label: "Van", icon: "box" },
 ];
+
+function Payouts() {
+  const { data: o, isError, refetch } = useGetRiderOnboardingQuery();
+  const [save] = useSaveRiderOnboardingDraftMutation();
+  const [verify] = useVerifyRiderBankMutation();
+  if (isError) return <ErrorState message="We couldn’t load your bank account." onRetry={refetch} />;
+  if (!o) return <div className="skel h-20 rounded-[18px]" />;
+  return (
+    <PayoutAccount
+      {...o}
+      onSave={(bank) => save(bank).unwrap()}
+      onVerify={() => verify().unwrap()}
+    />
+  );
+}
 
 export function RiderProfileView() {
   const { user, isAdmin, riderProfile: p } = useRiderGuard();
@@ -77,10 +94,14 @@ export function RiderProfileView() {
           {isLoading ? <Spinner size={14} /> : "Save vehicle"}
         </button>
       </section>
+      <section className="panel p-6">
+        <h2 className="mb-4 text-[22px]">Payout account</h2>
+        <Payouts />
+      </section>
       <section className="panel flex flex-wrap items-center justify-between gap-4 p-6">
         <div>
-          <h2 className="text-[20px]">Documents & payouts</h2>
-          <p className="text-[14px] text-mute">ID, emergency contact and bank account from your application.</p>
+          <h2 className="text-[20px]">Documents</h2>
+          <p className="text-[14px] text-mute">ID and emergency contact from your application.</p>
         </div>
         <Link href="/rider/onboarding" className="btn btn-ghost">Review application</Link>
       </section>

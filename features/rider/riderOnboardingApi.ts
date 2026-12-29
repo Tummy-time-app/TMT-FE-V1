@@ -51,6 +51,8 @@ export interface RiderOnboardingDraft {
   bankCode?: string | null;
   bankAccountNumber?: string | null;
   bankAccountName?: string | null;
+  /** From confirmBankChange, when the change needs the emailed code. */
+  bankChangeToken?: string;
 }
 
 export const riderOnboardingApi = baseApi.injectEndpoints({

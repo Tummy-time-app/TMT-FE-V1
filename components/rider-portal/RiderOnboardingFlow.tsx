@@ -19,6 +19,7 @@ import { ErrorState, Spinner } from "@/components/ds/Feedback";
 import { Notice, Select, TextInput } from "@/components/ds/Form";
 import { ImageField } from "@/components/ds/ImageField";
 import { useToast } from "@/components/ds/Toast";
+import { useBankCode } from "@/components/account/BankCode";
 import { JoinPortal } from "@/components/shell/JoinPortal";
 import { PortalLoading } from "@/components/shell/PortalShell";
 import { StepHeader, WizardFrame } from "@/components/shell/WizardFrame";
@@ -66,6 +67,7 @@ function Wizard({ o }: { o: RiderOnboarding }) {
   const toast = useToast();
   const [save, sv] = useSaveRiderOnboardingDraftMutation();
   const [verify, vb] = useVerifyRiderBankMutation();
+  const { withBankCode, dialog } = useBankCode();
   const [submit, sb] = useSubmitRiderOnboardingMutation();
   const notes = o.correctionNotes ?? {};
   const docs = o.identityDocs ?? {};
@@ -95,7 +97,9 @@ function Wizard({ o }: { o: RiderOnboarding }) {
     review: false,
   };
 
-  const persist = () =>
+  const persist = () => withBankCode({ bankCode: f.bankCode, bankAccountNumber: f.bankAccountNumber }, saveDraft);
+
+  const saveDraft = (bankChangeToken?: string) =>
     save({
       vehicleType: f.vehicleType,
       plateNumber: f.plateNumber || null,
@@ -105,6 +109,7 @@ function Wizard({ o }: { o: RiderOnboarding }) {
       emergencyContactPhone: f.emergencyContactPhone || null,
       bankCode: f.bankCode || null,
       bankAccountNumber: f.bankAccountNumber || null,
+      bankChangeToken,
     }).unwrap();
 
   const next = async () => {
@@ -253,6 +258,7 @@ function Wizard({ o }: { o: RiderOnboarding }) {
       )}
 
       {error && <Notice tone="error" className="mt-6">{error}</Notice>}
+      {dialog}
       <div className="mt-10 flex items-center gap-3 border-t hairline pt-6">
         {i > 0 && <button className="btn btn-ghost btn-lg" onClick={() => setStep(STEPS[i - 1].id)}>Back</button>}
         <span className="flex-1 text-[12.5px] text-mute">{sv.isLoading ? "Saving…" : "Progress saves as you go."}</span>

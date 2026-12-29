@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { useAuth } from "@/features/auth/hooks";
 import { useGetMyStoresQuery, useUpdateStoreProfileMutation } from "@/features/vendor/vendorApi";
-import { useSaveOnboardingDraftMutation, type OnboardingRestaurant } from "@/features/vendor/vendorOpsApi";
+import { useSaveOnboardingDraftMutation, useVerifyVendorBankMutation, type OnboardingRestaurant } from "@/features/vendor/vendorOpsApi";
 import type { BusinessType, VendorRestaurant } from "@/features/vendor/types";
 import { normalizeApiError } from "@/lib/utils/apiError";
 import { cn } from "@/lib/utils/cn";
@@ -11,6 +11,7 @@ import { Icon } from "@/components/ds/Icon";
 import { Spinner } from "@/components/ds/Feedback";
 import { Notice, Select, TextArea, TextInput } from "@/components/ds/Form";
 import { ImageField } from "@/components/ds/ImageField";
+import { PayoutAccount } from "@/components/account/PayoutAccount";
 import { useToast } from "@/components/ds/Toast";
 
 const DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
@@ -103,6 +104,18 @@ function Operations({ store }: { store: OnboardingRestaurant }) {
   );
 }
 
+function Payouts({ store }: { store: OnboardingRestaurant }) {
+  const [save] = useSaveOnboardingDraftMutation();
+  const [verify] = useVerifyVendorBankMutation();
+  return (
+    <PayoutAccount
+      {...store}
+      onSave={(draft) => save({ restaurantId: store.id, draft }).unwrap()}
+      onVerify={() => verify(store.id).unwrap()}
+    />
+  );
+}
+
 export function StoreSettings({ storeId }: { storeId: string }) {
   const { user } = useAuth();
   const { data: stores = [], isLoading } = useGetMyStoresQuery(user?.id ?? "", { skip: !user });
@@ -151,6 +164,10 @@ export function StoreSettings({ storeId }: { storeId: string }) {
 
       <Block id="ops" title="Kitchen controls" sub="Changes apply instantly.">
         <Operations store={store as OnboardingRestaurant} />
+      </Block>
+
+      <Block id="payouts" title="Payout account" sub="Where we send your earnings.">
+        <Payouts store={store as OnboardingRestaurant} />
       </Block>
 
       <Block id="profile" title="Store profile" sub="What customers see on your page.">
