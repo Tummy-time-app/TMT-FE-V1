@@ -169,6 +169,12 @@ export const discoveryApi = baseApi.injectEndpoints({
       queryFn: v1((body) => ({ url: "/api/v1/user/locations/check-coverage", method: "POST", body })),
     }),
 
+    /** The same check as checkCoverage, kept so every page can share one answer. */
+    getCoverage: b.query<CoverageResult, { latitude: number; longitude: number } | { city: string }>({
+      queryFn: v1((body) => ({ url: "/api/v1/user/locations/check-coverage", method: "POST", body })),
+      providesTags: ["Zones"],
+    }),
+
     joinWaitlist: b.mutation<
       { waitlist: { id: string } },
       { userId?: string | null; email?: string | null; phone?: string | null; address: string; latitude?: number | null; longitude?: number | null; city?: string | null }
@@ -235,6 +241,7 @@ export const {
   useSearchQuery,
   useLazySearchQuery,
   useCheckCoverageMutation,
+  useGetCoverageQuery,
   useJoinWaitlistMutation,
   useListAddressesQuery,
   useCreateAddressMutation,

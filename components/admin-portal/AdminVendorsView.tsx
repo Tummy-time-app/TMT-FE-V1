@@ -37,6 +37,7 @@ function Drawer({ v, onClose }: { v: V; onClose: () => void }) {
         </div>
         <div className="space-y-2">
           <KV k="Address" v={v.address} />
+          <KV k="State" v={v.state ?? "Not set. Customers can’t order."} />
           <KV k="Phone" v={v.phone ?? "-"} mono />
           <KV k="Cuisine" v={v.cuisine ?? "-"} />
           <KV k="Bank" v={v.bankVerified ? `Verified, ${v.bankAccountName}` : "Not verified"} />
@@ -57,7 +58,7 @@ function Drawer({ v, onClose }: { v: V; onClose: () => void }) {
         <section className="rounded-[18px] border hairline p-4">
           <p className="mb-3 font-semibold">Onboarding decision</p>
           <OnboardingReview
-            fields={["name", "address", "phone", "logoUrl", "coverImageUrl", "openingHours", "verificationDocs", "bankAccountNumber"]}
+            fields={["name", "address", "state", "phone", "logoUrl", "coverImageUrl", "openingHours", "verificationDocs", "bankAccountNumber"]}
             onSubmit={async (dec) => {
               try {
                 await review({ id: v.id, ...dec }).unwrap();

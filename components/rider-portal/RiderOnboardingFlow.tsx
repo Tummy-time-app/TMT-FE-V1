@@ -18,6 +18,7 @@ import { Icon } from "@/components/ds/Icon";
 import { ErrorState, Spinner } from "@/components/ds/Feedback";
 import { Notice, Select, TextInput } from "@/components/ds/Form";
 import { ImageField } from "@/components/ds/ImageField";
+import { StateSelect } from "@/components/ds/StateSelect";
 import { useToast } from "@/components/ds/Toast";
 import { useBankCode } from "@/components/account/BankCode";
 import { JoinPortal } from "@/components/shell/JoinPortal";
@@ -76,6 +77,7 @@ function Wizard({ o }: { o: RiderOnboarding }) {
   const [f, setF] = useState({
     vehicleType: o.vehicleType ?? ("motorcycle" as VehicleType),
     plateNumber: o.plateNumber ?? "",
+    state: o.state ?? "",
     employmentType: (o.employmentType ?? "independent") as EmploymentType,
     idType: docs.idType ?? ID_TYPES[0],
     idNumber: docs.idNumber ?? "",
@@ -90,7 +92,7 @@ function Wizard({ o }: { o: RiderOnboarding }) {
   const i = STEPS.findIndex((s) => s.id === step);
   const done: Record<StepId, boolean> = {
     vehicle: !!f.vehicleType && (f.vehicleType === "bicycle" || !!f.plateNumber),
-    work: !!f.employmentType,
+    work: !!f.employmentType && !!f.state,
     identity: !!f.idNumber,
     emergency: !!f.emergencyContactName && !!f.emergencyContactPhone,
     payouts: o.bankVerified,
@@ -103,6 +105,7 @@ function Wizard({ o }: { o: RiderOnboarding }) {
     save({
       vehicleType: f.vehicleType,
       plateNumber: f.plateNumber || null,
+      state: f.state || undefined,
       employmentType: f.employmentType,
       identityDocs: Object.fromEntries(Object.entries({ idType: f.idType, idNumber: f.idNumber, idImage: f.idImage, selfie: f.selfie }).filter(([, v]) => v)),
       emergencyContactName: f.emergencyContactName || null,
@@ -127,7 +130,7 @@ function Wizard({ o }: { o: RiderOnboarding }) {
     <WizardFrame
       accent="rider"
       title={<>Ride with <span className="t-serif text-[var(--accent)]">us.</span></>}
-      steps={STEPS.map((s) => ({ ...s, done: done[s.id], flagged: Object.keys(notes).some((k) => k.toLowerCase().includes(s.id === "identity" ? "identity" : s.id === "payouts" ? "bank" : s.id)) }))}
+      steps={STEPS.map((s) => ({ ...s, done: done[s.id], flagged: Object.keys(notes).some((k) => k.toLowerCase().includes(s.id === "identity" ? "identity" : s.id === "payouts" ? "bank" : s.id === "work" ? "state" : s.id)) }))}
       current={step}
       onStep={(id) => setStep(id as StepId)}
       exit={{ href: "/", label: "Save & exit" }}
@@ -154,7 +157,8 @@ function Wizard({ o }: { o: RiderOnboarding }) {
 
       {step === "work" && (
         <>
-          <StepHeader n={2} title="How will you work?" />
+          <StepHeader n={2} title="Where and how will you work?" />
+          <div className="mb-6 max-w-xs"><StateSelect label="State you’ll ride in" value={f.state} onChange={(state) => set({ state })} /></div>
           <div className="grid gap-3 sm:grid-cols-2">
             {([
               { v: "independent", t: "Independent", b: "Your own bike, your own hours. Paid per delivery." },

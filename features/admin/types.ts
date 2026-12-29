@@ -39,6 +39,7 @@ export interface AdminRider {
   phone: string;
   vehicleType: string;
   plateNumber?: string | null;
+  state?: string | null;
   /** Sets their share of the delivery fee. */
   employmentType?: "independent" | "company_supported";
   verificationStatus: "pending" | "verified" | "rejected";

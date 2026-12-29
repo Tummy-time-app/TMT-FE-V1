@@ -16,6 +16,8 @@ export interface Restaurant {
   ownerId: string;
   name: string;
   address: string;
+  /** Stores only deliver inside this state. Null when the store hasn't said. */
+  state?: string | null;
   businessType?: BusinessType;
   /** For `businessType: "market"` vendors, this doubles as the shared market display name (e.g. "Mile 12 Fresh Market") that groups several vendor rows into one market — see app/vendors/markets/. */
   businessCategory?: string | null;

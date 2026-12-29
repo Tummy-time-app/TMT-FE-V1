@@ -12,6 +12,7 @@ import { Empty, ErrorState, Spinner, Stamp } from "@/components/ds/Feedback";
 import { TextInput } from "@/components/ds/Form";
 import { Avatar } from "@/components/ds/Layout";
 import { PayoutAccount } from "@/components/account/PayoutAccount";
+import { StateSelect } from "@/components/ds/StateSelect";
 import { useToast } from "@/components/ds/Toast";
 import { useRiderGuard } from "./useRiderGuard";
 
@@ -43,15 +44,17 @@ export function RiderProfileView() {
   const [update, { isLoading }] = useUpdateRiderProfileMutation();
   const [vehicle, setVehicle] = useState<VehicleType>("motorcycle");
   const [plate, setPlate] = useState("");
+  const [state, setState] = useState("");
   const [seen, setSeen] = useState<typeof p>(undefined);
   if (p && p !== seen) {
     setSeen(p);
     setVehicle(p.vehicleType);
     setPlate(p.plateNumber ?? "");
+    setState(p.state ?? "");
   }
   if (isAdmin) return <Empty icon="user" title="No rider profile" body="Admin accounts don’t have one. Manage riders from the admin console." action={<Link href="/admin/riders" className="btn btn-primary">Open riders</Link>} />;
   if (!p || !user) return <div className="skel h-96 rounded-[24px]" />;
-  const dirty = vehicle !== p.vehicleType || plate !== (p.plateNumber ?? "");
+  const dirty = vehicle !== p.vehicleType || plate !== (p.plateNumber ?? "") || state !== (p.state ?? "");
 
   return (
     <div className="max-w-3xl space-y-6">
@@ -68,7 +71,7 @@ export function RiderProfileView() {
       </div>
       <section className="panel p-6">
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-[22px]">Vehicle</h2>
+          <h2 className="text-[22px]">Vehicle and area</h2>
           <Stamp status={p.verificationStatus}>{p.verificationStatus}</Stamp>
         </div>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -79,19 +82,21 @@ export function RiderProfileView() {
           ))}
         </div>
         {vehicle !== "bicycle" && <TextInput label="Plate number" wrapperClassName="mt-4 max-w-xs" className="t-num uppercase" value={plate} onChange={(e) => setPlate(e.target.value.toUpperCase())} placeholder="LAG 123 XY" />}
+        <div className="mt-4 max-w-xs"><StateSelect label="State you ride in" value={state} onChange={setState} /></div>
+        <p className="mt-2 text-[13px] text-mute">You’ll only be offered deliveries in this state.</p>
         <button
           className="btn btn-accent mt-5"
           disabled={!dirty || isLoading}
           onClick={async () => {
             try {
-              await update({ userId: user.id, vehicleType: vehicle, plateNumber: plate || undefined }).unwrap();
-              toast.success("Vehicle updated");
+              await update({ userId: user.id, vehicleType: vehicle, plateNumber: plate || undefined, state: state || undefined }).unwrap();
+              toast.success("Changes saved");
             } catch (e) {
               toast.error("Couldn’t save", normalizeApiError(e as never).message);
             }
           }}
         >
-          {isLoading ? <Spinner size={14} /> : "Save vehicle"}
+          {isLoading ? <Spinner size={14} /> : "Save changes"}
         </button>
       </section>
       <section className="panel p-6">

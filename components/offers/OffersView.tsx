@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useMemo } from "react";
+import { useDeliveryArea } from "@/features/discovery/useDeliveryArea";
 import { useDiscoverFoodQuery } from "@/features/food/foodApi";
 import { CASHBACK_RATE, FREE_DELIVERY_MILESTONE, LOYALTY_POINTS_PER_COMPLETED_ORDER } from "@/features/rewards/constants";
 import { naira } from "@/lib/format";
@@ -17,7 +18,9 @@ const PROGRAMMES: { href: string; icon: IconName; kicker: string; big: string; b
 ];
 
 export function OffersView() {
-  const { data, isLoading, isError, error, refetch } = useDiscoverFoodQuery();
+  const { state, isChecking } = useDeliveryArea();
+  const { data, isLoading: loadingDishes, isError, error, refetch } = useDiscoverFoodQuery(state, { skip: isChecking });
+  const isLoading = isChecking || loadingDishes;
   const deals = useMemo(
     () =>
       (data ?? [])

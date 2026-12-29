@@ -12,6 +12,7 @@ import { normalizeApiError } from "@/lib/utils/apiError";
 import { cn } from "@/lib/utils/cn";
 import { Icon } from "@/components/ds/Icon";
 import { Empty, ErrorState, Spinner } from "@/components/ds/Feedback";
+import { Notice } from "@/components/ds/Form";
 import { useToast } from "@/components/ds/Toast";
 import { OnlineToggle } from "./RiderPortalShell";
 import { useRiderGuard } from "./useRiderGuard";
@@ -127,7 +128,12 @@ export function RiderDeliveriesList() {
         offline
       ) : (
         <section>
-          <SectionHead title="Available jobs" count={available.length} sub={<>{isFetching && <Spinner size={12} />} Refreshes every 15 seconds. Jobs taken by another rider are removed.</>} />
+          <SectionHead title="Available jobs" count={available.length} sub={<>{isFetching && <Spinner size={12} />} {profile?.state ? `In ${profile.state}. ` : ""}Refreshes every 15 seconds. Jobs taken by another rider are removed.</>} />
+          {profile && !profile.state && (
+            <Notice tone="warn" title="Choose the state you ride in" className="mb-6">
+              We only offer you deliveries in your state. <Link href="/rider/profile" className="font-semibold underline">Set it on your profile</Link>.
+            </Notice>
+          )}
           {isLoading ? (
             loading
           ) : isError && !open ? (

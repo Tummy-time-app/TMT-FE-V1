@@ -14,6 +14,8 @@ export interface RiderProfile {
   userId: string;
   vehicleType: VehicleType;
   plateNumber?: string | null;
+  /** The state they ride in, and get jobs in. */
+  state?: string | null;
   verificationStatus: RiderVerificationStatus;
   isOnline: boolean;
   rating: number;

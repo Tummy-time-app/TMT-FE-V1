@@ -28,7 +28,7 @@ export const riderProfileApi = baseApi.injectEndpoints({
       providesTags: ["RiderProfile"],
     }),
 
-    updateRiderProfile: builder.mutation<RiderProfile, { userId: string; vehicleType?: VehicleType; plateNumber?: string }>({
+    updateRiderProfile: builder.mutation<RiderProfile, { userId: string; vehicleType?: VehicleType; plateNumber?: string; state?: string }>({
       queryFn: async ({ userId, ...updates }, _api, _extra, fetchWithBQ) => {
         try {
           if (isDevMode) return { data: await mockUpdateRiderProfile(userId, updates) };

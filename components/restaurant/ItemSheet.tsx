@@ -23,14 +23,15 @@ export function ItemSheet({
   open,
   onClose,
   onAdd,
-  canOrder,
+  unavailable,
 }: {
   item: MenuItem | null;
   detail?: Detail;
   open: boolean;
   onClose: () => void;
   onAdd: (line: MenuItem, qty: number, note: string) => void;
-  canOrder: boolean;
+  /** Why nothing can be ordered here right now, or null when it can. */
+  unavailable: string | null;
 }) {
   const [qty, setQty] = useState(1);
   const [variantByGroup, setVariantByGroup] = useState<Record<string, string>>({});
@@ -70,8 +71,8 @@ export function ItemSheet({
       footer={
         <div className="flex w-full items-center gap-3">
           <Stepper value={qty} min={1} onChange={setQty} />
-          <button className="btn btn-accent btn-lg flex-1" disabled={!canOrder || !item.available || missingRequired} onClick={add}>
-            {!canOrder ? "Kitchen is closed" : !item.available ? "Sold out" : missingRequired ? "Choose an option" : (
+          <button className="btn btn-accent btn-lg flex-1" disabled={!!unavailable || !item.available || missingRequired} onClick={add}>
+            {unavailable ? unavailable : !item.available ? "Sold out" : missingRequired ? "Choose an option" : (
               <>
                 Add <span className="t-num ml-1">{naira(unit * qty)}</span>
               </>
