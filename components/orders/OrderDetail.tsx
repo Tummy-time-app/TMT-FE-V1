@@ -15,7 +15,7 @@ import { dateTime, naira, nairaExact, shortId, timeOnly } from "@/lib/format";
 import { normalizeApiError } from "@/lib/utils/apiError";
 import { cn } from "@/lib/utils/cn";
 import { Icon, type IconName } from "@/components/ds/Icon";
-import { Empty, Stamp } from "@/components/ds/Feedback";
+import { Empty } from "@/components/ds/Feedback";
 import { ConfirmDialog } from "@/components/ds/Modal";
 import { useToast } from "@/components/ds/Toast";
 import { Avatar } from "@/components/ds/Layout";
@@ -98,10 +98,7 @@ export function OrderDetail({ orderId }: { orderId: string }) {
         <div className="space-y-6">
           {/* Status hero */}
           <div className={cn("grain relative overflow-hidden rounded-[28px] p-6 sm:p-8", stopped ? "bg-paper-2" : order.status === "delivered" ? "bg-leaf text-paper" : "bg-ink text-paper")}>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="t-num text-[13px] opacity-60">{shortId(order.id)}</span>
-              <Stamp status={order.status} live={!stopped && order.status !== "delivered"} className={stopped ? "" : "!text-palm"}>{meta?.label}</Stamp>
-            </div>
+            <span className="t-num text-[13px] opacity-60">{shortId(order.id)}</span>
             <h1 className="t-display mt-4 text-[clamp(44px,6vw,80px)]">
               {stopped ? (order.status === "cancelled" ? "Cancelled." : "Declined.") : STEP_COPY[order.status]?.title ?? meta?.label}
             </h1>
