@@ -42,9 +42,9 @@ function Detail({ u, onClose }: { u: AdminUser; onClose: () => void }) {
           <KV k="Phone" v={m?.phone ?? u.phone ?? "-"} mono />
           <KV k="Joined" v={u.createdAt ? dateTime(u.createdAt) : "-"} />
         </div>
-        {masked.isError && <p className="text-[13px] text-mute">Masked profile unavailable: {normalizeApiError(masked.error as never).message}</p>}
+        {masked.isError && <p className="text-[13px] text-mute">Profile unavailable: {normalizeApiError(masked.error as never).message}</p>}
         <div className="flex flex-wrap gap-2">
-          {!revealed && <button className="btn btn-ghost" onClick={() => setDialog("reveal")}><Icon name="eye" size={16} /> Reveal contact details</button>}
+          {!revealed && <button className="btn btn-ghost" onClick={() => setDialog("reveal")}><Icon name="eye" size={16} /> Reveal phone number</button>}
           <button className="btn btn-danger" onClick={() => setDialog(suspended ? "unsuspend" : "suspend")}><Icon name="lock" size={16} /> {suspended ? "Request unsuspend" : "Request suspension"}</button>
         </div>
         <p className="text-[12.5px] text-mute">Suspensions use maker-checker: a second admin must approve before it takes effect.</p>
@@ -52,8 +52,8 @@ function Detail({ u, onClose }: { u: AdminUser; onClose: () => void }) {
       <ReasonDialog
         open={dialog === "reveal"}
         onClose={() => setDialog(null)}
-        title="Reveal personal data?"
-        body="Full email and phone are shown to you once, and the reveal is logged against your account."
+        title="Reveal phone number?"
+        body="The full phone number is shown to you once, and the reveal is logged against your account."
         confirmLabel="Reveal"
         onConfirm={async (reason) => {
           try {
