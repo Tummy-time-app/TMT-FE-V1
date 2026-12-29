@@ -10,7 +10,7 @@ const COLS = [
       ["Kitchens", "/vendors/restaurants"],
       ["Shops", "/vendors/shops"],
       ["Local markets", "/vendors/markets"],
-      ["Personal shopper", "/personal-shopper"],
+      ["Personal shopper (soon)", "/personal-shopper"],
       ["Offers", "/offers"],
     ],
   },
