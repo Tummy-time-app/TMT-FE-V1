@@ -50,7 +50,6 @@ export interface RiderOnboardingDraft {
   identityDocs?: Record<string, string> | null;
   bankCode?: string | null;
   bankAccountNumber?: string | null;
-  bankAccountName?: string | null;
   /** From confirmBankChange, when the change needs the emailed code. */
   bankChangeToken?: string;
 }
@@ -91,27 +90,39 @@ export const {
 /** Common Nigerian settlement banks (CBN codes) for onboarding pickers. */
 export const NIGERIAN_BANKS: { code: string; name: string }[] = [
   { code: "044", name: "Access Bank" },
+  { code: "000304", name: "Alternative Bank" },
+  { code: "565", name: "Carbon" },
   { code: "023", name: "Citibank Nigeria" },
   { code: "050", name: "Ecobank Nigeria" },
   { code: "070", name: "Fidelity Bank" },
   { code: "011", name: "First Bank of Nigeria" },
   { code: "214", name: "First City Monument Bank" },
+  { code: "51318", name: "FairMoney Microfinance Bank" },
+  { code: "00103", name: "Globus Bank" },
   { code: "058", name: "Guaranty Trust Bank" },
-  { code: "030", name: "Heritage Bank" },
   { code: "301", name: "Jaiz Bank" },
   { code: "082", name: "Keystone Bank" },
   { code: "50211", name: "Kuda Microfinance Bank" },
+  { code: "303", name: "Lotus Bank" },
   { code: "999992", name: "OPay" },
+  { code: "107", name: "Optimus Bank" },
   { code: "999991", name: "PalmPay" },
+  { code: "104", name: "Parallex Bank" },
   { code: "50515", name: "Moniepoint MFB" },
   { code: "076", name: "Polaris Bank" },
+  { code: "105", name: "PremiumTrust Bank" },
   { code: "101", name: "Providus Bank" },
+  { code: "106", name: "Signature Bank" },
   { code: "221", name: "Stanbic IBTC Bank" },
   { code: "068", name: "Standard Chartered" },
   { code: "232", name: "Sterling Bank" },
+  { code: "100", name: "SunTrust Bank" },
+  { code: "302", name: "TAJ Bank" },
+  { code: "102", name: "Titan Bank" },
   { code: "032", name: "Union Bank of Nigeria" },
   { code: "033", name: "United Bank for Africa" },
   { code: "215", name: "Unity Bank" },
+  { code: "566", name: "VFD Microfinance Bank" },
   { code: "035", name: "Wema Bank" },
   { code: "057", name: "Zenith Bank" },
 ];
