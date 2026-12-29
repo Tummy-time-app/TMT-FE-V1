@@ -8,6 +8,7 @@ import { useGetVendorDashboardQuery } from "@/features/vendor/vendorOrdersApi";
 import type { StoreStatus, VendorRestaurant } from "@/features/vendor/types";
 import { cn } from "@/lib/utils/cn";
 import { Icon } from "@/components/ds/Icon";
+import { Empty } from "@/components/ds/Feedback";
 import { useToast } from "@/components/ds/Toast";
 import { normalizeApiError } from "@/lib/utils/apiError";
 import { PortalLoading, PortalShell, WrongRole, type PortalNavGroup } from "@/components/shell/PortalShell";
@@ -48,7 +49,7 @@ const STATUS: Record<StoreStatus, { label: string; dot: string }> = {
   CLOSED: { label: "Closed", dot: "bg-pepper" },
 };
 
-function StoreSwitcher({ stores, current, isAdmin }: { stores: VendorRestaurant[]; current?: VendorRestaurant; isAdmin: boolean }) {
+function StoreSwitcher({ stores, current, isAdmin, isStaff }: { stores: VendorRestaurant[]; current?: VendorRestaurant; isAdmin: boolean; isStaff: boolean }) {
   const [open, setOpen] = useState(false);
   const router = useRouter();
   return (
@@ -72,15 +73,15 @@ function StoreSwitcher({ stores, current, isAdmin }: { stores: VendorRestaurant[
           <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
           <div className="absolute inset-x-0 z-20 mt-1.5 max-h-[60vh] overflow-y-auto rounded-[14px] border border-paper/10 bg-[#211b17] p-1 shadow-2xl">
             {stores.map((s) => (
-              <button key={s.id} onClick={() => { setOpen(false); router.push(`/vendor/${s.id}`); }} className="flex w-full items-center gap-2 rounded-[10px] px-3 py-2 text-left text-[13.5px] hover:bg-paper/10">
+              <button key={s.id} onClick={() => { setOpen(false); router.push(isStaff ? `/vendor/${s.id}/orders` : `/vendor/${s.id}`); }} className="flex w-full items-center gap-2 rounded-[10px] px-3 py-2 text-left text-[13.5px] hover:bg-paper/10">
                 <span className={cn("size-1.5 rounded-full", STATUS[s.storeStatus]?.dot)} />
                 <span className="flex-1 truncate">{s.name}</span>
                 {s.id === current?.id && <Icon name="check" size={14} />}
               </button>
             ))}
-            <Link href={isAdmin ? "/vendor" : "/vendor/onboarding?new=1"} className="flex items-center gap-2 rounded-[10px] px-3 py-2 text-[13.5px] text-paper/60 hover:bg-paper/10 hover:text-paper">
+            {!isStaff && <Link href={isAdmin ? "/vendor" : "/vendor/onboarding?new=1"} className="flex items-center gap-2 rounded-[10px] px-3 py-2 text-[13.5px] text-paper/60 hover:bg-paper/10 hover:text-paper">
               <Icon name={isAdmin ? "search" : "plus"} size={14} /> {isAdmin ? "Find a store" : "Add a store"}
-            </Link>
+            </Link>}
           </div>
         </>
       )}
@@ -113,7 +114,7 @@ function StatusControl({ store }: { store: VendorRestaurant }) {
 
 /** Every /vendor/[id]/* page: guard, store switcher, sections. */
 export function VendorStoreShell({ storeId, active, children }: { storeId: string; active: VendorSection; children: ReactNode }) {
-  const { isReady, isSessionLoading, isVendor, isAdmin } = useVendorGuard();
+  const { isReady, isSessionLoading, isVendor, isAdmin, isStaff, isManager } = useVendorGuard();
   const { data: stores = [] } = useManagedStores();
   const { data: dash } = useGetVendorDashboardQuery(storeId, { skip: !isReady || !isVendor, pollingInterval: 30000 });
   const store = stores.find((s) => s.id === storeId);
@@ -123,7 +124,16 @@ export function VendorStoreShell({ storeId, active, children }: { storeId: strin
     return <WrongRole accent="vendor" title="Not a vendor account" body="Register a business account to manage a store on TummyTime." cta={{ href: "/vendor/signup", label: "Register your business" }} />;
 
   const base = `/vendor/${storeId}`;
-  const nav: PortalNavGroup[] = [
+  const allowed = !isStaff || active === "orders" || (active === "staff" && isManager);
+  const staffNav: PortalNavGroup[] = [
+    {
+      items: [
+        { href: `${base}/orders`, label: "Orders", icon: "receipt", badge: dash?.actionRequired.newOrdersCount || null },
+        ...(isManager ? [{ href: `${base}/staff`, label: "Staff", icon: "users" as const }] : []),
+      ],
+    },
+  ];
+  const ownerNav: PortalNavGroup[] = [
     {
       items: [
         { href: base, label: "Overview", icon: "grid", exact: true },
@@ -163,8 +173,8 @@ export function VendorStoreShell({ storeId, active, children }: { storeId: strin
     <PortalShell
       accent="vendor"
       role="Vendor"
-      nav={nav}
-      switcher={<StoreSwitcher stores={stores} current={store} isAdmin={isAdmin} />}
+      nav={isStaff ? staffNav : ownerNav}
+      switcher={<StoreSwitcher stores={stores} current={store} isAdmin={isAdmin} isStaff={isStaff} />}
       title={
         <span className="flex items-center gap-2">
           <span className="hidden text-mute sm:inline">{store?.name ?? "Store"}</span>
@@ -172,9 +182,9 @@ export function VendorStoreShell({ storeId, active, children }: { storeId: strin
           {TITLES[active]}
         </span>
       }
-      actions={store ? <StatusControl store={store} /> : undefined}
+      actions={store && !isStaff ? <StatusControl store={store} /> : undefined}
       footer={
-        !isAdmin && store?.verificationStatus && store.verificationStatus !== "VERIFIED" ? (
+        !isAdmin && !isStaff && store?.verificationStatus && store.verificationStatus !== "VERIFIED" ? (
           <Link href="/vendor/onboarding" className="block rounded-[14px] bg-[var(--accent)]/15 p-3 text-[12.5px] text-paper/80 hover:bg-[var(--accent)]/25">
             <b className="block text-[var(--accent)]">{store.verificationStatus === "REJECTED" ? "Verification needs changes" : "Verification pending"}</b>
             Finish onboarding to go live →
@@ -182,7 +192,11 @@ export function VendorStoreShell({ storeId, active, children }: { storeId: strin
         ) : undefined
       }
     >
-      {children}
+      {allowed ? (
+        children
+      ) : (
+        <Empty icon="lock" title="Only the owner can open this" action={<Link href={`${base}/orders`} className="btn btn-primary">Go to orders</Link>} />
+      )}
     </PortalShell>
   );
 }

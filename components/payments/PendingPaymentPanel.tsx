@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { PendingPayment } from "@/lib/pendingPayment";
+import { goToGateway, type PendingPayment } from "@/lib/pendingPayment";
 import { nairaExact } from "@/lib/format";
 import { Icon } from "@/components/ds/Icon";
 import { Spinner } from "@/components/ds/Feedback";
@@ -82,8 +82,13 @@ export function PendingPaymentPanel({
         <Spinner size={14} /> Waiting for your payment to be confirmed
       </p>
       <div className="mt-5 flex flex-wrap justify-center gap-2">
+        {payment.authorizationUrl && (
+          <button className="btn btn-primary" onClick={() => goToGateway(payment.authorizationUrl!)}>
+            Continue to payment <Icon name="arrowRight" size={16} />
+          </button>
+        )}
         <button
-          className="btn btn-primary"
+          className={payment.authorizationUrl ? "btn btn-ghost" : "btn btn-primary"}
           disabled={checking}
           onClick={async () => {
             setChecking(true);

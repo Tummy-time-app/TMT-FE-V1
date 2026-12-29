@@ -33,8 +33,9 @@ function receiptRows(receipt: Receipt, order: Order): [label: string, value: str
     rows.push(["From wallet", nairaExact(receipt.walletPortion)]);
     rows.push([receipt.method === "wallet_plus_transfer" ? "By transfer" : "By card", nairaExact(receipt.gatewayPortion)]);
   }
-  // The server doesn't report when a refund lands, so only say where it goes.
-  if (paid && stopped && !refunded) rows.push(["Refund", "Goes back to where you paid from"]);
+  if (refunded && receipt.refundedAt) rows.push(["Refunded on", dateShort(receipt.refundedAt)]);
+  if (refunded && receipt.gatewayPortion > 0) rows.push(["Refund", "Your bank may take a few days to show it"]);
+  if (paid && stopped && !refunded) rows.push(["Refund", "On its way to where you paid from"]);
   rows.push(["Date", `${dateShort(at)}, ${timeOnly(at)}`], ["Order", shortId(order.id)], ["Reference", receipt.paymentReference]);
   return rows;
 }

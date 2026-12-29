@@ -68,7 +68,7 @@ export function RiderEarnings() {
                   <tr key={r.id}>
                     <td>{dateShort(r.createdAt)}</td>
                     <td className="t-num text-mute">{timeOnly(r.createdAt)}</td>
-                    <td className="t-num">#{shortId(r.orderId)}</td>
+                    <td className="t-num">{shortId(r.orderId)}</td>
                     <td className="t-num text-right font-semibold text-leaf">+{naira(Number(r.amount))}</td>
                   </tr>
                 ))}
@@ -113,7 +113,7 @@ export function RiderHistory() {
                 {list.map((r) => (
                   <li key={r.id} className="flex items-center gap-4 px-5 py-3.5">
                     <span className="t-num w-14 text-[13px] text-mute">{timeOnly(r.createdAt)}</span>
-                    <span className="t-num flex-1">Order #{shortId(r.orderId)}</span>
+                    <span className="t-num flex-1">Order {shortId(r.orderId)}</span>
                     <span className="t-num font-semibold text-leaf">+{naira(Number(r.amount))}</span>
                   </li>
                 ))}

@@ -49,6 +49,25 @@ export const vendorApi = baseApi.injectEndpoints({
           : [{ type: "VendorStores", id: "LIST" }],
     }),
 
+    /** The stores a staff member works at. Keyed by their user id. */
+    getStaffStores: builder.query<VendorRestaurant[], string>({
+      queryFn: async (userId, _api, _extra, fetchWithBQ) => {
+        try {
+          if (isDevMode) return { data: await mockGetMyStores(userId) };
+          const result = await fetchWithBQ("/api/v1/vendor/staff/me");
+          if (result.error) return { error: result.error };
+          const { stores } = result.data as { stores: { restaurantId: string }[] };
+          const details = await Promise.all(stores.map((s) => fetchWithBQ(`/api/restaurants/${s.restaurantId}`)));
+          const failed = details.find((d) => d.error);
+          if (failed?.error) return { error: failed.error };
+          return { data: details.map((d) => (d.data as { restaurant: VendorRestaurant }).restaurant) };
+        } catch (error) {
+          return { error: toQueryError(error) };
+        }
+      },
+      providesTags: [{ type: "VendorStores", id: "STAFF" }],
+    }),
+
     /** Every store on the platform, for admins using the vendor portal. Keyed by the admin's id. */
     getAllStores: builder.query<VendorRestaurant[], string>({
       queryFn: async (_adminId, _api, _extra, fetchWithBQ) => {
@@ -154,6 +173,7 @@ export const vendorApi = baseApi.injectEndpoints({
 export const {
   useGetMyStoresQuery,
   useGetAllStoresQuery,
+  useGetStaffStoresQuery,
   useCreateStoreMutation,
   useUpdateStoreProfileMutation,
   useUpdateStoreStatusMutation,

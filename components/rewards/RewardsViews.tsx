@@ -166,7 +166,7 @@ function TopUpModal({
       const r = await initiate({ userId, amount, method, idempotencyKey: attemptKey.current }).unwrap();
       attemptKey.current = null;
       if (settle(r.deposit)) return;
-      setPending({ userId, reference: r.deposit.reference, amount: Number(r.deposit.amount), virtualAccount: r.virtualAccount });
+      setPending({ userId, reference: r.deposit.reference, amount: Number(r.deposit.amount), virtualAccount: r.virtualAccount, authorizationUrl: r.authorizationUrl });
       if (r.authorizationUrl) goToGateway(r.authorizationUrl);
     } catch (e) {
       const err = normalizeApiError(e as never);

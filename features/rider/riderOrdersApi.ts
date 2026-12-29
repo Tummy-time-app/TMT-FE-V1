@@ -9,6 +9,7 @@ import {
   mockRiderDeliver,
 } from "@/lib/mocks/riderOrders.mock";
 import { isPrepaid } from "@/features/orders/display";
+import { mockGetOrder } from "@/lib/mocks/orders.mock";
 import type { Order, RiderInfo } from "@/features/orders/types";
 
 /**
@@ -35,6 +36,21 @@ export const riderOrdersApi = baseApi.injectEndpoints({
         result
           ? [...result.map((o) => ({ type: "Orders" as const, id: o.id })), { type: "Orders", id: "rider-available" }]
           : [{ type: "Orders", id: "rider-available" }],
+    }),
+
+    /** One delivery, for its assigned rider (or an admin). Never includes the customer's PIN. */
+    getDelivery: builder.query<Order, string>({
+      queryFn: async (id, _api, _extra, fetchWithBQ) => {
+        try {
+          if (isDevMode) return { data: await mockGetOrder(id) };
+          const result = await fetchWithBQ(`/api/rider/orders/${id}`);
+          if (result.error) return { error: result.error };
+          return { data: (result.data as { order: Order }).order };
+        } catch (error) {
+          return { error: toQueryError(error) };
+        }
+      },
+      providesTags: (_result, _error, id) => [{ type: "Orders", id }],
     }),
 
     acceptDelivery: builder.mutation<Order, { id: string } & RiderInfo>({
@@ -107,6 +123,7 @@ function riderOrderInvalidation(_result: unknown, _error: unknown, { id }: { id:
 
 export const {
   useGetAvailableDeliveriesQuery,
+  useGetDeliveryQuery,
   useAcceptDeliveryMutation,
   useMarkRiderArrivedMutation,
   useConfirmPickupMutation,

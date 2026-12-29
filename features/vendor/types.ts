@@ -315,12 +315,20 @@ export interface Settlement {
 }
 
 /* ── Staff ────────────────────────────────────────────────────────
- * user-service vendorRoutes.ts (GET/DELETE `/api/v1/vendor/staff/...`).
- * There's no email-lookup/invite endpoint anywhere on the backend —
- * `POST .../vendor-staff` requires an existing raw userId with no way to
- * resolve one from an email, so this portal only supports listing and
- * removing staff for now, not adding them.
+ * user-service vendorRoutes.ts (`/api/v1/vendor/staff`). Adding someone
+ * creates a new account for them; an existing account can't be attached.
  */
+export type StaffRole = "vendor_manager" | "vendor_kitchen" | "vendor_accountant";
+
+export interface NewStaffMember {
+  restaurantId: string;
+  name: string;
+  email: string;
+  phone: string;
+  password: string;
+  role: StaffRole;
+}
+
 export interface StaffMember {
   id: string;
   restaurantId: string;

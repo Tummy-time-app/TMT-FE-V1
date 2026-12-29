@@ -10,6 +10,8 @@ export interface PendingPayment {
   reference: string;
   amount: number;
   virtualAccount?: VirtualAccount;
+  /** The gateway's payment page, to go back to if they left without paying. */
+  authorizationUrl?: string;
 }
 
 export type PendingKind = "order" | "deposit";

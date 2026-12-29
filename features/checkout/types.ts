@@ -74,6 +74,7 @@ export interface Receipt {
   method: CheckoutMethod;
   status: PaymentState;
   paidAt: string | null;
+  refundedAt?: string | null;
   createdAt: string;
 }
 
