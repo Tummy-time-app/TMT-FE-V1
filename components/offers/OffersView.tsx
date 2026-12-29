@@ -18,9 +18,10 @@ const PROGRAMMES: { href: string; icon: IconName; kicker: string; big: string; b
 ];
 
 export function OffersView() {
-  const { state, isChecking } = useDeliveryArea();
-  const { data, isLoading: loadingDishes, isError, error, refetch } = useDiscoverFoodQuery(state, { skip: isChecking });
+  const { state, delivers, isChecking } = useDeliveryArea();
+  const { data: dishes, isLoading: loadingDishes, isError, error, refetch } = useDiscoverFoodQuery(state, { skip: isChecking });
   const isLoading = isChecking || loadingDishes;
+  const data = useMemo(() => dishes?.filter((l) => delivers(l.restaurant)), [dishes, delivers]);
   const deals = useMemo(
     () =>
       (data ?? [])

@@ -60,7 +60,7 @@ export function CoverageVerdict({ result, address, lat, lng }: { result: Coverag
           <p className="mt-1 text-[13.5px] opacity-80">{result.message}</p>
           {result.status === "inside" && result.zone && (
             <div className="t-num mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[12.5px] opacity-85">
-              <span>Delivery {naira(result.zone.deliveryFee)}</span>
+              {result.pricing && <span>Delivery from {naira(result.pricing.baseFee)}</span>}
               <span>Service {naira(result.zone.serviceFee)}</span>
               {Number(result.zone.minimumOrder) > 0 && <span>Min. {naira(result.zone.minimumOrder)}</span>}
             </div>

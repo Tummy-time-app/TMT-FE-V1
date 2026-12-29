@@ -8,6 +8,7 @@ import { useProfile } from "@/lib/ProfileContext";
 import {
   useCheckCoverageMutation,
   useListAddressesQuery,
+  useUpdateAddressMutation,
   type CoverageResult,
 } from "@/features/discovery/discoveryApi";
 import { Modal } from "@/components/ds/Modal";
@@ -34,6 +35,10 @@ export function LocationSheet({ open, onClose }: { open: boolean; onClose: () =>
   const [pin, setPin] = useState<LatLng | null>(
     profile.address.lat && profile.address.lng ? { lat: profile.address.lat, lng: profile.address.lng } : null,
   );
+  const [updateAddress, { isLoading: savingPin }] = useUpdateAddressMutation();
+  const current = profile.address;
+  /** They typed or saved an address that isn’t on the map, so the fee can’t be worked out. */
+  const needsPin = !!current.line1 && current.lat === undefined;
   const [resolved, setResolved] = useState<{ line1: string; city: string } | null>(null);
   const [verdict, setVerdict] = useState<CoverageResult | null>(null);
 
@@ -53,7 +58,19 @@ export function LocationSheet({ open, onClose }: { open: boolean; onClose: () =>
 
   const choose = (line1: string, city: string, lat?: number, lng?: number, label: "Home" | "Work" | "Other" = "Other") => {
     updateProfile({ address: { label, line1, city, lat, lng } });
+    setPin(lat !== undefined && lng !== undefined ? { lat, lng } : null);
+    setResolved(null);
     void run(lat ?? null, lng ?? null, city);
+  };
+
+  /** Keeps the address as written and remembers where it is. */
+  const pinCurrent = async () => {
+    if (!pin) return;
+    updateProfile({ address: { ...current, lat: pin.lat, lng: pin.lng } });
+    const saved = addresses.find((a) => a.address === current.line1 && a.latitude === null);
+    // Only saves them doing it again next time, so the order can go ahead without it.
+    if (saved) await updateAddress({ id: saved.id, latitude: pin.lat, longitude: pin.lng }).unwrap().catch(() => undefined);
+    onClose();
   };
 
   return (
@@ -116,7 +133,11 @@ export function LocationSheet({ open, onClose }: { open: boolean; onClose: () =>
         </div>
 
         <div>
-          <p className="t-eyebrow mb-3">Or drop a pin</p>
+          {needsPin ? (
+            <p className="mb-3 text-[14px]">Mark <b>{current.line1}</b> on the map. Your delivery fee depends on how far it is from the store.</p>
+          ) : (
+            <p className="t-eyebrow mb-3">Or drop a pin</p>
+          )}
           <div className="overflow-hidden rounded-[18px] border hairline">
             <LocationPickerMap
               value={pin}
@@ -127,8 +148,8 @@ export function LocationSheet({ open, onClose }: { open: boolean; onClose: () =>
               onAddressResolved={(addr) => setResolved(addr)}
             />
           </div>
-          <div className="mt-3 flex items-center justify-between gap-3">
-            <p className="min-w-0 truncate text-[13.5px] text-mute">
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+            <p className={cn("min-w-0 truncate text-[13.5px] text-mute", needsPin ? "w-full" : "flex-1")}>
               {checking ? (
                 <span className="inline-flex items-center gap-2">
                   <Spinner size={14} /> Checking coverage…
@@ -141,8 +162,13 @@ export function LocationSheet({ open, onClose }: { open: boolean; onClose: () =>
                 "Tap the map or use your location"
               )}
             </p>
+            {needsPin && (
+              <button className="btn btn-primary btn-sm" disabled={!pin || savingPin} onClick={pinCurrent}>
+                {savingPin ? <Spinner size={14} /> : "It’s here"}
+              </button>
+            )}
             <button
-              className="btn btn-primary btn-sm"
+              className={cn("btn btn-sm", needsPin ? "btn-ghost" : "btn-primary")}
               disabled={!pin}
               onClick={() => {
                 if (!pin) return;
@@ -150,7 +176,7 @@ export function LocationSheet({ open, onClose }: { open: boolean; onClose: () =>
                 onClose();
               }}
             >
-              Use this spot
+              {needsPin ? "Deliver to this spot instead" : "Use this spot"}
             </button>
           </div>
           {verdict && verdict.status === "inside" && <Stamp status="inside" className="mt-3">Deliverable{verdict.zone ? ` in ${verdict.zone.name}` : ""}</Stamp>}

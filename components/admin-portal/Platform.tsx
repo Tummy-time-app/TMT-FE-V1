@@ -6,6 +6,8 @@ import {
   useCreateApprovalMutation,
   useCreateConfigMutation,
   useCreateZoneMutation,
+  useGetDeliveryPricingQuery,
+  useSaveDeliveryPricingMutation,
   useDeleteSynonymMutation,
   useDeleteZoneMutation,
   useGetConfigHistoryQuery,
@@ -21,6 +23,7 @@ import {
   type ZoneInput,
 } from "@/features/admin/governanceApi";
 import type { DeliveryZone } from "@/features/discovery/discoveryApi";
+import { feeForDistance, type DeliveryPricing } from "@/lib/deliveryFee";
 import { dateTime, naira, relativeTime } from "@/lib/format";
 import { normalizeApiError } from "@/lib/utils/apiError";
 import { cn } from "@/lib/utils/cn";
@@ -279,10 +282,11 @@ function ZoneEditor({ zone, state, onSaved, onClose }: { zone: DeliveryZone | nu
             <StateSelect value={d.state} onChange={(state) => set({ state })} />
           </div>
           <div className="grid grid-cols-3 gap-3">
-            <TextInput label="Delivery ₦" inputMode="numeric" className="t-num" value={d.deliveryFee} onChange={(e) => set({ deliveryFee: e.target.value.replace(/\D/g, "") })} />
+            <TextInput label="Flat delivery ₦" inputMode="numeric" className="t-num" value={d.deliveryFee} onChange={(e) => set({ deliveryFee: e.target.value.replace(/\D/g, "") })} />
             <TextInput label="Service ₦" inputMode="numeric" className="t-num" value={d.serviceFee} onChange={(e) => set({ serviceFee: e.target.value.replace(/\D/g, "") })} />
             <TextInput label="Min order ₦" inputMode="numeric" className="t-num" value={d.minimumOrder} onChange={(e) => set({ minimumOrder: e.target.value.replace(/\D/g, "") })} />
           </div>
+          <p className="-mt-2 text-[12.5px] text-mute">Flat delivery is only for stores that aren’t on the map yet. Everyone else is charged by distance.</p>
           <Select label="Status" value={d.status} onChange={(e) => set({ status: e.target.value as ZoneDraft["status"] })}>
             <option value="active">Active</option>
             <option value="temporarily_unavailable">Temporarily unavailable</option>
@@ -293,6 +297,60 @@ function ZoneEditor({ zone, state, onSaved, onClose }: { zone: DeliveryZone | nu
         </div>
       </div>
     </Modal>
+  );
+}
+
+const PRICE_FIELDS: { k: keyof DeliveryPricing; label: string }[] = [
+  { k: "baseFee", label: "Starting fee ₦" },
+  { k: "baseKm", label: "Covers the first (km)" },
+  { k: "perKmFee", label: "Each extra km ₦" },
+  { k: "maxKm", label: "Furthest delivery (km)" },
+];
+
+/** What delivery costs in one state, by distance from the store. */
+function DeliveryPrices({ state }: { state: string }) {
+  const { data, isError, refetch } = useGetDeliveryPricingQuery();
+  const [save, { isLoading }] = useSaveDeliveryPricingMutation();
+  const [draft, setDraft] = useState<Partial<Record<keyof DeliveryPricing, string>>>({});
+  const [error, setError] = useState<string | null>(null);
+  const toast = useToast();
+  if (isError) return <Notice tone="error" className="mb-6">We couldn’t load {state}’s delivery fees. <button className="font-semibold underline" onClick={refetch}>Try again</button></Notice>;
+  if (!data) return <div className="skel mb-6 h-44 rounded-[20px]" />;
+
+  const saved = data.pricing.find((p) => p.state === state) ?? data.defaults;
+  const text = (k: keyof DeliveryPricing) => draft[k] ?? String(saved[k]);
+  const next = Object.fromEntries(PRICE_FIELDS.map(({ k }) => [k, text(k).trim() === "" ? NaN : Number(text(k))])) as unknown as DeliveryPricing;
+  const problem = !PRICE_FIELDS.every(({ k }) => Number.isFinite(next[k])) ? "Fill in all four numbers." : next.maxKm <= 0 || next.maxKm < next.baseKm ? "The furthest delivery can’t be shorter than the distance the starting fee covers." : null;
+  const changed = PRICE_FIELDS.some(({ k }) => next[k] !== saved[k]);
+  const examples = problem ? [] : [...new Set([next.baseKm, 5, 10, 20, next.maxKm])].filter((km) => km >= next.baseKm && km <= next.maxKm).sort((a, b) => a - b);
+
+  return (
+    <form
+      className="panel mb-6 p-5"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        setError(null);
+        if (problem) return;
+        try {
+          await save({ state, ...next }).unwrap();
+          setDraft({});
+          toast.success(`${state} delivery fees saved`, "New orders use them straight away.");
+        } catch (err) {
+          setError(normalizeApiError(err as never).message);
+        }
+      }}
+    >
+      <h2 className="text-[20px]">Delivery fee in {state}</h2>
+      <p className="mt-1 text-[13.5px] text-mute">Customers pay by how far they are from the store. Riders’ pay follows, as a share of this fee.</p>
+      <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-[repeat(4,1fr)_auto] lg:items-end">
+        {PRICE_FIELDS.map(({ k, label }) => (
+          <TextInput key={k} label={label} inputMode="decimal" className="t-num" value={text(k)} onChange={(e) => setDraft((d) => ({ ...d, [k]: e.target.value.replace(/[^\d.]/g, "") }))} />
+        ))}
+        <button className="btn btn-accent" disabled={!changed || !!problem || isLoading}>{isLoading ? <Spinner size={14} /> : "Save fees"}</button>
+      </div>
+      {problem ? <p className="mt-3 text-[13px] text-pepper">{problem}</p> : <p className="t-num mt-3 text-[13px] text-mute">{examples.map((km) => `${km} km: ${naira(feeForDistance(km, next))}`).join("  ·  ")}</p>}
+      {error && <Notice tone="error" className="mt-3">{error}</Notice>}
+    </form>
   );
 }
 
@@ -311,7 +369,7 @@ export function ZonesView() {
 
   return (
     <div>
-      <AdminHeader title="Delivery zones" sub="Where customers can order, and what it costs." actions={<button className="btn btn-accent" onClick={() => setEdit({ zone: null })}><Icon name="plus" size={16} /> New zone</button>} />
+      <AdminHeader title="Delivery zones" sub="What delivery costs, and where customers can order." actions={<button className="btn btn-accent" onClick={() => setEdit({ zone: null })}><Icon name="plus" size={16} /> New zone</button>} />
       <div className="mb-6 flex flex-wrap gap-2">
         {states.map((x) => (
           <button key={x} className="chip" data-active={x === state || undefined} aria-pressed={x === state} onClick={() => setTab(x)}>
@@ -319,6 +377,7 @@ export function ZonesView() {
           </button>
         ))}
       </div>
+      <DeliveryPrices key={state} state={state} />
       {isLoading ? (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{[0, 1, 2].map((i) => <div key={i} className="skel h-44 rounded-[20px]" />)}</div>
       ) : zones.length === 0 ? (
@@ -335,8 +394,8 @@ export function ZonesView() {
                 <Stamp status={z.status}>{z.status.replace(/_/g, " ")}</Stamp>
               </div>
               <div className="ticket-tear" />
-              <div className="grid grid-cols-3 text-center">
-                {[{ k: "Delivery", v: z.deliveryFee }, { k: "Service", v: z.serviceFee }, { k: "Min order", v: z.minimumOrder }].map((x) => (
+              <div className="grid grid-cols-2 text-center">
+                {[{ k: "Service", v: z.serviceFee }, { k: "Min order", v: z.minimumOrder }].map((x) => (
                   <div key={x.k}><p className="t-num text-[16px] font-semibold">{naira(Number(x.v))}</p><p className="text-[11.5px] text-mute">{x.k}</p></div>
                 ))}
               </div>

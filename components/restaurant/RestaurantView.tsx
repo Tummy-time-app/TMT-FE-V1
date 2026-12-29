@@ -9,6 +9,7 @@ import { useDeliveryArea } from "@/features/discovery/useDeliveryArea";
 import { useGetMenuQuery, useGetRestaurantQuery } from "@/features/restaurants/restaurantsApi";
 import { useGetMenuDetailsQuery } from "@/features/discovery/discoveryApi";
 import type { MenuItem } from "@/features/restaurants/types";
+import { storePin } from "@/lib/deliveryFee";
 import { naira } from "@/lib/format";
 import { getErrorMessage } from "@/lib/utils/apiError";
 import { cn } from "@/lib/utils/cn";
@@ -83,15 +84,19 @@ export function RestaurantView({ restaurantId }: { restaurantId: string }) {
   if (isError || !r) return <ErrorState title="We couldn’t open this kitchen" message={getErrorMessage(error)} onRetry={refetch} />;
 
   const isOpen = r.isOpen && (!r.storeStatus || r.storeStatus === "OPEN");
-  const tooFar = !area.delivers(r);
+  const cantDeliver = !area.delivers(r);
+  const km = area.distanceKm(r);
+  const tooFar = area.isTooFar(r) && km !== null && !!area.pricing;
+  const fee = area.feeFor(r);
   const fav = isFavorite(r.id);
   const inCart = cart.restaurantId === r.id ? cart.entries : [];
   const cartQty = (id: string) => inCart.filter((e) => (e.item.baseId ?? e.item.id) === id).reduce((s, e) => s + e.qty, 0);
   const subtotal = inCart.reduce((s, e) => s + Number(e.item.price) * e.qty, 0);
   const prep = details?.effectivePrepTime;
   const rating = r.rating != null ? Number(r.rating) : null;
-  const lat = r.lat ?? null;
-  const lng = r.lng ?? null;
+  const pin = storePin(r);
+  const lat = pin?.lat ?? null;
+  const lng = pin?.lng ?? null;
 
   const share = async () => {
     const url = window.location.href;
@@ -138,9 +143,10 @@ export function RestaurantView({ restaurantId }: { restaurantId: string }) {
         </div>
       </Cover>
 
-      {tooFar && (
-        <Notice tone="warn" title={`${r.name} doesn’t deliver to ${area.state}`} className="mt-5">
-          {r.state ? `It’s in ${r.state}. ` : ""}Change your delivery address, or <Link href="/vendors/restaurants" className="font-semibold underline">see stores in {area.state}</Link>.
+      {cantDeliver && (
+        <Notice tone="warn" title={tooFar ? `${r.name} is too far from you` : `${r.name} doesn’t deliver to ${area.state}`} className="mt-5">
+          {tooFar ? `It’s about ${Math.round(km)} km away and only delivers within ${area.pricing?.maxKm} km. ` : r.state ? `It’s in ${r.state}. ` : ""}Change your delivery address, or{" "}
+          <Link href="/vendors/restaurants" className="font-semibold underline">see stores {tooFar ? "near you" : `in ${area.state}`}</Link>.
         </Notice>
       )}
 
@@ -149,7 +155,7 @@ export function RestaurantView({ restaurantId }: { restaurantId: string }) {
         {[
           { k: "Rating", v: rating && rating > 0 ? `★ ${rating.toFixed(1)}` : "New" },
           { k: "Prep time", v: prep ? `${prep}–${prep + 10} min` : "-" },
-          { k: "Menu", v: `${items.length} items` },
+          { k: "Delivery", v: cantDeliver ? "Not to you" : fee !== null ? `${naira(fee)}${km !== null ? `, ${km < 1 ? "under 1" : Math.round(km)} km` : ""}` : "By distance" },
           { k: "Status", v: isOpen ? "Taking orders" : "Not taking orders" },
         ].map((f) => (
           <div key={f.k} className="bg-chalk px-5 py-4">
@@ -309,7 +315,7 @@ export function RestaurantView({ restaurantId }: { restaurantId: string }) {
         detail={open ? detailById.get(open.id) : undefined}
         open={!!open}
         onClose={() => setOpen(null)}
-        unavailable={!isOpen ? "Kitchen is closed" : tooFar ? `Doesn’t deliver to ${area.state}` : null}
+        unavailable={!isOpen ? "Kitchen is closed" : tooFar ? "Too far from you" : cantDeliver ? `Doesn’t deliver to ${area.state}` : null}
         onAdd={(line, qty, note) => {
           const switching = cart.restaurantId && cart.restaurantId !== r.id;
           addItem(r.id, r.name, line, qty);

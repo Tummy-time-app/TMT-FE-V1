@@ -43,10 +43,10 @@ export function StorefrontDirectory({
   const area = useDeliveryArea();
   const { data: raw, isLoading: loadingStores, isError, error, refetch } = useListRestaurantsQuery(businessType ? { businessType } : undefined);
   const isLoading = loadingStores || area.isChecking;
-  const { state } = area;
+  const { state, delivers } = area;
   const data = useMemo(
-    () => (raw ?? []).filter((r) => (!state || r.state === state) && (!businessCategory || (r.businessCategory?.trim() || r.name) === businessCategory)),
-    [raw, businessCategory, state],
+    () => (raw ?? []).filter((r) => delivers(r) && (!businessCategory || (r.businessCategory?.trim() || r.name) === businessCategory)),
+    [raw, businessCategory, delivers],
   );
   const [q, setQ] = useState(params.get("q") ?? "");
   const [cuisine, setCuisine] = useState<string | null>(null);

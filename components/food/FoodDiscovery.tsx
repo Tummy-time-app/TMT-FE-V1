@@ -76,9 +76,10 @@ function DishCard({ l, featured = false }: { l: FoodListing; featured?: boolean 
 }
 
 export function FoodDiscovery() {
-  const { state, isChecking } = useDeliveryArea();
-  const { data, isLoading: loadingDishes, isError, error, refetch } = useDiscoverFoodQuery(state, { skip: isChecking });
+  const { state, delivers, isChecking } = useDeliveryArea();
+  const { data: dishes, isLoading: loadingDishes, isError, error, refetch } = useDiscoverFoodQuery(state, { skip: isChecking });
   const isLoading = isChecking || loadingDishes;
+  const data = useMemo(() => dishes?.filter((l) => delivers(l.restaurant)), [dishes, delivers]);
   const [q, setQ] = useState("");
   const [cuisine, setCuisine] = useState<string>("all");
   const [band, setBand] = useState<(typeof PRICE_BANDS)[number]["id"]>("all");

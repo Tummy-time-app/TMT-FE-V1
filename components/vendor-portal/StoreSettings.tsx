@@ -14,6 +14,9 @@ import { ImageField } from "@/components/ds/ImageField";
 import { PayoutAccount } from "@/components/account/PayoutAccount";
 import { StateSelect } from "@/components/ds/StateSelect";
 import { useToast } from "@/components/ds/Toast";
+import { storePin } from "@/lib/deliveryFee";
+import type { LatLng } from "@/components/maps/types";
+import { StorePin } from "./StorePin";
 import { useManagedStores } from "./useVendorGuard";
 
 const DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
@@ -27,7 +30,7 @@ const TYPES: { v: BusinessType; l: string }[] = [
 
 type Form = {
   name: string; businessType: BusinessType; businessCategory: string; ownerName: string; cuisine: string; description: string;
-  address: string; landmark: string; city: string; state: string; additionalDirections: string; phone: string; email: string;
+  address: string; landmark: string; city: string; state: string; pin: LatLng | null; additionalDirections: string; phone: string; email: string;
   logoUrl: string; coverImageUrl: string; averagePrepTime: string; minimumOrder: string; hours: Record<string, { open: boolean; from: string; to: string }>;
 };
 
@@ -44,7 +47,7 @@ function parseHours(h?: Record<string, string> | null) {
 function toForm(s: VendorRestaurant): Form {
   return {
     name: s.name, businessType: s.businessType ?? "restaurant", businessCategory: s.businessCategory ?? "", ownerName: s.ownerName ?? "", cuisine: s.cuisine ?? "",
-    description: s.description ?? "", address: s.address, landmark: s.landmark ?? "", city: s.city ?? "", state: s.state ?? "", additionalDirections: s.additionalDirections ?? "",
+    description: s.description ?? "", address: s.address, landmark: s.landmark ?? "", city: s.city ?? "", state: s.state ?? "", pin: storePin(s), additionalDirections: s.additionalDirections ?? "",
     phone: s.phone ?? "", email: s.email ?? "", logoUrl: s.logoUrl ?? "", coverImageUrl: s.coverImageUrl ?? s.imageUrl ?? "",
     averagePrepTime: s.averagePrepTime ? String(s.averagePrepTime) : "", minimumOrder: s.minimumOrder ? String(Number(s.minimumOrder)) : "", hours: parseHours(s.openingHours),
   };
@@ -150,7 +153,7 @@ export function StoreSettings({ storeId }: { storeId: string }) {
         id: storeId,
         patch: {
           name: f.name.trim(), businessType: f.businessType, businessCategory: f.businessCategory || undefined, ownerName: f.ownerName || undefined, cuisine: f.cuisine || undefined,
-          description: f.description || undefined, address: f.address.trim(), landmark: f.landmark || undefined, city: f.city || undefined, state: f.state || undefined,
+          description: f.description || undefined, address: f.address.trim(), landmark: f.landmark || undefined, city: f.city || undefined, state: f.state || undefined, latitude: f.pin?.lat, longitude: f.pin?.lng,
           additionalDirections: f.additionalDirections || undefined, phone: f.phone || undefined, email: f.email || undefined, logoUrl: f.logoUrl || undefined,
           coverImageUrl: f.coverImageUrl || undefined, averagePrepTime: f.averagePrepTime ? Number(f.averagePrepTime) : undefined,
           minimumOrder: f.minimumOrder ? Number(f.minimumOrder) : undefined, openingHours,
@@ -200,6 +203,8 @@ export function StoreSettings({ storeId }: { storeId: string }) {
           <TextInput label="City" value={f.city} onChange={(e) => set({ city: e.target.value })} />
           <StateSelect value={f.state} onChange={(state) => set({ state })} />
         </div>
+        {!storePin(store) && !f.pin && <Notice tone="warn" title="Your store isn’t on the map yet">Until it is, customers pay a flat delivery fee instead of one based on how close they are to you.</Notice>}
+        <StorePin value={f.pin} state={f.state} onChange={(pin) => set({ pin })} />
         <TextArea label="Directions for riders" rows={2} value={f.additionalDirections} onChange={(e) => set({ additionalDirections: e.target.value })} />
         <div className="grid gap-4 sm:grid-cols-2">
           <TextInput label="Phone" icon="phone" value={f.phone} onChange={(e) => set({ phone: e.target.value })} />

@@ -15,11 +15,11 @@ import { RestaurantCard, RestaurantCardSkeleton } from "./RestaurantCard";
 export function FavoritesView() {
   const mounted = useMounted();
   const { favorites } = useFavorites();
-  const { state, isChecking } = useDeliveryArea();
+  const { state, delivers, isChecking } = useDeliveryArea();
   const { data = [], isLoading: loadingStores, isError, error, refetch } = useListRestaurantsQuery(undefined);
   const isLoading = loadingStores || isChecking;
   const listed = useMemo(() => data.filter((r) => favorites.has(r.id)), [data, favorites]);
-  const saved = useMemo(() => listed.filter((r) => !state || r.state === state).sort((a, b) => Number(b.isOpen) - Number(a.isOpen)), [listed, state]);
+  const saved = useMemo(() => listed.filter(delivers).sort((a, b) => Number(b.isOpen) - Number(a.isOpen)), [listed, delivers]);
   const missing = mounted ? favorites.size - listed.length : 0;
   const elsewhere = listed.length - saved.length;
 
@@ -39,7 +39,7 @@ export function FavoritesView() {
           <Empty
             icon="heart"
             title={elsewhere > 0 ? `Nothing saved in ${state}` : "Nothing saved yet"}
-            body={elsewhere > 0 ? `Your saved places are in another state and don’t deliver to ${state}.` : "Find a place you love and tap the heart. It’ll be one tap away next time hunger strikes."}
+            body={elsewhere > 0 ? `Your saved places are too far away to deliver to your address.` : "Find a place you love and tap the heart. It’ll be one tap away next time hunger strikes."}
             action={<Link href="/vendors/restaurants" className="btn btn-primary">Browse kitchens <Icon name="arrowRight" size={16} /></Link>}
           />
         ) : (
@@ -47,7 +47,7 @@ export function FavoritesView() {
             <div className="grid gap-x-5 gap-y-9 sm:grid-cols-2 lg:grid-cols-3">
               {saved.map((r, i) => <RestaurantCard key={r.id} restaurant={r} index={i} />)}
             </div>
-            {elsewhere > 0 && <p className="mt-8 text-[13px] text-mute">{elsewhere} saved place{elsewhere === 1 ? " is" : "s are"} hidden because {elsewhere === 1 ? "it doesn’t" : "they don’t"} deliver to {state}.</p>}
+            {elsewhere > 0 && <p className="mt-8 text-[13px] text-mute">{elsewhere} saved place{elsewhere === 1 ? " is" : "s are"} hidden because {elsewhere === 1 ? "it doesn’t" : "they don’t"} deliver to your address.</p>}
             {missing > 0 && <p className="mt-8 text-[13px] text-mute">{missing} saved place{missing === 1 ? " is" : "s are"} no longer listed.</p>}
           </>
         )}

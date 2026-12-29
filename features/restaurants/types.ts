@@ -24,6 +24,9 @@ export interface Restaurant {
   /** Not in the backend doc's restaurant-service schema yet — added frontend-side for the map feature (components/maps/); absent means "no map to show." */
   lat?: number | null;
   lng?: number | null;
+  /** Where the store put itself on the map. Delivery is priced from here. */
+  latitude?: string | number | null;
+  longitude?: string | number | null;
   phone?: string | null;
   cuisine?: string | null;
   rating?: string | number | null;

@@ -18,6 +18,8 @@ export interface CartInput {
   items: CartLine[];
   promoCode?: string | null;
   zoneId?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
   deliveryAddress?: string | null;
   replaceCart?: boolean;
 }
@@ -25,6 +27,9 @@ export interface CartInput {
 export interface Quote {
   restaurant: { id: string; name: string; isOpen: boolean; storeStatus: string };
   zoneStatus: string;
+  /** Why this can’t be delivered to the chosen spot, if it can’t. */
+  deliveryProblem?: { code: "LOCATION_REQUIRED" | "OUTSIDE_DELIVERY_AREA" | "TOO_FAR"; message: string } | null;
+  distanceKm?: number | null;
   unavailableItems: string[];
   pricing: {
     subtotal: number;

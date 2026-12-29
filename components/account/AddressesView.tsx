@@ -68,6 +68,7 @@ function AddressEditor({ open, onClose, editing }: { open: boolean; onClose: () 
   const save = async () => {
     setError(null);
     if (d.address.trim().length < 5) return setError("Enter the street address.");
+    if (d.lat === null || d.lng === null) return setError("Mark it on the map. Your delivery fee depends on how far it is from the store.");
     if (d.phone.replace(/\D/g, "").length < 10) return setError("Add a phone number the rider can call.");
     const body = {
       label: d.label,
