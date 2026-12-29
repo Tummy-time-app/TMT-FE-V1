@@ -46,7 +46,6 @@ export interface VendorOnboardingDraft {
   verificationDocs?: Record<string, unknown>;
   bankCode?: string;
   bankAccountNumber?: string;
-  bankAccountName?: string;
   /** From confirmBankChange, when the change needs the emailed code. */
   bankChangeToken?: string;
   busyMode?: boolean;

@@ -195,14 +195,14 @@ function Wizard({ o }: { o: RiderOnboarding }) {
 
       {step === "payouts" && (
         <>
-          <StepHeader n={5} title="Where do your earnings go?" />
+          <StepHeader n={5} title="Where do your earnings go?" sub="Use an account in your own name. We check it with your bank." />
           <div className="space-y-4">
             <Select label="Bank" value={f.bankCode} onChange={(e) => set({ bankCode: e.target.value })}>
               <option value="">Choose your bank</option>
               {NIGERIAN_BANKS.map((b) => <option key={b.code} value={b.code}>{b.name}</option>)}
             </Select>
             <TextInput label="Account number" className="t-num tracking-[0.2em]" inputMode="numeric" maxLength={10} value={f.bankAccountNumber} onChange={(e) => set({ bankAccountNumber: e.target.value.replace(/\D/g, "") })} />
-            {o.bankVerified ? (
+            {o.bankVerified && o.bankCode === f.bankCode && o.bankAccountNumber === f.bankAccountNumber ? (
               <div className="flex items-center gap-3 rounded-[16px] bg-leaf p-4 text-paper"><Icon name="check" size={20} /><div><p className="text-[12px] opacity-70">Verified</p><p className="font-semibold">{o.bankAccountName}</p></div></div>
             ) : (
               <button

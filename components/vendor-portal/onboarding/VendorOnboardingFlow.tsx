@@ -302,7 +302,7 @@ function Wizard({ store }: { store: OnboardingRestaurant }) {
 
       {step === "payouts" && (
         <>
-          <StepHeader n={5} title="Where should we pay you?" sub="We confirm the account name with your bank before saving it." />
+          <StepHeader n={5} title="Where should we pay you?" sub="Use an account in your store’s name or your own. We check it with your bank." />
           <div className="space-y-4">
             <Select label="Bank" value={f.bankCode} onChange={(e) => { set({ bankCode: e.target.value }); setBankName(null); }}>
               <option value="">Choose your bank</option>
