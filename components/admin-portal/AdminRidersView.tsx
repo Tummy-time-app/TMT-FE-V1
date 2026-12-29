@@ -36,6 +36,7 @@ function Drawer({ r, onClose }: { r: AdminRider; onClose: () => void }) {
           <KV k="Email" v={r.email} mono />
           <KV k="Phone" v={r.phone} mono />
           <KV k="Vehicle" v={`${titleCase(r.vehicleType)}${r.plateNumber ? `, ${r.plateNumber}` : ""}`} />
+          <KV k="Type" v={r.employmentType === "company_supported" ? "Fleet-supported" : "Independent"} />
           <KV k="Rating" v={Number(r.rating).toFixed(1)} />
           <KV k="Joined" v={r.createdAt ? dateShort(r.createdAt) : "-"} />
         </div>

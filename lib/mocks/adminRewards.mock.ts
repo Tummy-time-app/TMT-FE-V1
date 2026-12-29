@@ -1,6 +1,5 @@
 import { mockDelay } from "@/lib/dev/devMode";
 import { getPlatformRewardsAggregate } from "./rewards.mock";
-import { getTotalRiderEarningsPaid } from "./riderEarnings.mock";
 import type { AdminRewardsSummary } from "@/features/admin/types";
 
 /**
@@ -13,5 +12,5 @@ import type { AdminRewardsSummary } from "@/features/admin/types";
  */
 export async function mockGetAdminRewardsSummary(): Promise<AdminRewardsSummary> {
   await mockDelay();
-  return { ...getPlatformRewardsAggregate(), totalRiderEarningsPaid: getTotalRiderEarningsPaid() };
+  return getPlatformRewardsAggregate();
 }

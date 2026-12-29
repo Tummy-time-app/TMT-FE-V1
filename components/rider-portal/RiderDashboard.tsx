@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo } from "react";
-import { useGetRiderEarningsHistoryQuery, useGetRiderEarningsSummaryQuery } from "@/features/rider/riderEarningsApi";
+import { useGetRiderEarningsQuery } from "@/features/rider/riderEarningsApi";
 import { useGetAvailableDeliveriesQuery } from "@/features/rider/riderOrdersApi";
 import { naira } from "@/lib/format";
 import { Icon } from "@/components/ds/Icon";
@@ -14,15 +14,15 @@ import { useRiderGuard } from "./useRiderGuard";
 
 export function RiderDashboard() {
   const { user, isAdmin, canSeeJobs: online, riderProfile: profile } = useRiderGuard();
-  const { data: summary } = useGetRiderEarningsSummaryQuery(user?.id ?? "", { skip: !user });
-  const { data: history = [] } = useGetRiderEarningsHistoryQuery(user?.id ?? "", { skip: !user });
+  const { data: earnings } = useGetRiderEarningsQuery(user?.id ?? "", { skip: !user });
+  const history = useMemo(() => earnings?.deliveries ?? [], [earnings]);
   const { data: jobs = [] } = useGetAvailableDeliveriesQuery(undefined, { skip: !online, pollingInterval: 20000 });
   const { ids } = useActiveJobs();
 
   const today = useMemo(() => {
     const d = new Date().toDateString();
-    const list = history.filter((h) => new Date(h.createdAt).toDateString() === d);
-    return { count: list.length, amount: list.reduce((s, h) => s + Number(h.amount), 0) };
+    const list = history.filter((h) => new Date(h.deliveredAt).toDateString() === d);
+    return { count: list.length, amount: list.reduce((s, h) => s + h.amount, 0) };
   }, [history]);
   const week = useMemo(() => {
     const days = Array.from({ length: 7 }, (_, i) => {
@@ -30,7 +30,7 @@ export function RiderDashboard() {
       d.setDate(d.getDate() - (6 - i));
       return d.toDateString();
     });
-    return days.map((d) => history.filter((h) => new Date(h.createdAt).toDateString() === d).reduce((s, h) => s + Number(h.amount), 0));
+    return days.map((d) => history.filter((h) => new Date(h.deliveredAt).toDateString() === d).reduce((s, h) => s + h.amount, 0));
   }, [history]);
 
   return (
@@ -57,9 +57,9 @@ export function RiderDashboard() {
       )}
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <Stat tone="accent" label="Today" value={naira(today.amount)} sub={`${today.count} deliveries`} icon="wallet" />
-        <Stat label="All-time earnings" value={summary ? naira(summary.totalEarnings) : "-"} icon="trend" spark={week.some(Boolean) ? week : undefined} />
-        <Stat label="Deliveries" value={summary?.completedDeliveries ?? "-"} icon="bike" />
+        <Stat tone="accent" label="Today" value={earnings ? naira(today.amount) : "-"} sub={`${today.count} ${today.count === 1 ? "delivery" : "deliveries"}`} icon="wallet" />
+        <Stat label="All-time earnings" value={earnings ? naira(earnings.total) : "-"} icon="trend" spark={week.some(Boolean) ? week : undefined} />
+        <Stat label="Deliveries" value={earnings?.deliveries.length ?? "-"} icon="bike" />
         <Stat label="Rating" value={profile ? Number(profile.rating).toFixed(1) : "-"} icon="star" sub={profile ? `${profile.vehicleType}${profile.plateNumber ? `, ${profile.plateNumber}` : ""}` : undefined} />
       </div>
     </div>

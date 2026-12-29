@@ -76,6 +76,8 @@ export interface Order {
   deliveryPin?: string | null;
   deliveredAt?: string | null;
   riderInfo?: RiderInfo | null;
+  /** Only sent to riders: what this job pays them. */
+  riderPay?: number | null;
   createdAt?: string;
   updatedAt?: string;
 }

@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Store payouts - Admin" };
 export default function Page() {
   return (
     <AdminPortalShell active="payouts">
-      <AdminPayoutsView />
+      <AdminPayoutsView kind="store" />
     </AdminPortalShell>
   );
 }

@@ -39,6 +39,8 @@ export interface AdminRider {
   phone: string;
   vehicleType: string;
   plateNumber?: string | null;
+  /** Sets their share of the delivery fee. */
+  employmentType?: "independent" | "company_supported";
   verificationStatus: "pending" | "verified" | "rejected";
   isOnline: boolean;
   rating: string | number;
@@ -49,7 +51,6 @@ export interface AdminRewardsSummary {
   totalCashbackIssued: number;
   totalWalletDeposits: number;
   totalWalletBalance: number;
-  totalRiderEarningsPaid: number;
   loyaltyPointsOutstanding: number;
   freeDeliveriesEarned: number;
   freeDeliveriesUsed: number;
