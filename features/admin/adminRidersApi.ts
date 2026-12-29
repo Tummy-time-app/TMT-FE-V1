@@ -2,7 +2,7 @@ import { baseApi } from "@/store/api/baseApi";
 import { isDevMode } from "@/lib/dev/devMode";
 import { toQueryError } from "@/lib/utils/apiError";
 import { mockListRiders, mockVerifyRider } from "@/lib/mocks/adminRiders.mock";
-import type { AdminRider, Paginated } from "./types";
+import type { AdminRider, Paginated, Pagination } from "./types";
 
 /** TMT-BE-V1's user-service adminRoutes.ts (mounted at /api/admin/riders). Shares no tag with the rider's own RiderProfile query — different shape (joined + paginated) and different consumer. */
 export const adminRidersApi = baseApi.injectEndpoints({
@@ -13,7 +13,8 @@ export const adminRidersApi = baseApi.injectEndpoints({
           if (isDevMode) return { data: await mockListRiders(page, limit) };
           const result = await fetchWithBQ(`/api/admin/riders?page=${page}&limit=${limit}`);
           if (result.error) return { error: result.error };
-          return { data: result.data as Paginated<AdminRider> };
+          const { riders, pagination } = result.data as { riders: AdminRider[]; pagination: Pagination };
+          return { data: { data: riders, pagination } };
         } catch (error) {
           return { error: toQueryError(error) };
         }
