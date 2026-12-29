@@ -29,6 +29,7 @@ function receiptRows(receipt: Receipt, order: Order): [label: string, value: str
     ["Status", status],
     ["Paid with", METHOD[receipt.method] ?? titleCase(receipt.method)],
   ];
+  if (Number(order.vatAmount) > 0) rows.push(["VAT included in total", nairaExact(order.vatAmount)]);
   if (receipt.walletPortion > 0 && receipt.gatewayPortion > 0) {
     rows.push(["From wallet", nairaExact(receipt.walletPortion)]);
     rows.push([receipt.method === "wallet_plus_transfer" ? "By transfer" : "By card", nairaExact(receipt.gatewayPortion)]);

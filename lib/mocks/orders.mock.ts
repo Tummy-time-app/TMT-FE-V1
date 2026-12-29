@@ -82,6 +82,7 @@ export async function mockCreateOrder(payload: MockOrderInput): Promise<Order> {
     subtotalAmount: payload.subtotalAmount,
     deliveryFee: payload.deliveryFee,
     serviceFee: payload.serviceFee,
+    vatAmount: payload.vatAmount,
     totalAmount: String(payload.totalAmount),
     expectedCashback: computeCashback(payload.subtotalAmount),
     paymentMethod: "wallet",

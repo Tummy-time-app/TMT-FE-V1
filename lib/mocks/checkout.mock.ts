@@ -14,6 +14,7 @@ export interface MockCartPreview {
 
 const DELIVERY_FEE = 1000;
 const SERVICE_FEE = 1000;
+const VAT_RATE_PCT = 7.5;
 
 let saved: { cart: CartInput; preview: MockCartPreview[]; quote: Quote } | null = null;
 const settled = new Map<string, CheckoutResult>();
@@ -21,6 +22,8 @@ const receipts = new Map<string, Receipt>();
 
 export async function mockSaveCart(cart: CartInput, preview: MockCartPreview[]): Promise<Quote> {
   const subtotal = cart.items.reduce((sum, line, i) => sum + preview[i].unitPrice * line.quantity, 0);
+  const taxable = subtotal + DELIVERY_FEE + SERVICE_FEE;
+  const vatAmount = Math.round(taxable * VAT_RATE_PCT) / 100;
   const quote: Quote = {
     restaurant: { id: cart.restaurantId, name: "", isOpen: true, storeStatus: "OPEN" },
     zoneStatus: "active",
@@ -30,7 +33,9 @@ export async function mockSaveCart(cart: CartInput, preview: MockCartPreview[]):
       discountAmount: 0,
       deliveryFee: DELIVERY_FEE,
       serviceFee: SERVICE_FEE,
-      totalAmount: subtotal + DELIVERY_FEE + SERVICE_FEE,
+      vatRatePct: VAT_RATE_PCT,
+      vatAmount,
+      totalAmount: taxable + vatAmount,
       expectedCashback: computeCashback(subtotal),
       minimumOrder: 0,
       minimumOrderShortfall: 0,
@@ -62,6 +67,7 @@ export async function mockCheckout(userId: string, input: Omit<CheckoutInput, "i
     subtotalAmount: quote.pricing.subtotal,
     deliveryFee: quote.pricing.deliveryFee,
     serviceFee: quote.pricing.serviceFee,
+    vatAmount: quote.pricing.vatAmount ?? 0,
     totalAmount: total,
     walletPortion,
     paymentReference: reference,

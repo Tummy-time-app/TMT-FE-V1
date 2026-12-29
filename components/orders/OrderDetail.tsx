@@ -210,6 +210,7 @@ export function OrderDetail({ orderId }: { orderId: string }) {
               {Number(order.discountAmount) > 0 && <div className="flex justify-between text-leaf"><span>Discount</span><span className="t-num">−{nairaExact(order.discountAmount)}</span></div>}
               {Number(order.deliveryFee) > 0 && <div className="flex justify-between text-mute"><span>Delivery</span><span className="t-num">{nairaExact(order.deliveryFee)}</span></div>}
               {Number(order.serviceFee) > 0 && <div className="flex justify-between text-mute"><span>Service fee</span><span className="t-num">{nairaExact(order.serviceFee)}</span></div>}
+              {Number(order.vatAmount) > 0 && <div className="flex justify-between text-mute"><span>VAT</span><span className="t-num">{nairaExact(order.vatAmount)}</span></div>}
               <div className="flex justify-between text-mute"><span>Payment</span><span>{paymentLabel(order)}{order.paymentStatus ? `, ${order.paymentStatus}` : ""}</span></div>
             </div>
             <div className="mt-3 flex items-baseline justify-between">

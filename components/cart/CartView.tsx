@@ -443,6 +443,7 @@ export function CartView() {
                 {quote.pricing.discountAmount > 0 && <div className="flex justify-between text-leaf"><span>{quote.promotionApplied?.name ?? "Discount"}</span><span className="t-num">−{nairaExact(quote.pricing.discountAmount)}</span></div>}
                 <div className="flex justify-between"><span>Delivery</span><span className="t-num">{quote.pricing.deliveryFee ? nairaExact(quote.pricing.deliveryFee) : "Free"}</span></div>
                 <div className="flex justify-between"><span>Service fee</span><span className="t-num">{nairaExact(quote.pricing.serviceFee)}</span></div>
+                {!!quote.pricing.vatAmount && <div className="flex justify-between"><span>VAT ({quote.pricing.vatRatePct}%)</span><span className="t-num">{nairaExact(quote.pricing.vatAmount)}</span></div>}
               </>
             )}
           </div>
@@ -459,7 +460,7 @@ export function CartView() {
               <span className="t-num font-semibold">+{naira(quote.pricing.expectedCashback)}</span>
             </div>
           ) : (
-            !isAuthenticated && <p className="mt-2 text-[13px] text-mute">Delivery and service fees show once you sign in.</p>
+            !isAuthenticated && <p className="mt-2 text-[13px] text-mute">Delivery, service fee and VAT show once you sign in.</p>
           )}
           {current?.error && (
             <Notice tone="error" className="mt-4">

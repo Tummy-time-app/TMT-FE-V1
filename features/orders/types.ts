@@ -58,6 +58,7 @@ export interface Order {
   discountAmount?: string | number | null;
   deliveryFee?: string | number | null;
   serviceFee?: string | number | null;
+  vatAmount?: string | number | null;
   totalAmount: string | number;
   expectedCashback?: string | number | null;
   /** Added alongside TMT-BE-V1's rewards-service integration — see features/rewards/. */
@@ -85,6 +86,7 @@ export interface MockOrderInput {
   subtotalAmount: number;
   deliveryFee: number;
   serviceFee: number;
+  vatAmount: number;
   totalAmount: number;
   walletPortion: number;
   paymentReference: string;
