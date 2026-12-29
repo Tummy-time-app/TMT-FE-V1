@@ -196,6 +196,7 @@ export function CartView() {
           reference: result.payment.reference,
           amount: Number(result.payment.gatewayPortion),
           virtualAccount: result.virtualAccount,
+          authorizationUrl: result.authorizationUrl,
         });
         if (result.authorizationUrl) goToGateway(result.authorizationUrl);
       } else {

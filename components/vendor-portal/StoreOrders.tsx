@@ -21,6 +21,7 @@ import { Empty, Spinner, Stamp } from "@/components/ds/Feedback";
 import { Modal } from "@/components/ds/Modal";
 import { Select, TextArea } from "@/components/ds/Form";
 import { useToast } from "@/components/ds/Toast";
+import { useVendorGuard } from "./useVendorGuard";
 
 const LIVE: { id: VendorOrderTab; label: string; hint: string }[] = [
   { id: "new", label: "New", hint: "Accept or decline" },
@@ -60,6 +61,8 @@ function Ticket({ order, storeId, tab }: { order: Order; storeId: string; tab: V
   const [declining, setDeclining] = useState(false);
   const [reason, setReason] = useState(REASONS[0].value);
   const [note, setNote] = useState("");
+  const { canWorkOrders } = useVendorGuard();
+  const actionable = canWorkOrders && isPrepaid(order);
   const age = useAge(order.createdAt);
   const urgent = tab === "new" && age >= 5;
 
@@ -76,7 +79,7 @@ function Ticket({ order, storeId, tab }: { order: Order; storeId: string; tab: V
     <article className={cn("ticket reveal p-4", urgent && "ring-2 ring-pepper")} data-shown>
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="t-num text-[15px] font-bold">#{shortId(order.id)}</p>
+          <p className="t-num text-[15px] font-bold">{shortId(order.id)}</p>
           <p className={cn("t-num text-[12px]", urgent ? "font-semibold text-pepper" : "text-mute")}>
             {order.createdAt ? `${timeOnly(order.createdAt)}, ${age} min ago` : ""}
           </p>
@@ -104,10 +107,10 @@ function Ticket({ order, storeId, tab }: { order: Order; storeId: string; tab: V
       {!isPrepaid(order) && (
         <p className="mt-3 rounded-[12px] bg-palm/20 p-3 text-[13px]">This order hasn’t been paid for. Don’t prepare or hand it over.</p>
       )}
-      {tab === "new" && !isPrepaid(order) && (
+      {tab === "new" && canWorkOrders && !isPrepaid(order) && (
         <button className="btn btn-ghost btn-sm btn-block mt-3" onClick={() => setDeclining(true)}>Decline</button>
       )}
-      {tab === "new" && isPrepaid(order) && (
+      {tab === "new" && actionable && (
         <div className="mt-4 space-y-2">
           <div className="flex flex-wrap gap-1">
             {PREP.map((p) => (
@@ -122,12 +125,12 @@ function Ticket({ order, storeId, tab }: { order: Order; storeId: string; tab: V
           </div>
         </div>
       )}
-      {tab === "preparing" && isPrepaid(order) && (
+      {tab === "preparing" && actionable && (
         <button className="btn btn-primary btn-sm btn-block mt-4" disabled={r.isLoading} onClick={() => run(() => ready({ id: order.id, restaurantId: storeId }).unwrap(), "Marked ready")}>
           {r.isLoading ? <Spinner size={14} /> : <><Icon name="bag" size={15} /> Packed & ready</>}
         </button>
       )}
-      {tab === "ready" && isPrepaid(order) && (
+      {tab === "ready" && actionable && (
         <button className="btn btn-primary btn-sm btn-block mt-4" disabled={h.isLoading} onClick={() => run(() => handover({ id: order.id, restaurantId: storeId }).unwrap(), "Handed to rider")}>
           {h.isLoading ? <Spinner size={14} /> : <><Icon name="bike" size={15} /> Handed to rider</>}
         </button>
@@ -137,7 +140,7 @@ function Ticket({ order, storeId, tab }: { order: Order; storeId: string; tab: V
         open={declining}
         onClose={() => setDeclining(false)}
         size="sm"
-        eyebrow={`Order #${shortId(order.id)}`}
+        eyebrow={`Order ${shortId(order.id)}`}
         title="Decline this order?"
         footer={
           <button
@@ -203,7 +206,7 @@ function History({ storeId, tab }: { storeId: string; tab: VendorOrderTab }) {
         <tbody>
           {data.map((o) => (
             <tr key={o.id}>
-              <td className="t-num font-semibold">#{shortId(o.id)}</td>
+              <td className="t-num font-semibold">{shortId(o.id)}</td>
               <td className="text-mute" title={o.createdAt ? dateTime(o.createdAt) : ""}>{o.createdAt ? relativeTime(o.createdAt) : "-"}</td>
               <td className="max-w-[280px] truncate">{o.items.map((i) => `${i.quantity}× ${itemLabel(i)}`).join(", ")}</td>
               <td className="text-mute">{paymentLabel(o)}</td>

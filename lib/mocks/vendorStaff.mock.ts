@@ -1,12 +1,11 @@
 import { mockDelay } from "@/lib/dev/devMode";
-import type { StaffMember } from "@/features/vendor/types";
+import type { NewStaffMember, StaffMember } from "@/features/vendor/types";
 
 /**
  * ═══════════════════════════════════════════════════════════════════════
  * DEVELOPMENT MOCK — not a production code path.
  *
- * Only list/remove are wired up (see StaffMember's doc comment for why
- * there's no "add" here) — so, like vendorReviews.mock.ts, this lazily
+ * Like vendorReviews.mock.ts, this lazily
  * seeds a couple of sample staff rows per restaurantId on first read
  * (persisted to localStorage) so there's actually something to see/remove
  * in dev mode, rather than a permanently empty list.
@@ -51,6 +50,15 @@ export async function mockGetStaff(restaurantId: string): Promise<StaffMember[]>
     save(all);
   }
   return staff;
+}
+
+export async function mockAddStaff({ restaurantId, name, email, role }: NewStaffMember): Promise<StaffMember> {
+  await mockDelay();
+  const all = load();
+  const member = { id: crypto.randomUUID(), userId: crypto.randomUUID(), restaurantId, name, email, role };
+  all[restaurantId] = [...(all[restaurantId] ?? []), member];
+  save(all);
+  return member;
 }
 
 export async function mockRemoveStaff(id: string): Promise<{ message: string }> {

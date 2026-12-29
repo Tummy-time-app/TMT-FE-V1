@@ -4,9 +4,8 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useState } from "react";
 import { useAuth } from "@/features/auth/hooks";
-import { useGetOrderQuery } from "@/features/orders/ordersApi";
 import { useGetRestaurantQuery } from "@/features/restaurants/restaurantsApi";
-import { useCompleteDeliveryMutation, useConfirmPickupMutation, useMarkRiderArrivedMutation } from "@/features/rider/riderOrdersApi";
+import { useCompleteDeliveryMutation, useConfirmPickupMutation, useGetDeliveryQuery, useMarkRiderArrivedMutation } from "@/features/rider/riderOrdersApi";
 import { shortId } from "@/lib/format";
 import { normalizeApiError } from "@/lib/utils/apiError";
 import { isPrepaid, itemLabel } from "@/features/orders/display";
@@ -38,7 +37,7 @@ export function RiderDeliveryDetail({ orderId }: { orderId: string }) {
   const { user } = useAuth();
   const toast = useToast();
   const { remove } = useActiveJobs();
-  const { data: o, isLoading } = useGetOrderQuery(orderId, { pollingInterval: 15000 });
+  const { data: o, isLoading } = useGetDeliveryQuery(orderId, { pollingInterval: 15000 });
   const { data: r } = useGetRestaurantQuery(o?.restaurantId ?? "", { skip: !o });
   const [arrived, a] = useMarkRiderArrivedMutation();
   const [pickup, p] = useConfirmPickupMutation();
@@ -98,7 +97,7 @@ export function RiderDeliveryDetail({ orderId }: { orderId: string }) {
       <div className="space-y-4">
         <div className="ticket p-6">
           <div className="flex items-center justify-between">
-            <span className="t-num text-[13px] text-mute">Job #{shortId(o.id)}</span>
+            <span className="t-num text-[13px] text-mute">Job {shortId(o.id)}</span>
             {dist != null && <span className="t-num text-[13px] font-bold">{dist.toFixed(1)} km trip</span>}
           </div>
           <div className="mt-4 space-y-4">

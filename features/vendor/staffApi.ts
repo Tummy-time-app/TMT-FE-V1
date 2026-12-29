@@ -1,13 +1,10 @@
 import { baseApi } from "@/store/api/baseApi";
 import { isDevMode } from "@/lib/dev/devMode";
 import { toQueryError } from "@/lib/utils/apiError";
-import { mockGetStaff, mockRemoveStaff } from "@/lib/mocks/vendorStaff.mock";
-import type { StaffMember } from "./types";
+import { mockAddStaff, mockGetStaff, mockRemoveStaff } from "@/lib/mocks/vendorStaff.mock";
+import type { NewStaffMember, StaffMember } from "./types";
 
-/**
- * TMT-BE-V1's user-service vendorRoutes.ts, `/api/v1/vendor/staff`. Only list/
- * remove — see StaffMember's doc comment for why "add" isn't built.
- */
+/** TMT-BE-V1's user-service vendorRoutes.ts, `/api/v1/vendor/staff`. */
 export const staffApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
     getStaff: builder.query<StaffMember[], string>({
@@ -25,6 +22,20 @@ export const staffApi = baseApi.injectEndpoints({
         result
           ? [...result.map((s) => ({ type: "VendorStaff" as const, id: s.id })), { type: "VendorStaff", id: restaurantId }]
           : [{ type: "VendorStaff", id: restaurantId }],
+    }),
+
+    addStaff: builder.mutation<StaffMember, NewStaffMember>({
+      queryFn: async (member, _api, _extra, fetchWithBQ) => {
+        try {
+          if (isDevMode) return { data: await mockAddStaff(member) };
+          const result = await fetchWithBQ({ url: "/api/v1/vendor/staff", method: "POST", body: member });
+          if (result.error) return { error: result.error };
+          return { data: (result.data as { staffMember: StaffMember }).staffMember };
+        } catch (error) {
+          return { error: toQueryError(error) };
+        }
+      },
+      invalidatesTags: (_result, _error, { restaurantId }) => [{ type: "VendorStaff", id: restaurantId }],
     }),
 
     /** `restaurantId` travels for cache-invalidation only — same precedent as vendorOrdersApi.ts. */
@@ -45,4 +56,4 @@ export const staffApi = baseApi.injectEndpoints({
   overrideExisting: false,
 });
 
-export const { useGetStaffQuery, useRemoveStaffMutation } = staffApi;
+export const { useGetStaffQuery, useAddStaffMutation, useRemoveStaffMutation } = staffApi;

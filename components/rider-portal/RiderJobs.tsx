@@ -31,7 +31,7 @@ function JobCard({ o, r, onAccept, busy }: { o: Order; r?: Restaurant; onAccept:
   return (
     <article className="ticket reveal flex flex-col p-5" data-shown>
       <div className="flex items-start justify-between">
-        <span className="t-num text-[13px] text-mute">#{shortId(o.id)}, {o.createdAt ? relativeTime(o.createdAt) : ""}</span>
+        <span className="t-num text-[13px] text-mute">{shortId(o.id)}, {o.createdAt ? relativeTime(o.createdAt) : ""}</span>
         {dist != null && <span className="t-num rounded-full bg-[var(--accent-soft)] px-2.5 py-1 text-[12.5px] font-bold">{dist.toFixed(1)} km</span>}
       </div>
       <ol className="relative mt-4 space-y-4 border-l-2 border-dashed border-paper-3 pl-5">
@@ -122,7 +122,7 @@ export function ActiveJobLink({ id }: { id: string }) {
   return (
     <Link href={`/rider/deliveries/${id}`} className="panel lift flex items-center gap-4 p-4">
       <span className="grid size-11 place-items-center rounded-full bg-[var(--accent)] text-[var(--accent-ink)]"><Icon name="navigation" size={18} /></span>
-      <span className="flex-1"><span className="block font-semibold">Job #{shortId(id)}</span><span className="text-[13px] text-mute">Tap to continue</span></span>
+      <span className="flex-1"><span className="block font-semibold">Job {shortId(id)}</span><span className="text-[13px] text-mute">Tap to continue</span></span>
       <Icon name="chevronRight" size={16} className="text-mute-2" />
     </Link>
   );

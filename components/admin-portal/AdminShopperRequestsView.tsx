@@ -39,7 +39,7 @@ function Card({ r }: { r: ShopperRequest }) {
         {r.budget ? <span className="t-num text-[13px] font-semibold">≤{naira(Number(r.budget))}</span> : null}
       </div>
       <p className="mt-2 truncate text-[12.5px] text-mute">{r.deliveryAddress}</p>
-      <p className="t-num mt-1 text-[11.5px] text-mute-2">#{shortId(r.id)}, {r.createdAt ? relativeTime(r.createdAt) : ""}</p>
+      <p className="t-num mt-1 text-[11.5px] text-mute-2">{shortId(r.id)}, {r.createdAt ? relativeTime(r.createdAt) : ""}</p>
       {r.status === "submitted" && (
         <div className="mt-3 flex gap-2">
           <input className="input !h-9 text-[13px]" placeholder="Shopper name" value={name} onChange={(e) => setName(e.target.value)} />

@@ -22,7 +22,7 @@ function Drawer({ o, onClose }: { o: Order; onClose: () => void }) {
   const [next, setNext] = useState<OrderStatus>(o.status);
   const toast = useToast();
   return (
-    <Modal open side onClose={onClose} eyebrow={`Order #${shortId(o.id)}`} title={naira(Number(o.totalAmount))}>
+    <Modal open side onClose={onClose} eyebrow={`Order ${shortId(o.id)}`} title={naira(Number(o.totalAmount))}>
       <div className="space-y-6">
         <Stamp status={o.status}>{ORDER_STATUS_META[o.status]?.label}</Stamp>
         <div className="space-y-2">
@@ -91,7 +91,7 @@ export function AdminOrdersView() {
             <tbody>
               {data?.data.map((o) => (
                 <tr key={o.id} className="cursor-pointer" onClick={() => setOpen(o)}>
-                  <td className="t-num font-semibold">#{shortId(o.id)}</td>
+                  <td className="t-num font-semibold">{shortId(o.id)}</td>
                   <td className="text-mute">{o.createdAt ? relativeTime(o.createdAt) : "-"}</td>
                   <td className="max-w-[260px] truncate">{o.items.map((i) => `${i.quantity}× ${i.name}`).join(", ")}</td>
                   <td className="text-mute">{paymentLabel(o)}</td>

@@ -93,7 +93,7 @@ export function AdminDashboard() {
               <tbody>
                 {orders.data.data.map((o) => (
                   <tr key={o.id}>
-                    <td className="t-num font-semibold">#{shortId(o.id)}</td>
+                    <td className="t-num font-semibold">{shortId(o.id)}</td>
                     <td className="text-mute">{o.createdAt ? relativeTime(o.createdAt) : "-"}</td>
                     <td><Stamp status={o.status}>{ORDER_STATUS_META[o.status]?.label}</Stamp></td>
                     <td className="t-num text-right font-semibold">{naira(Number(o.totalAmount))}</td>
