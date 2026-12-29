@@ -70,6 +70,8 @@ export function RiderPortalShell({ active, children }: { active: RiderSection; c
   const verified = isAdmin || riderProfile?.verificationStatus === "verified";
   const { data: jobs = [] } = useGetAvailableDeliveriesQuery(undefined, { skip: !canSeeJobs || !verified, pollingInterval: 20000 });
   const { data: myJobs = [] } = useGetActiveDeliveriesQuery(undefined, { skip: !isRider || !verified, pollingInterval: 20000 });
+  // Everything on the Delivery jobs page: accepted, and still on offer.
+  const jobCount = new Set([...myJobs, ...(canSeeJobs ? jobs : [])].map((o) => o.id)).size;
   useLocationBeacon(user?.id, online && verified);
 
   useEffect(() => {
@@ -88,8 +90,8 @@ export function RiderPortalShell({ active, children }: { active: RiderSection; c
       nav={[
         {
           items: [
-            { href: "/rider", label: "Today", icon: "home", exact: true, badge: myJobs.length || null },
-            { href: "/rider/deliveries", label: "Delivery jobs", icon: "bike", badge: canSeeJobs ? jobs.length || null : null },
+            { href: "/rider", label: "Today", icon: "home", exact: true },
+            { href: "/rider/deliveries", label: "Delivery jobs", icon: "bike", badge: jobCount || null },
           ],
         },
         {

@@ -1,16 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo } from "react";
-import { useAcceptDeliveryMutation, useGetAvailableDeliveriesQuery } from "@/features/rider/riderOrdersApi";
+import { useMemo, type ReactNode } from "react";
+import { useAcceptDeliveryMutation, useGetActiveDeliveriesQuery, useGetAvailableDeliveriesQuery } from "@/features/rider/riderOrdersApi";
 import { useListRestaurantsQuery } from "@/features/restaurants/restaurantsApi";
 import type { Order } from "@/features/orders/types";
 import type { Restaurant } from "@/features/restaurants/types";
 import { ORDER_STATUS_META } from "@/features/orders/statusMeta";
 import { nairaExact, relativeTime, shortId } from "@/lib/format";
 import { normalizeApiError } from "@/lib/utils/apiError";
+import { cn } from "@/lib/utils/cn";
 import { Icon } from "@/components/ds/Icon";
-import { Empty, Spinner } from "@/components/ds/Feedback";
+import { Empty, ErrorState, Spinner } from "@/components/ds/Feedback";
 import { useToast } from "@/components/ds/Toast";
 import { OnlineToggle } from "./RiderPortalShell";
 import { useRiderGuard } from "./useRiderGuard";
@@ -25,11 +26,23 @@ export function km(a?: { lat?: number | null; lng?: number | null } | null, b?: 
   return 2 * R * Math.asin(Math.sqrt(x));
 }
 
-function JobCard({ o, r, onAccept, busy }: { o: Order; r?: Restaurant; onAccept: () => void; busy: boolean }) {
+/** Where an accepted job has got to. The one being delivered now comes first. */
+const STAGE: Partial<Record<Order["status"], { rank: number; label: string; action: string }>> = {
+  out_for_delivery: { rank: 0, label: "Delivering now", action: "Continue delivery" },
+  picked_up: { rank: 0, label: "Delivering now", action: "Continue delivery" },
+  rider_arrived: { rank: 1, label: "At the kitchen", action: "Collect order" },
+  ready_for_pickup: { rank: 2, label: "Not started", action: "Start delivery" },
+};
+const rank = (o: Order) => STAGE[o.status]?.rank ?? 3;
+
+/** With `onAccept`, a job still on offer. Without it, one this rider has accepted. */
+function JobCard({ o, r, onAccept, busy }: { o: Order; r?: Restaurant; onAccept?: () => void; busy?: boolean }) {
+  const stage = STAGE[o.status];
   const dist = km(r ? { lat: r.lat, lng: r.lng } : null, { lat: o.deliveryLat, lng: o.deliveryLng });
   const items = o.items.reduce((s, i) => s + i.quantity, 0);
   return (
-    <article className="ticket reveal flex flex-col p-5" data-shown>
+    <article className={cn("ticket reveal flex flex-col p-5", !onAccept && rank(o) === 0 && "ring-2 ring-[var(--accent)]")} data-shown>
+      {!onAccept && <p className="mb-3 text-[13px] font-semibold text-[var(--accent-deep)]">{stage?.label}</p>}
       <div className="flex items-start justify-between">
         <span className="t-num text-[13px] text-mute">{shortId(o.id)}, {o.createdAt ? relativeTime(o.createdAt) : ""}</span>
         {dist != null && <span className="t-num rounded-full bg-[var(--accent-soft)] px-2.5 py-1 text-[12.5px] font-bold">{dist.toFixed(1)} km</span>}
@@ -52,7 +65,11 @@ function JobCard({ o, r, onAccept, busy }: { o: Order; r?: Restaurant; onAccept:
         <span className="text-mute">{items} item{items === 1 ? "" : "s"}, prepaid</span>
         {o.riderPay != null && <span>You earn <strong className="t-num text-[17px]">{nairaExact(o.riderPay)}</strong></span>}
       </div>
-      <button className="btn btn-accent btn-block mt-4" disabled={busy} onClick={onAccept}>{busy ? <Spinner size={16} /> : <>Accept job <Icon name="arrowRight" size={16} /></>}</button>
+      {onAccept ? (
+        <button className="btn btn-accent btn-block mt-4" disabled={busy} onClick={onAccept}>{busy ? <Spinner size={16} /> : <>Accept job <Icon name="arrowRight" size={16} /></>}</button>
+      ) : (
+        <Link href={`/rider/deliveries/${o.id}`} className="btn btn-primary btn-block mt-4">{stage?.action ?? "Open"} <Icon name="arrowRight" size={16} /></Link>
+      )}
     </article>
   );
 }
@@ -61,58 +78,81 @@ export function RiderDeliveriesList() {
   const router = useRouter();
   const toast = useToast();
   const { user, isAdmin, canSeeJobs: online, riderProfile: profile } = useRiderGuard();
-  const { data = [], isLoading, isFetching } = useGetAvailableDeliveriesQuery(undefined, { skip: !online, pollingInterval: 15000 });
+  const { data: open, isLoading, isFetching, isError, error, refetch } = useGetAvailableDeliveriesQuery(undefined, { skip: !online, pollingInterval: 15000, refetchOnMountOrArgChange: true });
+  const active = useGetActiveDeliveriesQuery(undefined, { skip: !user, pollingInterval: 15000, refetchOnMountOrArgChange: true });
+  const mine = useMemo(() => [...(active.data ?? [])].sort((a, b) => rank(a) - rank(b)), [active.data]);
+  // Just accepted: it can be in both lists until the next refresh.
+  const available = useMemo(() => (open ?? []).filter((o) => !mine.some((m) => m.id === o.id)), [open, mine]);
   const { data: restaurants = [] } = useListRestaurantsQuery(undefined);
   const byId = useMemo(() => new Map(restaurants.map((r) => [r.id, r])), [restaurants]);
   const [accept, { isLoading: accepting, originalArgs }] = useAcceptDeliveryMutation();
 
-  if (!online)
-    return (
-      <div className="grid min-h-[60vh] place-items-center text-center">
-        <div>
-          <span className="mx-auto grid size-20 place-items-center rounded-full bg-paper-2"><Icon name="power" size={32} className="text-mute" /></span>
-          <h1 className="t-display mt-6 text-[44px]">You’re offline.</h1>
-          <p className="mt-2 text-mute">Go online to see delivery jobs near you.</p>
-          <div className="mt-8">{user && <OnlineToggle userId={user.id} online={false} big />}</div>
-        </div>
+  const loading = <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{[0, 1, 2].map((i) => <div key={i} className="skel h-72 rounded-[20px]" />)}</div>;
+  const failed = (e: unknown, retry: () => void) => <ErrorState message={normalizeApiError(e as never).message} onRetry={retry} />;
+  const offline = (
+    <div className="grid min-h-[50vh] place-items-center text-center">
+      <div>
+        <span className="mx-auto grid size-20 place-items-center rounded-full bg-paper-2"><Icon name="power" size={32} className="text-mute" /></span>
+        <h2 className="t-display mt-6 text-[44px]">You’re offline.</h2>
+        <p className="mt-2 text-mute">{mine.length ? "You can finish the deliveries above. Go online to see new jobs." : "Go online to see delivery jobs near you."}</p>
+        <div className="mt-8">{user && <OnlineToggle userId={user.id} online={false} big />}</div>
       </div>
-    );
+    </div>
+  );
+
+  const acceptJob = async (o: Order) => {
+    if (!user || (!profile && !isAdmin)) return;
+    try {
+      await accept({ id: o.id, riderId: user.id, name: user.name, phone: user.phone, vehicle: profile?.vehicleType, plateNumber: profile?.plateNumber ?? undefined }).unwrap();
+      toast.success("Job accepted", "Head to the kitchen.");
+      router.push(`/rider/deliveries/${o.id}`);
+    } catch (e) {
+      toast.error("Couldn’t accept", normalizeApiError(e as never).message);
+    }
+  };
 
   return (
-    <div>
-      <div className="mb-6 flex items-end justify-between">
-        <div>
-          <h1 className="t-display text-[clamp(32px,4vw,48px)]">Jobs near you</h1>
-          <p className="flex items-center gap-2 text-mute">{isFetching && <Spinner size={12} />} Refreshes every 15 seconds</p>
-        </div>
-        <span className="t-num text-[40px] font-semibold">{data.length}</span>
-      </div>
-      {isLoading ? (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{[0, 1, 2].map((i) => <div key={i} className="skel h-72 rounded-[20px]" />)}</div>
-      ) : data.length === 0 ? (
-        <Empty icon="bike" title="No jobs right now" body="Stay online. Orders appear here the moment a kitchen marks them ready." />
-      ) : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {data.map((o) => (
-            <JobCard
-              key={o.id}
-              o={o}
-              r={byId.get(o.restaurantId)}
-              busy={accepting && originalArgs?.id === o.id}
-              onAccept={async () => {
-                if (!user || (!profile && !isAdmin)) return;
-                try {
-                  await accept({ id: o.id, riderId: user.id, name: user.name, phone: user.phone, vehicle: profile?.vehicleType, plateNumber: profile?.plateNumber ?? undefined }).unwrap();
-                  toast.success("Job accepted", "Head to the kitchen.");
-                  router.push(`/rider/deliveries/${o.id}`);
-                } catch (e) {
-                  toast.error("Couldn’t accept", normalizeApiError(e as never).message);
-                }
-              }}
-            />
-          ))}
-        </div>
+    <div className="space-y-12">
+      {(mine.length > 0 || (active.isError && !active.data)) && (
+        <section>
+          <SectionHead title="Your deliveries" count={mine.length} sub="Jobs you’ve accepted and not finished." />
+          {active.isError && !active.data ? (
+            failed(active.error, active.refetch)
+          ) : (
+            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{mine.map((o) => <JobCard key={o.id} o={o} r={byId.get(o.restaurantId)} />)}</div>
+          )}
+        </section>
       )}
+      {!online ? (
+        offline
+      ) : (
+        <section>
+          <SectionHead title="Available jobs" count={available.length} sub={<>{isFetching && <Spinner size={12} />} Refreshes every 15 seconds. Jobs taken by another rider are removed.</>} />
+          {isLoading ? (
+            loading
+          ) : isError && !open ? (
+            failed(error, refetch)
+          ) : available.length === 0 ? (
+            <Empty icon="bike" title={mine.length ? "No new jobs right now" : "No jobs right now"} body="Stay online. Orders appear here the moment a kitchen marks them ready." />
+          ) : (
+            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+              {available.map((o) => <JobCard key={o.id} o={o} r={byId.get(o.restaurantId)} busy={accepting && originalArgs?.id === o.id} onAccept={() => void acceptJob(o)} />)}
+            </div>
+          )}
+        </section>
+      )}
+    </div>
+  );
+}
+
+function SectionHead({ title, count, sub }: { title: string; count: number; sub: ReactNode }) {
+  return (
+    <div className="mb-6 flex items-end justify-between gap-4">
+      <div>
+        <h2 className="t-display text-[clamp(32px,4vw,48px)]">{title}</h2>
+        <p className="flex items-center gap-2 text-mute">{sub}</p>
+      </div>
+      <span className="t-num text-[40px] font-semibold">{count}</span>
     </div>
   );
 }
