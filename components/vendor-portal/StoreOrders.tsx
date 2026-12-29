@@ -12,8 +12,8 @@ import {
 import type { VendorOrderTab } from "@/features/vendor/types";
 import type { Order } from "@/features/orders/types";
 import { ORDER_STATUS_META } from "@/features/orders/statusMeta";
-import { isPrepaid, itemLabel, paymentLabel } from "@/features/orders/display";
-import { dateTime, naira, relativeTime, shortId, timeOnly } from "@/lib/format";
+import { isPrepaid, itemLabel, paymentLabel, storeAmount } from "@/features/orders/display";
+import { dateTime, nairaExact, relativeTime, shortId, timeOnly } from "@/lib/format";
 import { normalizeApiError } from "@/lib/utils/apiError";
 import { cn } from "@/lib/utils/cn";
 import { Icon } from "@/components/ds/Icon";
@@ -84,7 +84,7 @@ function Ticket({ order, storeId, tab }: { order: Order; storeId: string; tab: V
             {order.createdAt ? `${timeOnly(order.createdAt)}, ${age} min ago` : ""}
           </p>
         </div>
-        <span className="t-num text-[16px] font-semibold">{naira(Number(order.totalAmount))}</span>
+        <span className="text-right"><span className="t-num block text-[16px] font-semibold">{nairaExact(storeAmount(order))}</span><span className="text-[12px] text-mute">Food</span></span>
       </div>
       <div className="ticket-tear" />
       <ul className="space-y-1.5 text-[14px]">
@@ -202,7 +202,7 @@ function History({ storeId, tab }: { storeId: string; tab: VendorOrderTab }) {
   return (
     <div className="panel overflow-x-auto p-2">
       <table className="dtable">
-        <thead><tr><th>Order</th><th>When</th><th>Items</th><th>Payment</th><th>Status</th><th className="text-right">Total</th></tr></thead>
+        <thead><tr><th>Order</th><th>When</th><th>Items</th><th>Payment</th><th>Status</th><th className="text-right">Food sales</th></tr></thead>
         <tbody>
           {data.map((o) => (
             <tr key={o.id}>
@@ -211,7 +211,7 @@ function History({ storeId, tab }: { storeId: string; tab: VendorOrderTab }) {
               <td className="max-w-[280px] truncate">{o.items.map((i) => `${i.quantity}× ${itemLabel(i)}`).join(", ")}</td>
               <td className="text-mute">{paymentLabel(o)}</td>
               <td><Stamp status={o.status}>{ORDER_STATUS_META[o.status]?.label}</Stamp></td>
-              <td className="t-num text-right font-semibold">{naira(Number(o.totalAmount))}</td>
+              <td className="t-num text-right font-semibold">{nairaExact(storeAmount(o))}</td>
             </tr>
           ))}
         </tbody>

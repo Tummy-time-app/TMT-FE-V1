@@ -192,6 +192,8 @@ export interface VendorDashboardMetrics {
     pendingCount: number;
     completedCount: number;
   };
+  /** Food only: no delivery fee, service fee or VAT, after discounts, before commission. */
+  sales: { today: number; thisWeek: number; thisMonth: number };
   actionRequired: {
     newOrdersCount: number;
     lowStockAlertsCount: number;
@@ -285,16 +287,10 @@ export interface ReviewsSummary {
 }
 
 /* ── Earnings & Settlements ─────────────────────────────────────────
- * restaurant-service vendor.ts earnings/settlements routes. Only
- * `totalNetEarnings` is a real backend aggregate (sum of settlement
- * rows) — todayEarnings/thisWeekEarnings/thisMonthEarnings are hardcoded
- * placeholders on the real backend today, not computed; the UI must say
- * so, not hide it.
+ * restaurant-service vendor.ts earnings/settlements routes: totals of the
+ * store's settlement rows. Sales come from the dashboard's `sales`.
  */
 export interface EarningsSummary {
-  todayEarnings: number;
-  thisWeekEarnings: number;
-  thisMonthEarnings: number;
   totalNetEarnings: number;
   settlementsCount: number;
 }

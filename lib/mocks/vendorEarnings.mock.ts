@@ -75,9 +75,6 @@ export async function mockGetEarningsSummary(restaurantId: string): Promise<Earn
   await mockDelay();
   const settlements = getOrSeed(restaurantId);
   return {
-    todayEarnings: 18500,
-    thisWeekEarnings: 92000,
-    thisMonthEarnings: 385000,
     totalNetEarnings: settlements.reduce((sum, s) => sum + Number(s.netEarnings), 0),
     settlementsCount: settlements.length,
   };
