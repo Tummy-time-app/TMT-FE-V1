@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, useSyncExternalStore, type ReactNode } from "react";
 import { useAuth } from "@/features/auth/hooks";
+import { canUseAllPortals, PORTALS } from "@/features/auth/roleHome";
 import { useLogoutCurrentMutation } from "@/features/account/accountApi";
 import { cn } from "@/lib/utils/cn";
 import { Icon, type IconName } from "@/components/ds/Icon";
@@ -209,6 +210,12 @@ export function PortalShell({
                   <Link href="/" className="flex items-center gap-2.5 rounded-[10px] px-3 py-2 text-[14px] hover:bg-paper-2">
                     <Icon name="globe" size={16} /> View marketplace
                   </Link>
+                  {canUseAllPortals(user?.role) &&
+                    PORTALS.filter((p) => p.href !== `/${accent}`).map((p) => (
+                      <Link key={p.href} href={p.href} className="flex items-center gap-2.5 rounded-[10px] px-3 py-2 text-[14px] hover:bg-paper-2">
+                        <Icon name={p.icon} size={16} /> {p.label}
+                      </Link>
+                    ))}
                   <button onClick={signOut} className="flex w-full items-center gap-2.5 rounded-[10px] px-3 py-2 text-[14px] text-pepper hover:bg-pepper/10">
                     <Icon name="logout" size={16} /> Sign out
                   </button>

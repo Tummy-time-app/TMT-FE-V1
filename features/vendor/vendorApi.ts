@@ -1,4 +1,5 @@
 import { baseApi } from "@/store/api/baseApi";
+import { mockListVendors } from "@/lib/mocks/adminVendors.mock";
 import { isDevMode } from "@/lib/dev/devMode";
 import { toQueryError } from "@/lib/utils/apiError";
 import {
@@ -8,12 +9,15 @@ import {
   mockUpdateStoreProfile,
   mockUpdateStoreStatus,
 } from "@/lib/mocks/vendor.mock";
+import type { Paginated } from "@/features/admin/types";
 import type {
   CreateStorePayload,
   StoreStatus,
   UpdateStoreProfilePayload,
   VendorRestaurant,
 } from "./types";
+
+const STORES_PER_PAGE = 100;
 
 /**
  * TMT-BE-V1's restaurant-service vendor.ts + the create/toggle-open routes
@@ -43,6 +47,35 @@ export const vendorApi = baseApi.injectEndpoints({
         result
           ? [...result.map((s) => ({ type: "VendorStores" as const, id: s.id })), { type: "VendorStores", id: "LIST" }]
           : [{ type: "VendorStores", id: "LIST" }],
+    }),
+
+    /** Every store on the platform, for admins using the vendor portal. Keyed by the admin's id. */
+    getAllStores: builder.query<VendorRestaurant[], string>({
+      queryFn: async (_adminId, _api, _extra, fetchWithBQ) => {
+        try {
+          const stores = new Map<string, VendorRestaurant>();
+          for (let page = 1, pages = 1; page <= pages; page++) {
+            let batch: Paginated<VendorRestaurant>;
+            if (isDevMode) {
+              batch = (await mockListVendors(page, STORES_PER_PAGE)) as Paginated<VendorRestaurant>;
+            } else {
+              const result = await fetchWithBQ(`/api/admin/restaurants?page=${page}&limit=${STORES_PER_PAGE}`);
+              if (result.error) return { error: result.error };
+              batch = result.data as Paginated<VendorRestaurant>;
+            }
+            batch.data.forEach((s) => stores.set(s.id, s));
+            pages = batch.pagination.totalPages;
+          }
+          return { data: [...stores.values()].sort((a, b) => a.name.localeCompare(b.name)) };
+        } catch (error) {
+          return { error: toQueryError(error) };
+        }
+      },
+      providesTags: (result) => [
+        ...(result ?? []).map((s) => ({ type: "VendorStores" as const, id: s.id })),
+        { type: "VendorStores", id: "LIST" },
+        { type: "Restaurants", id: "admin-LIST" },
+      ],
     }),
 
     createStore: builder.mutation<VendorRestaurant, CreateStorePayload>({
@@ -120,6 +153,7 @@ export const vendorApi = baseApi.injectEndpoints({
 
 export const {
   useGetMyStoresQuery,
+  useGetAllStoresQuery,
   useCreateStoreMutation,
   useUpdateStoreProfileMutation,
   useUpdateStoreStatusMutation,

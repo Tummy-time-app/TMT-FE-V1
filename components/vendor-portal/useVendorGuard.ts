@@ -3,6 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { useAuth } from "@/features/auth/hooks";
+import { canUseAllPortals } from "@/features/auth/roleHome";
+import { useGetAllStoresQuery, useGetMyStoresQuery } from "@/features/vendor/vendorApi";
 import type { UserRole } from "@/features/auth/types";
 
 export const VENDOR_ROLES: UserRole[] = [
@@ -31,13 +33,24 @@ export function useVendorGuard() {
     }
   }, [isSessionLoading, isAuthenticated, router]);
 
-  const isVendor = !!user && VENDOR_ROLES.includes(user.role);
+  const isAdmin = canUseAllPortals(user?.role);
+  const isVendor = isAdmin || (!!user && VENDOR_ROLES.includes(user.role));
 
   return {
     user,
     isAuthenticated,
     isSessionLoading,
     isVendor,
+    /** A full-access admin, who sees every store rather than their own. */
+    isAdmin,
     isReady: !isSessionLoading && isAuthenticated,
   };
+}
+
+/** The stores this account can manage: their own, or every store for an admin. */
+export function useManagedStores() {
+  const { user, isReady, isVendor, isAdmin } = useVendorGuard();
+  const mine = useGetMyStoresQuery(user?.id ?? "", { skip: !isReady || !isVendor || isAdmin });
+  const all = useGetAllStoresQuery(user?.id ?? "", { skip: !isReady || !isAdmin });
+  return isAdmin ? all : mine;
 }

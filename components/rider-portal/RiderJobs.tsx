@@ -2,8 +2,6 @@
 
 import Link from "next/link";
 import { useMemo } from "react";
-import { useAuth } from "@/features/auth/hooks";
-import { useGetRiderProfileQuery } from "@/features/rider/riderProfileApi";
 import { useAcceptDeliveryMutation, useGetAvailableDeliveriesQuery } from "@/features/rider/riderOrdersApi";
 import { useListRestaurantsQuery } from "@/features/restaurants/restaurantsApi";
 import type { Order } from "@/features/orders/types";
@@ -15,6 +13,7 @@ import { Empty, Spinner } from "@/components/ds/Feedback";
 import { useToast } from "@/components/ds/Toast";
 import { useActiveJobs } from "./activeJobs";
 import { OnlineToggle } from "./RiderPortalShell";
+import { useRiderGuard } from "./useRiderGuard";
 import { useRouter } from "next/navigation";
 
 export function km(a?: { lat?: number | null; lng?: number | null } | null, b?: { lat?: number | null; lng?: number | null } | null) {
@@ -58,11 +57,9 @@ function JobCard({ o, r, onAccept, busy }: { o: Order; r?: Restaurant; onAccept:
 }
 
 export function RiderDeliveriesList() {
-  const { user } = useAuth();
   const router = useRouter();
   const toast = useToast();
-  const { data: profile } = useGetRiderProfileQuery(user?.id ?? "", { skip: !user });
-  const online = !!profile?.isOnline;
+  const { user, isAdmin, canSeeJobs: online, riderProfile: profile } = useRiderGuard();
   const { data = [], isLoading, isFetching } = useGetAvailableDeliveriesQuery(undefined, { skip: !online, pollingInterval: 15000 });
   const { data: restaurants = [] } = useListRestaurantsQuery(undefined);
   const byId = useMemo(() => new Map(restaurants.map((r) => [r.id, r])), [restaurants]);
@@ -103,9 +100,9 @@ export function RiderDeliveriesList() {
               r={byId.get(o.restaurantId)}
               busy={accepting && originalArgs?.id === o.id}
               onAccept={async () => {
-                if (!user || !profile) return;
+                if (!user || (!profile && !isAdmin)) return;
                 try {
-                  await accept({ id: o.id, riderId: user.id, name: user.name, phone: user.phone, vehicle: profile.vehicleType, plateNumber: profile.plateNumber ?? undefined }).unwrap();
+                  await accept({ id: o.id, riderId: user.id, name: user.name, phone: user.phone, vehicle: profile?.vehicleType, plateNumber: profile?.plateNumber ?? undefined }).unwrap();
                   add(o.id);
                   toast.success("Job accepted", "Head to the kitchen.");
                   router.push(`/rider/deliveries/${o.id}`);

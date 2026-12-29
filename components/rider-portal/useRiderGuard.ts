@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { useAuth } from "@/features/auth/hooks";
 import { useGetRiderProfileQuery } from "@/features/rider/riderProfileApi";
+import { canUseAllPortals } from "@/features/auth/roleHome";
 import type { UserRole } from "@/features/auth/types";
 
 export const RIDER_ROLES: UserRole[] = ["rider"];
@@ -26,15 +27,20 @@ export function useRiderGuard() {
     }
   }, [isSessionLoading, isAuthenticated, router]);
 
-  const isRider = !!user && RIDER_ROLES.includes(user.role);
+  const isAdmin = canUseAllPortals(user?.role);
+  const isRider = isAdmin || (!!user && RIDER_ROLES.includes(user.role));
 
-  const { data: riderProfile, isLoading: isLoadingProfile } = useGetRiderProfileQuery(user?.id ?? "", { skip: !isRider });
+  const { data: riderProfile, isLoading: isLoadingProfile } = useGetRiderProfileQuery(user?.id ?? "", { skip: !isRider || isAdmin });
 
   return {
     user,
     isAuthenticated,
     isSessionLoading,
     isRider,
+    /** A full-access admin. They have no rider profile, so verification and going online don't apply. */
+    isAdmin,
+    /** Whether delivery jobs should load. */
+    canSeeJobs: isAdmin || !!riderProfile?.isOnline,
     riderProfile,
     isLoadingProfile,
     isReady: !isSessionLoading && isAuthenticated,

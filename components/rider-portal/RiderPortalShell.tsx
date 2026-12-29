@@ -65,10 +65,10 @@ export function OnlineToggle({ userId, online, big = false }: { userId: string; 
 
 export function RiderPortalShell({ active, children }: { active: RiderSection; children: ReactNode }) {
   const router = useRouter();
-  const { user, isReady, isSessionLoading, isRider, riderProfile, isLoadingProfile } = useRiderGuard();
+  const { user, isReady, isSessionLoading, isRider, isAdmin, canSeeJobs, riderProfile, isLoadingProfile } = useRiderGuard();
   const online = !!riderProfile?.isOnline;
-  const verified = riderProfile?.verificationStatus === "verified";
-  const { data: jobs = [] } = useGetAvailableDeliveriesQuery(undefined, { skip: !online || !verified, pollingInterval: 20000 });
+  const verified = isAdmin || riderProfile?.verificationStatus === "verified";
+  const { data: jobs = [] } = useGetAvailableDeliveriesQuery(undefined, { skip: !canSeeJobs || !verified, pollingInterval: 20000 });
   const { ids } = useActiveJobs();
   useLocationBeacon(user?.id, online && verified);
 
@@ -89,7 +89,7 @@ export function RiderPortalShell({ active, children }: { active: RiderSection; c
         {
           items: [
             { href: "/rider", label: "Today", icon: "home", exact: true, badge: ids.length || null },
-            { href: "/rider/deliveries", label: "Delivery jobs", icon: "bike", badge: online ? jobs.length || null : null },
+            { href: "/rider/deliveries", label: "Delivery jobs", icon: "bike", badge: canSeeJobs ? jobs.length || null : null },
           ],
         },
         {
@@ -97,7 +97,7 @@ export function RiderPortalShell({ active, children }: { active: RiderSection; c
           items: [
             { href: "/rider/history", label: "History", icon: "history" },
             { href: "/rider/earnings", label: "Earnings", icon: "wallet" },
-            { href: "/rider/profile", label: "Profile", icon: "user" },
+            ...(isAdmin ? [] : [{ href: "/rider/profile", label: "Profile", icon: "user" as const }]),
           ],
         },
       ]}
