@@ -31,7 +31,8 @@ export interface OrderItem {
 
 /**
  * "wallet" now means prepaid by any method (wallet, card or transfer); the
- * split lives on the payment. "pay_on_delivery" only exists on older orders.
+ * split lives on the payment. "pay_on_delivery" is no longer offered
+ * and only exists on older orders, which must not be sent out.
  */
 export type PaymentMethod = "wallet" | "pay_on_delivery";
 

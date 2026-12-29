@@ -12,7 +12,7 @@ import {
 import type { VendorOrderTab } from "@/features/vendor/types";
 import type { Order } from "@/features/orders/types";
 import { ORDER_STATUS_META } from "@/features/orders/statusMeta";
-import { itemLabel, paymentLabel } from "@/features/orders/display";
+import { isPrepaid, itemLabel, paymentLabel } from "@/features/orders/display";
 import { dateTime, naira, relativeTime, shortId, timeOnly } from "@/lib/format";
 import { normalizeApiError } from "@/lib/utils/apiError";
 import { cn } from "@/lib/utils/cn";
@@ -96,12 +96,18 @@ function Ticket({ order, storeId, tab }: { order: Order; storeId: string; tab: V
         ))}
       </ul>
       <div className="mt-3 flex items-center gap-2 text-[12px] text-mute">
-        <Icon name={order.paymentMethod === "wallet" ? "wallet" : "bank"} size={13} />
+        <Icon name={isPrepaid(order) ? "wallet" : "alert"} size={13} />
         {paymentLabel(order)}
         {order.riderInfo?.name && <><Icon name="bike" size={13} className="ml-2" /> {order.riderInfo.name}</>}
       </div>
 
-      {tab === "new" && (
+      {!isPrepaid(order) && (
+        <p className="mt-3 rounded-[12px] bg-palm/20 p-3 text-[13px]">This order hasn’t been paid for. Don’t prepare or hand it over.</p>
+      )}
+      {tab === "new" && !isPrepaid(order) && (
+        <button className="btn btn-ghost btn-sm btn-block mt-3" onClick={() => setDeclining(true)}>Decline</button>
+      )}
+      {tab === "new" && isPrepaid(order) && (
         <div className="mt-4 space-y-2">
           <div className="flex flex-wrap gap-1">
             {PREP.map((p) => (
@@ -116,12 +122,12 @@ function Ticket({ order, storeId, tab }: { order: Order; storeId: string; tab: V
           </div>
         </div>
       )}
-      {tab === "preparing" && (
+      {tab === "preparing" && isPrepaid(order) && (
         <button className="btn btn-primary btn-sm btn-block mt-4" disabled={r.isLoading} onClick={() => run(() => ready({ id: order.id, restaurantId: storeId }).unwrap(), "Marked ready")}>
           {r.isLoading ? <Spinner size={14} /> : <><Icon name="bag" size={15} /> Packed & ready</>}
         </button>
       )}
-      {tab === "ready" && (
+      {tab === "ready" && isPrepaid(order) && (
         <button className="btn btn-primary btn-sm btn-block mt-4" disabled={h.isLoading} onClick={() => run(() => handover({ id: order.id, restaurantId: storeId }).unwrap(), "Handed to rider")}>
           {h.isLoading ? <Spinner size={14} /> : <><Icon name="bike" size={15} /> Handed to rider</>}
         </button>
@@ -146,7 +152,7 @@ function Ticket({ order, storeId, tab }: { order: Order; storeId: string; tab: V
         <div className="space-y-4">
           <Select label="Reason" value={reason} onChange={(e) => setReason(e.target.value)}>{REASONS.map((x) => <option key={x.value} value={x.value}>{x.label}</option>)}</Select>
           <TextArea label="Note to customer (optional)" rows={3} value={note} onChange={(e) => setNote(e.target.value)} />
-          <p className="text-[13px] text-mute">The customer is notified and their payment is refunded.</p>
+          <p className="text-[13px] text-mute">{isPrepaid(order) ? "The customer is notified and their payment is refunded." : "The customer is notified."}</p>
         </div>
       </Modal>
     </article>
