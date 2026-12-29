@@ -5,7 +5,7 @@ import type { VirtualAccount } from "@/features/checkout/types";
  * schema.ts + routes/rewards.ts) — a real backend now exists for these, so
  * this isn't a speculative placeholder contract. Monetary fields are typed
  * `string | number` matching
- * features/vendor/types.ts's Settlement convention (Postgres numeric columns
+ * features/vendor/types.ts's StorePayout convention (Postgres numeric columns
  * come back as strings from Drizzle).
  */
 

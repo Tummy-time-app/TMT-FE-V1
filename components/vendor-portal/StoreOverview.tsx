@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useGetVendorDashboardQuery } from "@/features/vendor/vendorOrdersApi";
-import { useGetEarningsSummaryQuery } from "@/features/vendor/earningsApi";
+import { useGetStoreEarningsQuery } from "@/features/vendor/earningsApi";
 import { useGetInventoryQuery } from "@/features/vendor/inventoryApi";
 import { useGetReviewsQuery } from "@/features/vendor/reviewsApi";
 import { storeAmount } from "@/features/orders/display";
@@ -15,7 +15,7 @@ import { Stat } from "@/components/ds/Layout";
 
 export function StoreOverview({ storeId }: { storeId: string }) {
   const { data: m, isLoading, isError, error, refetch } = useGetVendorDashboardQuery(storeId, { pollingInterval: 30000 });
-  const earn = useGetEarningsSummaryQuery(storeId);
+  const earn = useGetStoreEarningsQuery(storeId);
   const inv = useGetInventoryQuery(storeId);
   const rev = useGetReviewsQuery(storeId);
 
@@ -121,9 +121,9 @@ export function StoreOverview({ storeId }: { storeId: string }) {
             )}
           </section>
           <section className="panel-ink grain relative overflow-hidden p-6">
-            <p className="t-eyebrow !text-paper/50">Net earnings, all time</p>
-            <p className="t-num mt-3 text-[34px] font-semibold">{earn.data ? naira(earn.data.totalNetEarnings) : "-"}</p>
-            <p className="mt-1 text-[13px] text-paper/60">{earn.data ? `${earn.data.settlementsCount} settlements` : ""}</p>
+            <p className="t-eyebrow !text-paper/50">Ready for payout</p>
+            <p className="t-num mt-3 text-[34px] font-semibold">{earn.data ? nairaExact(earn.data.ready.net) : "-"}</p>
+            <p className="mt-1 text-[13px] text-paper/60">{earn.data ? `${nairaExact(earn.data.waiting.net)} not ready yet, ${nairaExact(earn.data.paidOut)} paid so far` : ""}</p>
             <Link href={`/vendor/${storeId}/earnings`} className="mt-5 inline-flex items-center gap-1 text-[13.5px] font-semibold text-[var(--accent)]">See payouts <Icon name="arrowRight" size={14} /></Link>
           </section>
         </div>
