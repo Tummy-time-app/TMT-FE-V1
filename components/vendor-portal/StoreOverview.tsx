@@ -5,8 +5,9 @@ import { useGetVendorDashboardQuery } from "@/features/vendor/vendorOrdersApi";
 import { useGetEarningsSummaryQuery } from "@/features/vendor/earningsApi";
 import { useGetInventoryQuery } from "@/features/vendor/inventoryApi";
 import { useGetReviewsQuery } from "@/features/vendor/reviewsApi";
+import { storeAmount } from "@/features/orders/display";
 import { ORDER_STATUS_META } from "@/features/orders/statusMeta";
-import { compactNaira, naira, relativeTime, shortId } from "@/lib/format";
+import { compactNaira, naira, nairaExact, relativeTime, shortId } from "@/lib/format";
 import { normalizeApiError } from "@/lib/utils/apiError";
 import { Icon, type IconName } from "@/components/ds/Icon";
 import { Empty, ErrorState, Stamp } from "@/components/ds/Feedback";
@@ -53,7 +54,7 @@ export function StoreOverview({ storeId }: { storeId: string }) {
           [0, 1, 2, 3].map((i) => <div key={i} className="skel h-[130px] rounded-[20px]" />)
         ) : (
           <>
-            <Stat tone="ink" label="Revenue today" value={naira(m.todayMetrics.totalRevenue)} icon="trend" sub={earn.data ? `${compactNaira(earn.data.thisWeekEarnings)} this week` : undefined} />
+            <Stat tone="ink" label="Food sales today" value={naira(m.todayMetrics.totalRevenue)} icon="trend" sub={`${compactNaira(m.sales.thisWeek)} this week`} />
             <Stat label="Orders today" value={m.todayMetrics.totalOrders} icon="receipt" sub={`${m.todayMetrics.completedCount} completed`} />
             <Stat label="In progress" value={m.todayMetrics.pendingCount} icon="flame" sub="pending or cooking" />
             <Stat label="Rating" value={rev.data ? Number(rev.data.overallRating).toFixed(1) : "-"} icon="star" sub={rev.data ? `${rev.data.totalReviews} reviews` : undefined} />
@@ -62,7 +63,7 @@ export function StoreOverview({ storeId }: { storeId: string }) {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[1.5fr_1fr]">
-        <section className="panel p-6">
+        <section className="panel min-w-0 overflow-x-auto p-6">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="text-[22px]">Recent orders</h2>
             <Link href={`/vendor/${storeId}/orders?tab=completed`} className="t-link text-[13.5px]">History</Link>
@@ -70,19 +71,19 @@ export function StoreOverview({ storeId }: { storeId: string }) {
           {!m ? (
             <div className="space-y-2">{[0, 1, 2].map((i) => <div key={i} className="skel h-12" />)}</div>
           ) : m.recentOrders.length === 0 ? (
-            <Empty compact icon="receipt" title="No orders yet today" body="Make sure you’re open, and your menu has items in stock." />
+            <Empty compact icon="receipt" title="No orders yet" body="Make sure you’re open, and your menu has items in stock." />
           ) : (
             <table className="dtable">
               <thead>
-                <tr><th>Order</th><th>Items</th><th>Status</th><th className="text-right">Total</th></tr>
+                <tr><th>Order</th><th className="hidden sm:table-cell">Items</th><th>Status</th><th className="text-right">Food sales</th></tr>
               </thead>
               <tbody>
                 {m.recentOrders.slice(0, 8).map((o) => (
                   <tr key={o.id}>
                     <td><span className="t-num font-semibold">{shortId(o.id)}</span><span className="block text-[12px] text-mute">{o.createdAt ? relativeTime(o.createdAt) : ""}</span></td>
-                    <td className="max-w-[220px] truncate text-mute">{o.items.map((i) => `${i.quantity}× ${i.name}`).join(", ")}</td>
+                    <td className="hidden max-w-[220px] truncate text-mute sm:table-cell">{o.items.map((i) => `${i.quantity}× ${i.name}`).join(", ")}</td>
                     <td><Stamp status={o.status}>{ORDER_STATUS_META[o.status]?.label}</Stamp></td>
-                    <td className="t-num text-right font-semibold">{naira(Number(o.totalAmount))}</td>
+                    <td className="t-num text-right font-semibold">{nairaExact(storeAmount(o))}</td>
                   </tr>
                 ))}
               </tbody>
@@ -122,7 +123,7 @@ export function StoreOverview({ storeId }: { storeId: string }) {
           <section className="panel-ink grain relative overflow-hidden p-6">
             <p className="t-eyebrow !text-paper/50">Net earnings, all time</p>
             <p className="t-num mt-3 text-[34px] font-semibold">{earn.data ? naira(earn.data.totalNetEarnings) : "-"}</p>
-            <p className="mt-1 text-[13px] text-paper/60">{earn.data ? `${compactNaira(earn.data.thisMonthEarnings)} this month, ${earn.data.settlementsCount} settlements` : ""}</p>
+            <p className="mt-1 text-[13px] text-paper/60">{earn.data ? `${earn.data.settlementsCount} settlements` : ""}</p>
             <Link href={`/vendor/${storeId}/earnings`} className="mt-5 inline-flex items-center gap-1 text-[13.5px] font-semibold text-[var(--accent)]">See payouts <Icon name="arrowRight" size={14} /></Link>
           </section>
         </div>

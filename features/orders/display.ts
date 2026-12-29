@@ -14,6 +14,11 @@ export function isPrepaid(order: Pick<Order, "paymentMethod" | "paymentStatus">)
   return order.paymentMethod === "wallet" && order.paymentStatus !== "pending";
 }
 
+/** What a store sees for an order: its food only, without fees or VAT. */
+export function storeAmount(order: Pick<Order, "foodSales" | "totalAmount">): number {
+  return Number(order.foodSales ?? order.totalAmount);
+}
+
 export function paymentLabel(order: Pick<Order, "paymentMethod" | "paymentStatus">): string {
   return isPrepaid(order) ? "Prepaid" : "Not paid";
 }

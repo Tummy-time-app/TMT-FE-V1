@@ -33,6 +33,15 @@ function isSameCalendarDay(iso: string | undefined, reference: Date) {
   );
 }
 
+const foodSales = (o: Order) => Number(o.subtotalAmount ?? o.totalAmount) - Number(o.discountAmount ?? 0);
+const withFoodSales = (o: Order): Order => ({ ...o, foodSales: foodSales(o) });
+
+function salesSince(orders: Order[], start: Date) {
+  return orders
+    .filter((o) => TAB_STATUSES.completed.includes(o.status) && new Date(o.createdAt ?? 0) >= start)
+    .reduce((sum, o) => sum + foodSales(o), 0);
+}
+
 export async function mockGetVendorDashboard(restaurantId: string): Promise<VendorDashboardMetrics> {
   await mockDelay();
   const allOrders = loadOrders().filter((o) => o.restaurantId === restaurantId);
@@ -41,15 +50,22 @@ export async function mockGetVendorDashboard(restaurantId: string): Promise<Vend
 
   const pendingOrders = allOrders.filter((o) => o.status === "pending");
   const preparingOrders = allOrders.filter((o) => o.status === "preparing" || o.status === "confirmed");
-  const completedOrders = todayOrders.filter((o) => o.status === "delivered" || o.status === "picked_up");
+  const completedOrders = todayOrders.filter((o) => TAB_STATUSES.completed.includes(o.status));
+  const [year, month, day] = [today.getFullYear(), today.getMonth(), today.getDate()];
+  const sales = {
+    today: salesSince(allOrders, new Date(year, month, day)),
+    thisWeek: salesSince(allOrders, new Date(year, month, day - ((today.getDay() + 6) % 7))),
+    thisMonth: salesSince(allOrders, new Date(year, month, 1)),
+  };
 
   return {
     todayMetrics: {
       totalOrders: todayOrders.length,
-      totalRevenue: completedOrders.reduce((sum, o) => sum + Number(o.totalAmount), 0),
+      totalRevenue: sales.today,
       pendingCount: pendingOrders.length + preparingOrders.length,
       completedCount: completedOrders.length,
     },
+    sales,
     actionRequired: {
       newOrdersCount: pendingOrders.length,
       // Neither has a real mock data source yet (no stock-alert feed or
@@ -61,7 +77,8 @@ export async function mockGetVendorDashboard(restaurantId: string): Promise<Vend
     recentOrders: allOrders
       .slice()
       .sort((a, b) => new Date(b.createdAt ?? 0).getTime() - new Date(a.createdAt ?? 0).getTime())
-      .slice(0, 5),
+      .slice(0, 5)
+      .map(withFoodSales),
   };
 }
 
@@ -70,7 +87,8 @@ export async function mockGetVendorOrders(restaurantId: string, tab: VendorOrder
   const statuses = TAB_STATUSES[tab];
   return loadOrders()
     .filter((o) => o.restaurantId === restaurantId && statuses.includes(o.status))
-    .sort((a, b) => new Date(b.createdAt ?? 0).getTime() - new Date(a.createdAt ?? 0).getTime());
+    .sort((a, b) => new Date(b.createdAt ?? 0).getTime() - new Date(a.createdAt ?? 0).getTime())
+    .map(withFoodSales);
 }
 
 function updateOrder(id: string, patch: Partial<Order>): Order {

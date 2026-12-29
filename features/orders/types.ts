@@ -60,6 +60,8 @@ export interface Order {
   serviceFee?: string | number | null;
   vatAmount?: string | number | null;
   totalAmount: string | number;
+  /** What the store's food sold for, without fees or VAT. Only on orders sent to stores. */
+  foodSales?: number;
   expectedCashback?: string | number | null;
   /** Added alongside TMT-BE-V1's rewards-service integration — see features/rewards/. */
   paymentMethod?: PaymentMethod;
