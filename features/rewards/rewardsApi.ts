@@ -5,6 +5,7 @@ import {
   mockGetWallet,
   mockGetWalletTransactions,
   mockDepositWallet,
+  mockGetWalletDeposits,
   mockGetCashbackSummary,
   mockGetLoyaltyBalance,
   mockGetRedemptionOptions,
@@ -14,6 +15,7 @@ import {
 } from "@/lib/mocks/rewards.mock";
 import type {
   Wallet,
+  WalletDeposit,
   WalletTransaction,
   CashbackSummary,
   DepositResult,
@@ -64,6 +66,20 @@ export const rewardsApi = baseApi.injectEndpoints({
           const result = await fetchWithBQ(`/api/rewards/wallet/transactions?userId=${userId}`);
           if (result.error) return { error: result.error };
           return { data: (result.data as { transactions: WalletTransaction[] }).transactions };
+        } catch (error) {
+          return { error: toQueryError(error) };
+        }
+      },
+      providesTags: ["Wallet"],
+    }),
+
+    getWalletDeposits: builder.query<WalletDeposit[], string>({
+      queryFn: async (userId, _api, _extra, fetchWithBQ) => {
+        try {
+          if (isDevMode) return { data: await mockGetWalletDeposits(userId) };
+          const result = await fetchWithBQ(`/api/rewards/wallet/deposits?userId=${userId}`);
+          if (result.error) return { error: result.error };
+          return { data: (result.data as { deposits: WalletDeposit[] }).deposits };
         } catch (error) {
           return { error: toQueryError(error) };
         }
@@ -200,6 +216,7 @@ export const rewardsApi = baseApi.injectEndpoints({
 export const {
   useGetWalletQuery,
   useGetWalletTransactionsQuery,
+  useGetWalletDepositsQuery,
   useInitiateDepositMutation,
   useVerifyDepositMutation,
   useGetCashbackSummaryQuery,

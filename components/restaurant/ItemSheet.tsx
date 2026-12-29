@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import type { MenuItem } from "@/features/restaurants/types";
 import type { MenuWithDetails } from "@/features/discovery/discoveryApi";
+import { buildBagLine } from "@/lib/bagLine";
 import { naira } from "@/lib/format";
 import { cn } from "@/lib/utils/cn";
 import { Modal } from "@/components/ds/Modal";
@@ -49,24 +50,11 @@ export function ItemSheet({
   const base = Number(item.discountPrice ?? item.price);
   const chosenVariants = variantGroups.map(([g, list]) => list.find((v) => v.id === variantByGroup[g])).filter(Boolean) as typeof variants;
   const chosenExtras = extraOpts.filter((e) => extras.has(e.id));
-  // A chosen variant replaces the base price (Small/Medium/Large); extras add on top.
-  const unit = (chosenVariants.length ? chosenVariants.reduce((s, v) => s + Number(v.price), 0) : base) + chosenExtras.reduce((s, e) => s + Number(e.price), 0);
+  const line = buildBagLine(item, chosenVariants, chosenExtras);
+  const unit = Number(line.price);
   const missingRequired = variantGroups.some(([g, list]) => list.some((v) => v.isRequired) && !variantByGroup[g]);
 
   const add = () => {
-    const parts = [...chosenVariants.map((v) => v.name), ...chosenExtras.map((e) => `+ ${e.name}`)];
-    const custom = parts.length > 0;
-    const line: MenuItem = custom
-      ? {
-          ...item,
-          id: `${item.id}::${[...chosenVariants.map((v) => v.id), ...chosenExtras.map((e) => e.id)].sort().join(",")}`,
-          baseId: item.id,
-          variantIds: chosenVariants.map((v) => v.id),
-          extraIds: chosenExtras.map((e) => e.id),
-          name: `${item.name} (${parts.join(" ")})`,
-          price: unit,
-        }
-      : { ...item, price: unit };
     onAdd(line, qty, note.trim());
     setQty(1);
     setVariantByGroup({});

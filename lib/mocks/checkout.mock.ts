@@ -1,6 +1,6 @@
 import { mockCreateOrder } from "@/lib/mocks/orders.mock";
 import { computeCashback } from "@/features/rewards/constants";
-import type { CartInput, CheckoutInput, CheckoutResult, Payment, Quote } from "@/features/checkout/types";
+import type { CartInput, CheckoutInput, CheckoutResult, Payment, Quote, Receipt } from "@/features/checkout/types";
 
 /**
  * DEVELOPMENT MOCK, not a production code path. Prices the cart from the
@@ -17,6 +17,7 @@ const SERVICE_FEE = 1000;
 
 let saved: { cart: CartInput; preview: MockCartPreview[]; quote: Quote } | null = null;
 const settled = new Map<string, CheckoutResult>();
+const receipts = new Map<string, Receipt>();
 
 export async function mockSaveCart(cart: CartInput, preview: MockCartPreview[]): Promise<Quote> {
   const subtotal = cart.items.reduce((sum, line, i) => sum + preview[i].unitPrice * line.quantity, 0);
@@ -47,6 +48,7 @@ export async function mockCheckout(userId: string, input: Omit<CheckoutInput, "i
   const { cart, preview, quote } = saved;
   const total = quote.pricing.totalAmount;
   const walletPortion = input.paymentMethod === "wallet" ? total : (input.walletAmount ?? 0);
+  const reference = `TMT_PAY_${crypto.randomUUID().slice(0, 8)}`;
   const order = await mockCreateOrder({
     customerId: userId,
     restaurantId: cart.restaurantId,
@@ -62,11 +64,12 @@ export async function mockCheckout(userId: string, input: Omit<CheckoutInput, "i
     serviceFee: quote.pricing.serviceFee,
     totalAmount: total,
     walletPortion,
+    paymentReference: reference,
     deliveryAddress: input.deliveryAddress,
   });
   const payment: Payment = {
     id: crypto.randomUUID(),
-    reference: `TMT_PAY_${crypto.randomUUID().slice(0, 8)}`,
+    reference,
     provider: "mock",
     status: "successful",
     amountTotal: total,
@@ -74,7 +77,18 @@ export async function mockCheckout(userId: string, input: Omit<CheckoutInput, "i
     gatewayPortion: total - walletPortion,
   };
   const result: CheckoutResult = { payment, order };
-  settled.set(payment.reference, result);
+  settled.set(reference, result);
+  receipts.set(reference, {
+    orderId: order.id,
+    paymentReference: reference,
+    amountTotal: total,
+    walletPortion,
+    gatewayPortion: total - walletPortion,
+    method: input.paymentMethod,
+    status: "successful",
+    paidAt: new Date().toISOString(),
+    createdAt: new Date().toISOString(),
+  });
   saved = null;
   return result;
 }
@@ -83,4 +97,10 @@ export async function mockReconcilePayment(reference: string): Promise<CheckoutR
   const result = settled.get(reference);
   if (!result) throw { status: 404, message: "Payment not found." };
   return result;
+}
+
+export async function mockGetReceipt(reference: string): Promise<Receipt> {
+  const receipt = receipts.get(reference);
+  if (!receipt) throw { status: 404, message: "Payment receipt not found." };
+  return receipt;
 }

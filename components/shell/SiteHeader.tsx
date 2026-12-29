@@ -145,7 +145,7 @@ export function SiteHeader({ tone = "paper" }: { tone?: "paper" | "transparent" 
           )}
         >
           <Link href="/" className="shrink-0" aria-label="TummyTime home">
-            <Logo />
+            <Logo className="max-[359px]:[&_img]:h-9" />
           </Link>
 
           {/* Nav links; the search field slides over them when the search icon is pressed. */}
@@ -219,9 +219,10 @@ export function SiteHeader({ tone = "paper" }: { tone?: "paper" | "transparent" 
               )}
             </Link>
             {!mounted || isSessionLoading ? (
-              <div className="skel size-11 shrink-0 rounded-full" />
+              <div className="skel hidden size-11 shrink-0 rounded-full sm:block" />
             ) : isAuthenticated && user ? (
-              <div className="relative" ref={menuRef}>
+              // Phones have no room for this; the menu drawer has the same links.
+              <div className="relative hidden sm:block" ref={menuRef}>
                 <button
                   onClick={() => setMenuOpen((o) => !o)}
                   className="flex shrink-0 items-center gap-2 rounded-full bg-paper-2/70 p-1.5 pr-3 transition-colors hover:bg-paper-2"
@@ -313,6 +314,11 @@ export function SiteHeader({ tone = "paper" }: { tone?: "paper" | "transparent" 
                   <Icon name="arrowUpRight" size={22} className="text-paper/40" />
                 </Link>
               ))}
+              {!isCustomer && (
+                <Link href={portalHref} className="mt-5 flex items-center justify-between rounded-[12px] bg-paper px-3 py-3 text-[14px] font-semibold text-ink">
+                  Open your dashboard <Icon name="arrowUpRight" size={15} />
+                </Link>
+              )}
               {isAuthenticated && (
                 <div className="grid grid-cols-2 gap-2 py-5">
                   {ACCOUNT_LINKS.map((l) => (

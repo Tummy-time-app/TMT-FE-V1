@@ -4,6 +4,7 @@ import { AuthProvider } from "@/features/auth/AuthProvider";
 import { CartProvider } from "@/lib/CartContext";
 import { ProfileProvider } from "@/lib/ProfileContext";
 import { StoreProvider } from "@/store/provider";
+import { BagSync } from "@/components/cart/BagSync";
 import { MiniCartBar } from "@/components/cart/MiniCartBar";
 import { ToastProvider } from "@/components/ds/Toast";
 import { CommandPalette } from "@/components/search/CommandPalette";
@@ -46,6 +47,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
               <CartProvider>
                 <ToastProvider>
                   {children}
+                  <BagSync />
                   <MiniCartBar />
                   <CommandPalette />
                 </ToastProvider>

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/features/auth/hooks";
 import { useGetOrderQuery } from "@/features/orders/ordersApi";
 import { useCancelOrderMutation } from "@/features/discovery/discoveryApi";
@@ -20,6 +20,7 @@ import { ConfirmDialog } from "@/components/ds/Modal";
 import { useToast } from "@/components/ds/Toast";
 import { Avatar } from "@/components/ds/Layout";
 import { RewardSummary } from "@/components/rewards/RewardSummary";
+import { PaymentReceipt } from "./PaymentReceipt";
 import { ReviewForm } from "./ReviewForm";
 
 const Map = dynamic(() => import("@/components/maps/Map").then((m) => m.Map), { ssr: false, loading: () => <div className="skel h-full" /> });
@@ -39,6 +40,8 @@ export function OrderDetail({ orderId }: { orderId: string }) {
   const toast = useToast();
   const { user, isAuthenticated, isSessionLoading } = useAuth();
   const [confirmCancel, setConfirmCancel] = useState(false);
+  const [receiptOpen, setReceiptOpen] = useState(false);
+  const closeReceipt = useCallback(() => setReceiptOpen(false), []);
 
   useEffect(() => {
     if (!isSessionLoading && !isAuthenticated) router.replace(`/login?redirect=/orders/${orderId}`);
@@ -224,6 +227,11 @@ export function OrderDetail({ orderId }: { orderId: string }) {
               </>
             )}
             <div className="mt-6 flex flex-col gap-2">
+              {order.paymentReference && (
+                <button className="btn btn-ghost btn-block" onClick={() => setReceiptOpen(true)}>
+                  <Icon name="receipt" size={16} /> Payment receipt
+                </button>
+              )}
               {canCancel && (
                 <button className="btn btn-danger btn-block" onClick={() => setConfirmCancel(true)}>
                   Cancel order
@@ -237,6 +245,9 @@ export function OrderDetail({ orderId }: { orderId: string }) {
         </aside>
       </div>
 
+      {order.paymentReference && (
+        <PaymentReceipt order={order} reference={order.paymentReference} restaurantName={restaurant?.name ?? "Kitchen"} open={receiptOpen} onClose={closeReceipt} />
+      )}
       <ConfirmDialog
         open={confirmCancel}
         onClose={() => setConfirmCancel(false)}

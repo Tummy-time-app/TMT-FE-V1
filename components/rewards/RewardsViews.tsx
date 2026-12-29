@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import {
+  useGetWalletDepositsQuery,
   useInitiateDepositMutation,
   useVerifyDepositMutation,
   useGetCashbackSummaryQuery,
@@ -27,7 +28,7 @@ import {
 } from "@/features/rewards/constants";
 import type { LoyaltyReason, WalletDeposit, WalletTransactionType } from "@/features/rewards/types";
 import type { User } from "@/features/auth/types";
-import { dateShort, naira, num, relativeTime, shortId } from "@/lib/format";
+import { dateShort, naira, nairaExact, num, relativeTime, shortId, timeOnly } from "@/lib/format";
 import { normalizeApiError } from "@/lib/utils/apiError";
 import { cn } from "@/lib/utils/cn";
 import { goToGateway, loadPendingPayment, paymentFailureMessage, savePendingPayment, type PendingPayment } from "@/lib/pendingPayment";
@@ -83,7 +84,7 @@ function Ledger<T extends { id: string; createdAt: string }>({
 }) {
   if (!rows.length) return <Empty compact icon={emptyIcon} title={emptyTitle} body={emptyBody} />;
   return (
-    <ul className="divide-y divide-[var(--line)]">
+    <ul className="divide-y divide-[var(--hair)]">
       {rows.map((r) => {
         const v = render(r);
         return (
@@ -263,6 +264,89 @@ function TopUpModal({
   );
 }
 
+const TOP_UPS_SHOWN = 5;
+
+const TOP_UP_STATUS = {
+  pending: { label: "Pending", tone: "text-mute", icon: "clock" },
+  successful: { label: "Added", tone: "text-leaf", icon: "check" },
+  failed: { label: "Failed", tone: "text-pepper", icon: "close" },
+} as const;
+
+function topUpNote(d: WalletDeposit): string | null {
+  if (d.status === "pending") return "Waiting for your payment to be confirmed.";
+  if (d.status === "successful") return null;
+  return d.failureReason?.startsWith("Underpayment")
+    ? "We received less than this amount. Contact support to sort it out."
+    : "This payment didn’t go through.";
+}
+
+/** Every top-up attempt, including the ones Activity leaves out because no money reached the wallet. */
+function TopUps({ userId, onSettled }: { userId: string; onSettled: (reference: string) => void }) {
+  const { data: deposits = [], refetch } = useGetWalletDepositsQuery(userId);
+  const [verify] = useVerifyDepositMutation();
+  const [checking, setChecking] = useState<string | null>(null);
+  const [showAll, setShowAll] = useState(false);
+  const toast = useToast();
+
+  if (!deposits.length) return null;
+
+  const check = async (reference: string) => {
+    setChecking(reference);
+    try {
+      const { deposit } = await verify(reference).unwrap();
+      if (deposit.status === "pending") {
+        toast.show("Not confirmed yet", { body: "We’ll add the money as soon as it arrives." });
+      } else {
+        onSettled(reference);
+        if (deposit.status === "successful") toast.success(`${nairaExact(deposit.amount)} added to your wallet`);
+        else toast.error("That top-up didn’t go through");
+      }
+    } catch (e) {
+      toast.error("Couldn’t check that top-up", normalizeApiError(e as never).message);
+      void refetch();
+    } finally {
+      setChecking(null);
+    }
+  };
+
+  return (
+    <div className="panel p-6">
+      <h2 className="mb-2 text-[22px]">Top-ups</h2>
+      <ul className="divide-y divide-[var(--hair)]">
+        {(showAll ? deposits : deposits.slice(0, TOP_UPS_SHOWN)).map((d) => {
+          const s = TOP_UP_STATUS[d.status];
+          const note = topUpNote(d);
+          return (
+            <li key={d.id} className="flex items-center gap-4 py-3.5">
+              <span className={cn("grid size-10 shrink-0 place-items-center rounded-full bg-paper-2", s.tone)}>
+                <Icon name={s.icon} size={17} />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="t-num font-semibold">{nairaExact(d.amount)}</p>
+                <p className="text-[12.5px] text-mute">{dateShort(d.createdAt)}, {timeOnly(d.createdAt)}</p>
+                {note && <p className="text-[12.5px] text-mute">{note}</p>}
+              </div>
+              <div className="flex shrink-0 flex-col items-end gap-2">
+                <span className={cn("stamp stamp-dot", s.tone)}>{s.label}</span>
+                {d.status === "pending" && (
+                  <button className="btn btn-ghost btn-sm" disabled={checking !== null} onClick={() => check(d.reference)}>
+                    {checking === d.reference ? <Spinner size={14} /> : "Check now"}
+                  </button>
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      {deposits.length > TOP_UPS_SHOWN && (
+        <button className="btn btn-ghost btn-sm mt-3" onClick={() => setShowAll((v) => !v)}>
+          {showAll ? "Show fewer" : `Show all ${deposits.length}`}
+        </button>
+      )}
+    </div>
+  );
+}
+
 function WalletBody({ user }: { user: User }) {
   const [pending, setPendingState] = useState(() => loadPendingPayment("deposit", user.id));
   const [topUp, setTopUp] = useState(!!pending);
@@ -325,6 +409,7 @@ function WalletBody({ user }: { user: User }) {
             </Link>
           ))}
         </div>
+        <TopUps userId={user.id} onSettled={(reference) => pending?.reference === reference && setPending(null)} />
       </div>
 
       <div className="panel p-6">

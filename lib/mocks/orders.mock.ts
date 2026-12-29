@@ -86,6 +86,7 @@ export async function mockCreateOrder(payload: MockOrderInput): Promise<Order> {
     expectedCashback: computeCashback(payload.subtotalAmount),
     paymentMethod: "wallet",
     paymentStatus: "paid",
+    paymentReference: payload.paymentReference,
     deliveryAddress: payload.deliveryAddress || "123 Main St, Apt 4B",
     deliveryPin,
     createdAt: new Date().toISOString(),
