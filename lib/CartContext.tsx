@@ -5,6 +5,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -17,7 +18,8 @@ import type { MenuItem } from "@/features/restaurants/types";
  * restaurant page never showed up on /cart there). Persisted to
  * localStorage like ProfileContext, so it survives a reload.
  *
- * The bag page saves it to order-service, which prices it for checkout.
+ * The bag page saves it to order-service, which prices it for checkout;
+ * BagSync keeps the customer's other devices up to date.
  *
  * A cart can only ever belong to one restaurant, so adding an
  * item from a different restaurant than what's already in the cart starts
@@ -30,7 +32,7 @@ export interface CartEntry {
   note?: string;
 }
 
-interface CartState {
+export interface CartState {
   restaurantId: string | null;
   restaurantName: string | null;
   entries: CartEntry[];
@@ -47,6 +49,10 @@ interface CartContextValue {
   removeItem: (itemId: string) => void;
   updateNote: (itemId: string, note: string) => void;
   clearCart: () => void;
+  /** Puts a saved bag back. Does nothing and returns false if something is already in the bag. */
+  restoreCart: (saved: CartState) => boolean;
+  /** False until the bag stored on this device has loaded. */
+  isHydrated: boolean;
   cartCount: number;
   cartTotal: number;
 }
@@ -120,12 +126,22 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const clearCart = useCallback(() => setCart(emptyCart), []);
 
+  const latest = useRef(cart);
+  useEffect(() => {
+    latest.current = cart;
+  }, [cart]);
+  const restoreCart = useCallback((saved: CartState) => {
+    if (latest.current.entries.length) return false;
+    setCart((prev) => (prev.entries.length ? prev : saved));
+    return true;
+  }, []);
+
   const cartCount = cart.entries.reduce((s, e) => s + e.qty, 0);
   const cartTotal = cart.entries.reduce((s, e) => s + Number(e.item.price) * e.qty, 0);
 
   return (
     <CartContext.Provider
-      value={{ cart, addItem, changeQty, removeItem, updateNote, clearCart, cartCount, cartTotal }}
+      value={{ cart, addItem, changeQty, removeItem, updateNote, clearCart, restoreCart, isHydrated: hydrated, cartCount, cartTotal }}
     >
       {children}
     </CartContext.Provider>

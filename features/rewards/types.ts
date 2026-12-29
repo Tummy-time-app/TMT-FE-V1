@@ -47,6 +47,7 @@ export interface WalletDeposit {
   amount: string | number;
   status: "pending" | "successful" | "failed";
   failureReason?: string | null;
+  createdAt: string;
 }
 
 export interface DepositResult {

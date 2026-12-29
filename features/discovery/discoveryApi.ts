@@ -243,6 +243,7 @@ export const {
   useDeleteAddressMutation,
   useGetRestaurantReviewsQuery,
   useGetMenuDetailsQuery,
+  useLazyGetMenuDetailsQuery,
   useSubmitReviewMutation,
   useCancelOrderMutation,
 } = discoveryApi;

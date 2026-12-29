@@ -62,6 +62,8 @@ export interface Order {
   /** Added alongside TMT-BE-V1's rewards-service integration — see features/rewards/. */
   paymentMethod?: PaymentMethod;
   paymentStatus?: "pending" | "paid" | "refunded";
+  /** Identifies the payment's receipt. Missing on orders placed before online checkout. */
+  paymentReference?: string | null;
   deliveryAddress?: string;
   /** Not in the backend doc's order-service schema yet — added frontend-side for the map feature (components/maps/); absent means no tracking map to show. */
   deliveryLat?: number | null;
@@ -84,5 +86,6 @@ export interface MockOrderInput {
   serviceFee: number;
   totalAmount: number;
   walletPortion: number;
+  paymentReference: string;
   deliveryAddress?: string;
 }

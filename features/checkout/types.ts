@@ -59,6 +59,24 @@ export interface VirtualAccount {
   expiresAt: string;
 }
 
+export interface SavedCart {
+  restaurantId: string;
+  restaurantName: string;
+  items: CartLine[];
+}
+
+export interface Receipt {
+  orderId: string | null;
+  paymentReference: string;
+  amountTotal: number;
+  walletPortion: number;
+  gatewayPortion: number;
+  method: CheckoutMethod;
+  status: PaymentState;
+  paidAt: string | null;
+  createdAt: string;
+}
+
 export interface CheckoutInput {
   paymentMethod: CheckoutMethod;
   expectedTotal: number;

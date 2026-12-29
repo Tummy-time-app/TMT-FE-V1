@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@/features/auth/hooks";
 import { useProfile } from "@/lib/ProfileContext";
+import { toCartLines } from "@/lib/bagLine";
 import { useCart } from "@/lib/CartContext";
 import { useMounted } from "@/lib/useMounted";
 import { useCheckoutMutation, useReconcilePaymentMutation, useSaveCartMutation } from "@/features/checkout/checkoutApi";
@@ -100,13 +101,7 @@ export function CartView() {
       cart.restaurantId
         ? {
             restaurantId: cart.restaurantId,
-            items: cart.entries.map((e) => ({
-              menuItemId: e.item.baseId ?? e.item.id,
-              quantity: e.qty,
-              variantIds: e.item.variantIds,
-              extraIds: e.item.extraIds,
-              specialInstructions: e.note?.trim() || undefined,
-            })),
+            items: toCartLines(cart.entries),
             promoCode,
             zoneId,
             deliveryAddress: deliveryAddress || null,

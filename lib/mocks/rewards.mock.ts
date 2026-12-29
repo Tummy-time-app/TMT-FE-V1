@@ -5,6 +5,7 @@ import type {
   WalletTransactionType,
   CashbackEntry,
   DepositResult,
+  WalletDeposit,
   LoyaltyHistoryEntry,
   LoyaltyReason,
   FreeDeliveryHistoryEntry,
@@ -177,7 +178,14 @@ export async function mockDepositWallet(userId: string, amount: number): Promise
   const pointsAwarded = computeLoyaltyPointsForDeposit(amount);
   if (pointsAwarded > 0) addLoyaltyPoints(state, pointsAwarded, "wallet_deposit");
   setState(userId, state);
-  return { deposit: { id: crypto.randomUUID(), reference: `TMT_DEP_${crypto.randomUUID().slice(0, 8)}`, amount, status: "successful" } };
+  return { deposit: { id: crypto.randomUUID(), reference: `TMT_DEP_${crypto.randomUUID().slice(0, 8)}`, amount, status: "successful", createdAt: new Date().toISOString() } };
+}
+
+export async function mockGetWalletDeposits(userId: string): Promise<WalletDeposit[]> {
+  await mockDelay();
+  return getState(userId)
+    .walletTransactions.filter((t) => t.type === "deposit")
+    .map((t) => ({ id: t.id, reference: t.reference ?? t.id, amount: t.amount, status: "successful", createdAt: t.createdAt }));
 }
 
 /** Used by orders.mock.ts to debit the wallet synchronously when "Pay with Wallet" is chosen at checkout. */
