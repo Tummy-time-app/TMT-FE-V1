@@ -6,12 +6,12 @@ import { PortalLoading, PortalShell, WrongRole } from "@/components/shell/Portal
 import { useAdminGuard } from "./useAdminGuard";
 
 export type AdminSection =
-  | "dashboard" | "orders" | "customers" | "vendors" | "riders" | "shopper-requests" | "rewards"
+  | "dashboard" | "orders" | "customers" | "vendors" | "riders" | "shopper-requests" | "rewards" | "payouts"
   | "approvals" | "audit" | "config" | "rbac" | "zones" | "synonyms";
 
 const TITLES: Record<AdminSection, string> = {
   dashboard: "Overview", orders: "Orders", customers: "Customers", vendors: "Vendors", riders: "Riders", "shopper-requests": "Shopper requests",
-  rewards: "Rewards", approvals: "Approvals", audit: "Audit log", config: "Configuration", rbac: "Access control", zones: "Delivery zones", synonyms: "Search synonyms",
+  rewards: "Rewards", payouts: "Store payouts", approvals: "Approvals", audit: "Audit log", config: "Configuration", rbac: "Access control", zones: "Delivery zones", synonyms: "Search synonyms",
 };
 
 export function AdminPortalShell({ active, children }: { active: AdminSection; children: ReactNode }) {
@@ -37,6 +37,7 @@ export function AdminPortalShell({ active, children }: { active: AdminSection; c
             { href: "/admin/riders", label: "Riders", icon: "bike" },
             { href: "/admin/shopper-requests", label: "Shopper requests", icon: "basket" },
             { href: "/admin/rewards", label: "Rewards", icon: "gift" },
+            { href: "/admin/payouts", label: "Store payouts", icon: "bank" },
           ],
         },
         {

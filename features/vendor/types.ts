@@ -286,28 +286,43 @@ export interface ReviewsSummary {
   reviews: Review[];
 }
 
-/* ── Earnings & Settlements ─────────────────────────────────────────
- * restaurant-service vendor.ts earnings/settlements routes: totals of the
- * store's settlement rows. Sales come from the dashboard's `sales`.
- */
-export interface EarningsSummary {
-  totalNetEarnings: number;
-  settlementsCount: number;
+/* ── Earnings & payouts: order-service storePayoutService.ts ─────── */
+export interface OwedAmount {
+  orders: number;
+  foodSales: number;
+  commission: number;
+  /** Food sales less commission. */
+  net: number;
 }
 
-export type SettlementStatus = "pending" | "paid";
-
-export interface Settlement {
+export interface StorePayout {
   id: string;
-  restaurantId: string;
   reference: string;
-  grossAmount: string | number;
-  platformCommission: string | number;
-  otherCharges?: string | number | null;
-  netEarnings: string | number;
-  payoutDate?: string;
-  status: SettlementStatus;
-  createdAt?: string;
+  restaurantId: string;
+  storeName: string;
+  status: "pending" | "paid" | "cancelled";
+  orderCount: number;
+  foodSales: string;
+  commission: string;
+  netAmount: string;
+  bankCode: string;
+  bankAccountName: string;
+  accountEnding: string;
+  transferReference: string | null;
+  /** Only sent to admins. */
+  cancelReason?: string | null;
+  createdAt: string;
+  closedAt: string | null;
+}
+
+export interface StoreEarnings {
+  commissionPct: number;
+  delayHours: number;
+  ready: OwedAmount;
+  waiting: OwedAmount;
+  onTheWay: number;
+  paidOut: number;
+  payouts: StorePayout[];
 }
 
 /* ── Staff ────────────────────────────────────────────────────────

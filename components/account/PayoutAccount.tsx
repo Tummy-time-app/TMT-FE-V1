@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { NewBank } from "@/features/account/accountApi";
-import { NIGERIAN_BANKS } from "@/features/rider/riderOnboardingApi";
+import { bankName, NIGERIAN_BANKS } from "@/features/rider/riderOnboardingApi";
 import { normalizeApiError } from "@/lib/utils/apiError";
 import { Spinner, Stamp } from "@/components/ds/Feedback";
 import { Notice, Select, TextInput } from "@/components/ds/Form";
@@ -33,7 +33,6 @@ export function PayoutAccount({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const hasBank = !!bankCode && !!bankAccountNumber;
-  const bankName = NIGERIAN_BANKS.find((b) => b.code === bankCode)?.name ?? "Bank";
 
   const run = async (work: () => Promise<void>) => {
     setError(null);
@@ -67,7 +66,7 @@ export function PayoutAccount({
             {hasBank ? (
               <>
                 <p className="font-semibold">
-                  {bankName} <span className="t-num">•••• {bankAccountNumber.slice(-4)}</span>
+                  {bankName(bankCode)} <span className="t-num">•••• {bankAccountNumber.slice(-4)}</span>
                 </p>
                 {bankAccountName && <p className="text-[13.5px] text-mute">{bankAccountName}</p>}
               </>

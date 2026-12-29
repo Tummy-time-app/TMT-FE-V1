@@ -126,3 +126,5 @@ export const NIGERIAN_BANKS: { code: string; name: string }[] = [
   { code: "035", name: "Wema Bank" },
   { code: "057", name: "Zenith Bank" },
 ];
+
+export const bankName = (code?: string | null) => NIGERIAN_BANKS.find((b) => b.code === code)?.name ?? "Bank";

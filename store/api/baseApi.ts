@@ -161,7 +161,7 @@ export const baseApi = createApi({
     "ShopperRequests",
     "Promotions",
     "Reviews",
-    "Settlements",
+    "StorePayouts",
     "VendorStaff",
     "Wallet",
     "Cashback",
