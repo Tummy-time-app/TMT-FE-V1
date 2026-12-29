@@ -135,6 +135,7 @@ export async function mockReadyOrder(id: string): Promise<Order> {
 
 export async function mockHandoverOrder(id: string): Promise<Order> {
   await mockDelay();
+  if (!loadOrders().find((o) => o.id === id)?.riderInfo) throw { status: 409, message: "No rider has accepted this order yet. Hand it over once a rider is assigned." };
   const order = updateOrder(id, { status: "picked_up" });
   publishNotification({
     event: "ORDER_STATUS_UPDATED",

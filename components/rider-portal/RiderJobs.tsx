@@ -6,12 +6,12 @@ import { useAcceptDeliveryMutation, useGetAvailableDeliveriesQuery } from "@/fea
 import { useListRestaurantsQuery } from "@/features/restaurants/restaurantsApi";
 import type { Order } from "@/features/orders/types";
 import type { Restaurant } from "@/features/restaurants/types";
+import { ORDER_STATUS_META } from "@/features/orders/statusMeta";
 import { nairaExact, relativeTime, shortId } from "@/lib/format";
 import { normalizeApiError } from "@/lib/utils/apiError";
 import { Icon } from "@/components/ds/Icon";
 import { Empty, Spinner } from "@/components/ds/Feedback";
 import { useToast } from "@/components/ds/Toast";
-import { useActiveJobs } from "./activeJobs";
 import { OnlineToggle } from "./RiderPortalShell";
 import { useRiderGuard } from "./useRiderGuard";
 import { useRouter } from "next/navigation";
@@ -65,7 +65,6 @@ export function RiderDeliveriesList() {
   const { data: restaurants = [] } = useListRestaurantsQuery(undefined);
   const byId = useMemo(() => new Map(restaurants.map((r) => [r.id, r])), [restaurants]);
   const [accept, { isLoading: accepting, originalArgs }] = useAcceptDeliveryMutation();
-  const { add } = useActiveJobs();
 
   if (!online)
     return (
@@ -104,7 +103,6 @@ export function RiderDeliveriesList() {
                 if (!user || (!profile && !isAdmin)) return;
                 try {
                   await accept({ id: o.id, riderId: user.id, name: user.name, phone: user.phone, vehicle: profile?.vehicleType, plateNumber: profile?.plateNumber ?? undefined }).unwrap();
-                  add(o.id);
                   toast.success("Job accepted", "Head to the kitchen.");
                   router.push(`/rider/deliveries/${o.id}`);
                 } catch (e) {
@@ -119,11 +117,11 @@ export function RiderDeliveriesList() {
   );
 }
 
-export function ActiveJobLink({ id }: { id: string }) {
+export function ActiveJobLink({ job }: { job: Order }) {
   return (
-    <Link href={`/rider/deliveries/${id}`} className="panel lift flex items-center gap-4 p-4">
+    <Link href={`/rider/deliveries/${job.id}`} className="panel lift flex items-center gap-4 p-4">
       <span className="grid size-11 place-items-center rounded-full bg-[var(--accent)] text-[var(--accent-ink)]"><Icon name="navigation" size={18} /></span>
-      <span className="flex-1"><span className="block font-semibold">Job {shortId(id)}</span><span className="text-[13px] text-mute">Tap to continue</span></span>
+      <span className="min-w-0 flex-1"><span className="block font-semibold">Job {shortId(job.id)}</span><span className="block truncate text-[13px] text-mute">{ORDER_STATUS_META[job.status]?.label}{job.deliveryAddress ? `, ${job.deliveryAddress}` : ""}</span></span>
       <Icon name="chevronRight" size={16} className="text-mute-2" />
     </Link>
   );

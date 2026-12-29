@@ -14,7 +14,6 @@ import { Icon } from "@/components/ds/Icon";
 import { Empty, Spinner } from "@/components/ds/Feedback";
 import { Notice, OtpInput } from "@/components/ds/Form";
 import { useToast } from "@/components/ds/Toast";
-import { useActiveJobs } from "./activeJobs";
 import { km } from "./RiderJobs";
 
 const Map = dynamic(() => import("@/components/maps/Map").then((m) => m.Map), { ssr: false, loading: () => <div className="skel h-full" /> });
@@ -36,7 +35,6 @@ function stageOf(status: string) {
 export function RiderDeliveryDetail({ orderId }: { orderId: string }) {
   const { user } = useAuth();
   const toast = useToast();
-  const { remove } = useActiveJobs();
   const { data: o, isLoading } = useGetDeliveryQuery(orderId, { pollingInterval: 15000 });
   const { data: r } = useGetRestaurantQuery(o?.restaurantId ?? "", { skip: !o });
   const [arrived, a] = useMarkRiderArrivedMutation();
@@ -154,7 +152,6 @@ export function RiderDeliveryDetail({ orderId }: { orderId: string }) {
                 onClick={async () => {
                   try {
                     await deliver({ id: o.id, pin }).unwrap();
-                    remove(o.id);
                     toast.success("Delivered!", "Nice work.");
                   } catch (e) {
                     setPinError(normalizeApiError(e as never).message);
