@@ -17,8 +17,9 @@ import type { MenuItem } from "@/features/restaurants/types";
  * restaurant page never showed up on /cart there). Persisted to
  * localStorage like ProfileContext, so it survives a reload.
  *
- * A cart can only ever belong to one restaurant — CreateOrderPayload
- * (features/orders/types.ts) takes a single restaurantId — so adding an
+ * The bag page saves it to order-service, which prices it for checkout.
+ *
+ * A cart can only ever belong to one restaurant, so adding an
  * item from a different restaurant than what's already in the cart starts
  * a fresh one rather than mixing vendors into an order that couldn't
  * actually be placed.
@@ -59,7 +60,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     try {
       const raw = window.localStorage.getItem(STORAGE_KEY);
-      if (raw) setCart({ ...emptyCart, ...JSON.parse(raw) });
+      if (raw) {
+        const stored: CartState = { ...emptyCart, ...JSON.parse(raw) };
+        // Bags saved before options were stored as ids can't be priced by the server.
+        const entries = stored.entries.filter((e) => !e.item.baseId || e.item.variantIds);
+        setCart(entries.length ? { ...stored, entries } : emptyCart);
+      }
     } catch {
       // malformed or unavailable storage — fall back to the empty cart
     }

@@ -7,12 +7,11 @@
  * dev mode matches what the real backend would credit.
  */
 
-export const CASHBACK_RATE = 0.004; // ₦500 order value = ₦2 cashback
-export const MIN_CASHBACK = 2;
+export const CASHBACK_RATE = 0.004; // ₦2 for every full ₦500 of items
 
-export function computeCashback(orderTotal: number): number {
-  if (orderTotal <= 0) return 0;
-  return Math.max(MIN_CASHBACK, Math.round(orderTotal * CASHBACK_RATE));
+/** Based on the item subtotal after discounts; fees don't earn cashback. */
+export function computeCashback(itemSubtotal: number): number {
+  return Math.max(0, Math.floor(itemSubtotal / 500) * 2);
 }
 
 export const LOYALTY_DEPOSIT_THRESHOLD = 8000;
@@ -22,11 +21,14 @@ export const LOYALTY_REDEMPTION_RATE = 10 / 100; // 100 points = ₦10
 
 export function computeLoyaltyPointsForDeposit(amount: number): number {
   if (amount < LOYALTY_DEPOSIT_THRESHOLD) return 0;
-  return Math.round(amount * LOYALTY_POINTS_PER_NAIRA_DEPOSITED);
+  return Math.floor(amount * LOYALTY_POINTS_PER_NAIRA_DEPOSITED);
 }
 
 export const FREE_DELIVERY_MILESTONE = 3;
 
 export const REDEMPTION_TIERS = [1000, 2500, 5000];
+
+export const WALLET_DEPOSIT_MIN = 500;
+export const WALLET_DEPOSIT_MAX = 500000;
 
 export const WALLET_QUICK_AMOUNTS = [8000, 10000, 20000, 50000, 100000];

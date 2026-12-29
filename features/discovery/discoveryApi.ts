@@ -1,5 +1,7 @@
 import { baseApi } from "@/store/api/baseApi";
 import { qs, v1 } from "@/store/api/v1";
+import { isDevMode } from "@/lib/dev/devMode";
+import { mockUpdateOrderStatus } from "@/lib/mocks/orders.mock";
 import type { MenuItem, Restaurant } from "@/features/restaurants/types";
 
 /**
@@ -218,7 +220,10 @@ export const discoveryApi = baseApi.injectEndpoints({
     }),
 
     cancelOrder: b.mutation<unknown, string>({
-      queryFn: v1((id) => ({ url: `/api/v1/user/orders/${id}/cancel`, method: "PATCH" })),
+      queryFn: async (id, api, extra, fetchWithBQ) => {
+        if (isDevMode) return { data: await mockUpdateOrderStatus(id, "cancelled") };
+        return v1<string, unknown>((orderId) => ({ url: `/api/v1/user/orders/${orderId}/cancel`, method: "PATCH" }))(id, api, extra, fetchWithBQ);
+      },
       invalidatesTags: (_r, _e, id) => [{ type: "Orders", id }, { type: "Orders", id: "LIST" }, "Notifications"],
     }),
   }),

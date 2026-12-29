@@ -61,10 +61,12 @@ export function ItemSheet({
           ...item,
           id: `${item.id}::${[...chosenVariants.map((v) => v.id), ...chosenExtras.map((e) => e.id)].sort().join(",")}`,
           baseId: item.id,
+          variantIds: chosenVariants.map((v) => v.id),
+          extraIds: chosenExtras.map((e) => e.id),
           name: `${item.name} (${parts.join(" ")})`,
           price: unit,
         }
-      : item;
+      : { ...item, price: unit };
     onAdd(line, qty, note.trim());
     setQty(1);
     setVariantByGroup({});

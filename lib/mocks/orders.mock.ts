@@ -1,6 +1,7 @@
 import { mockDelay } from "@/lib/dev/devMode";
-import type { CreateOrderPayload, Order, OrderStatus } from "@/features/orders/types";
+import type { MockOrderInput, Order, OrderStatus } from "@/features/orders/types";
 import type { NotificationLogEntry } from "@/features/notifications/types";
+import { computeCashback } from "@/features/rewards/constants";
 import { mockDebitWalletForOrder } from "@/lib/mocks/rewards.mock";
 
 /**
@@ -55,20 +56,16 @@ export function publishNotification(entry: Omit<NotificationLogEntry, "id" | "ti
   window.localStorage.setItem(NOTIFICATIONS_STORAGE_KEY, JSON.stringify(notifications));
 }
 
-export async function mockCreateOrder(payload: CreateOrderPayload): Promise<Order> {
+export async function mockCreateOrder(payload: MockOrderInput): Promise<Order> {
   await mockDelay();
   if (!payload.items.length) {
     throw { status: 400, message: "Missing required order fields: customerId, restaurantId, items array, totalAmount" };
   }
 
   const orderId = crypto.randomUUID();
-  const paymentMethod = payload.paymentMethod === "wallet" ? "wallet" : "pay_on_delivery";
-
-  // Wallet debit must happen before the order exists — mirrors order-service's
-  // routes/orders.ts, which rejects order creation on insufficient balance
-  // rather than creating an unpaid order.
-  if (paymentMethod === "wallet") {
-    await mockDebitWalletForOrder(payload.customerId, Number(payload.totalAmount), orderId);
+  // Debit first, so an insufficient balance never leaves an unpaid order.
+  if (payload.walletPortion > 0) {
+    await mockDebitWalletForOrder(payload.customerId, payload.walletPortion, orderId);
   }
 
   // Shown to the customer once out for delivery; the rider must supply it to
@@ -82,12 +79,14 @@ export async function mockCreateOrder(payload: CreateOrderPayload): Promise<Orde
     restaurantId: payload.restaurantId,
     items: payload.items,
     status: "pending",
+    subtotalAmount: payload.subtotalAmount,
+    deliveryFee: payload.deliveryFee,
+    serviceFee: payload.serviceFee,
     totalAmount: String(payload.totalAmount),
-    paymentMethod,
-    paymentStatus: paymentMethod === "wallet" ? "paid" : "pending",
+    expectedCashback: computeCashback(payload.subtotalAmount),
+    paymentMethod: "wallet",
+    paymentStatus: "paid",
     deliveryAddress: payload.deliveryAddress || "123 Main St, Apt 4B",
-    deliveryLat: payload.deliveryLat,
-    deliveryLng: payload.deliveryLng,
     deliveryPin,
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),

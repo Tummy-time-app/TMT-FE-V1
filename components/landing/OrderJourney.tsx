@@ -11,7 +11,7 @@ const STEPS: { label: string; time: string; icon: IconName; title: string; body:
     time: "7:42 PM",
     icon: "receipt",
     title: "You order.",
-    body: "Pick from kitchens, shops and local markets near you. Pay on delivery or straight from your wallet.",
+    body: "Pick from kitchens, shops and local markets near you. Pay by card, bank transfer or straight from your wallet.",
   },
   {
     label: "Mama Put is cooking",

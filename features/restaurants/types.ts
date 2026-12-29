@@ -66,6 +66,9 @@ export interface MenuItem {
    * composite cart key and `baseId` is the real menu item id to order.
    */
   baseId?: string;
+  /** Selected options on a cart line, sent to the server to price the item. */
+  variantIds?: string[];
+  extraIds?: string[];
   discountPrice?: string | number | null;
   restaurantId: string;
   name: string;
