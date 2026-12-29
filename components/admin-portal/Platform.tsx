@@ -195,6 +195,12 @@ export function ConfigView() {
 
 /* ------------------------------------------------------------------- zones */
 
+/** Always have a tab, even before their first zone. Any other state gets one with its first zone. The point is where the map opens for a new zone. */
+const ZONE_STATES: Record<string, { lat: number; lng: number }> = {
+  Lagos: { lat: 6.5244, lng: 3.3792 },
+  Imo: { lat: 5.4836, lng: 7.0333 },
+};
+
 type ZoneDraft = { name: string; city: string; state: string; minLat: string; maxLat: string; minLng: string; maxLng: string; deliveryFee: string; serviceFee: string; minimumOrder: string; status: ZoneInput["status"]; unavailableMessage: string };
 
 function zDraft(z?: DeliveryZone): ZoneDraft {
@@ -205,8 +211,8 @@ function zDraft(z?: DeliveryZone): ZoneDraft {
   };
 }
 
-function ZoneEditor({ zone, onClose }: { zone: DeliveryZone | null; onClose: () => void }) {
-  const [d, setD] = useState<ZoneDraft>(zDraft(zone ?? undefined));
+function ZoneEditor({ zone, state, onSaved, onClose }: { zone: DeliveryZone | null; /** Filled in for a new zone. */ state: string; onSaved: (state: string) => void; onClose: () => void }) {
+  const [d, setD] = useState<ZoneDraft>(zone ? zDraft(zone) : { ...zDraft(), state });
   const [corner, setCorner] = useState<0 | 1>(0);
   const [error, setError] = useState<string | null>(null);
   const [create, c] = useCreateZoneMutation();
@@ -214,7 +220,7 @@ function ZoneEditor({ zone, onClose }: { zone: DeliveryZone | null; onClose: () 
   const toast = useToast();
   const set = (p: Partial<ZoneDraft>) => setD((x) => ({ ...x, ...p }));
   const box = [d.minLat, d.maxLat, d.minLng, d.maxLng].every((v) => v !== "" && Number.isFinite(Number(v)));
-  const center = box ? { lat: (Number(d.minLat) + Number(d.maxLat)) / 2, lng: (Number(d.minLng) + Number(d.maxLng)) / 2 } : { lat: 6.5244, lng: 3.3792 };
+  const center = box ? { lat: (Number(d.minLat) + Number(d.maxLat)) / 2, lng: (Number(d.minLng) + Number(d.maxLng)) / 2 } : (ZONE_STATES[d.state] ?? ZONE_STATES.Lagos);
 
   const save = async () => {
     setError(null);
@@ -232,6 +238,7 @@ function ZoneEditor({ zone, onClose }: { zone: DeliveryZone | null; onClose: () 
       if (zone) await update({ id: zone.id, ...body }).unwrap();
       else await create(body).unwrap();
       toast.success(zone ? "Zone updated" : "Zone created");
+      onSaved(d.state);
       onClose();
     } catch (e) {
       setError(normalizeApiError(e as never).message);
@@ -292,21 +299,33 @@ function ZoneEditor({ zone, onClose }: { zone: DeliveryZone | null; onClose: () 
 export function ZonesView() {
   const { data = [], isLoading, isError, error, refetch } = useListZonesQuery();
   const [del, d] = useDeleteZoneMutation();
+  const [tab, setTab] = useState("Lagos");
   const [edit, setEdit] = useState<{ zone: DeliveryZone | null } | null>(null);
   const [toDelete, setToDelete] = useState<DeliveryZone | null>(null);
   const toast = useToast();
+  const states = [...new Set([...Object.keys(ZONE_STATES), ...data.map((z) => z.state)])];
+  // Its last zone may have been moved or deleted.
+  const state = states.includes(tab) ? tab : states[0];
+  const zones = data.filter((z) => z.state === state);
   if (isError) return <ErrorState message={normalizeApiError(error as never).message} onRetry={refetch} />;
 
   return (
     <div>
       <AdminHeader title="Delivery zones" sub="Where customers can order, and what it costs." actions={<button className="btn btn-accent" onClick={() => setEdit({ zone: null })}><Icon name="plus" size={16} /> New zone</button>} />
+      <div className="mb-6 flex flex-wrap gap-2">
+        {states.map((x) => (
+          <button key={x} className="chip" data-active={x === state || undefined} aria-pressed={x === state} onClick={() => setTab(x)}>
+            {x} {!isLoading && <span className="t-num opacity-60">{data.filter((z) => z.state === x).length}</span>}
+          </button>
+        ))}
+      </div>
       {isLoading ? (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{[0, 1, 2].map((i) => <div key={i} className="skel h-44 rounded-[20px]" />)}</div>
-      ) : data.length === 0 ? (
-        <Empty icon="map" title="No zones yet" body="Without zones, every coverage check returns ‘outside’." action={<button className="btn btn-accent" onClick={() => setEdit({ zone: null })}>Draw the first zone</button>} />
+      ) : zones.length === 0 ? (
+        <Empty icon="map" title={`No zones in ${state} yet`} body={`Customers in ${state} can’t order until there is one.`} action={<button className="btn btn-accent" onClick={() => setEdit({ zone: null })}>Draw the first zone</button>} />
       ) : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {data.map((z) => (
+          {zones.map((z) => (
             <article key={z.id} className={cn("ticket p-5", z.status !== "active" && "opacity-80")}>
               <div className="flex items-start justify-between gap-3">
                 <div>
@@ -330,7 +349,7 @@ export function ZonesView() {
           ))}
         </div>
       )}
-      {edit && <ZoneEditor zone={edit.zone} onClose={() => setEdit(null)} />}
+      {edit && <ZoneEditor zone={edit.zone} state={state} onSaved={setTab} onClose={() => setEdit(null)} />}
       <ConfirmDialog
         open={!!toDelete}
         onClose={() => setToDelete(null)}
