@@ -20,8 +20,9 @@ const MAX_RESTAURANTS_FOR_DISCOVERY = 12;
 
 export const foodApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
-    discoverFood: builder.query<FoodListing[], void>({
-      queryFn: async (_arg, _api, _extra, fetchWithBQ) => {
+    /** Given a state, only dishes from stores there. */
+    discoverFood: builder.query<FoodListing[], string | null>({
+      queryFn: async (state, _api, _extra, fetchWithBQ) => {
         try {
           let restaurants: Restaurant[];
           if (isDevMode) {
@@ -32,7 +33,7 @@ export const foodApi = baseApi.injectEndpoints({
             restaurants = (result.data as { restaurants: Restaurant[] }).restaurants;
           }
 
-          const pool = restaurants.slice(0, MAX_RESTAURANTS_FOR_DISCOVERY);
+          const pool = restaurants.filter((r) => !state || r.state === state).slice(0, MAX_RESTAURANTS_FOR_DISCOVERY);
           const perRestaurant = await Promise.all(
             pool.map(async (restaurant): Promise<FoodListing[]> => {
               let items: MenuItem[];

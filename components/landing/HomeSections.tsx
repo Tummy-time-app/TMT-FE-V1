@@ -3,8 +3,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useGetHomeFeedQuery, type FeedRestaurant } from "@/features/discovery/discoveryApi";
+import { useDeliveryArea } from "@/features/discovery/useDeliveryArea";
 import { useListRestaurantsQuery } from "@/features/restaurants/restaurantsApi";
-import { useProfile } from "@/lib/ProfileContext";
 import { Icon, type IconName } from "@/components/ds/Icon";
 import { Reveal, SectionTitle } from "@/components/ds/Layout";
 import { RestaurantCard, RestaurantCardSkeleton } from "@/components/discovery/RestaurantCard";
@@ -82,15 +82,14 @@ function Rail({ title, items, href }: { title: string; items: FeedRestaurant[]; 
 
 /** Zone-aware live sections from GET /api/v1/user/home; catalogue fallback. */
 export function LiveFeed() {
-  const { profile } = useProfile();
-  const { data: feed, isLoading, isError } = useGetHomeFeedQuery(
-    profile.address.lat && profile.address.lng ? { lat: profile.address.lat, lng: profile.address.lng } : undefined,
-  );
-  const { data: all = [], isLoading: allLoading } = useListRestaurantsQuery(undefined, { skip: !isError });
+  const { feedArgs, state, isChecking } = useDeliveryArea();
+  const { data: feed, isLoading, isError } = useGetHomeFeedQuery(feedArgs, { skip: isChecking });
+  const { data: catalogue = [], isLoading: allLoading } = useListRestaurantsQuery(undefined, { skip: !isError });
 
+  const all = catalogue.filter((r) => !state || r.state === state);
   const popular = feed?.sections.popularNearYou ?? [];
   const quick = feed?.sections.quickMeals ?? [];
-  const loading = isLoading || (isError && allLoading);
+  const loading = isChecking || isLoading || (isError && allLoading);
 
   const hasContent = loading || popular.length > 0 || quick.length > 0 || (isError ? all.length > 0 : !!feed);
   if (!hasContent) return <div className="h-20" />;
@@ -112,12 +111,14 @@ export function LiveFeed() {
           {popular.length === 0 && quick.length === 0 && (
             <div className="panel-ink grain flex flex-col items-start gap-4 p-8 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <p className="t-serif text-[32px] leading-tight">The kitchens near you are still lighting their stoves.</p>
-                <p className="mt-2 text-paper/65">New vendors in your zone land here first. Check back tonight.</p>
+                <p className="t-serif text-[32px] leading-tight">{state ? `No kitchens in ${state} yet.` : "The kitchens near you are still lighting their stoves."}</p>
+                <p className="mt-2 text-paper/65">{state ? "We only deliver from stores in your state. New ones land here first." : "New vendors in your zone land here first. Check back tonight."}</p>
               </div>
-              <Link href="/vendors/restaurants" className="btn btn-accent shrink-0">
-                Browse everywhere
-              </Link>
+              {!state && (
+                <Link href="/vendors/restaurants" className="btn btn-accent shrink-0">
+                  Browse everywhere
+                </Link>
+              )}
             </div>
           )}
         </>

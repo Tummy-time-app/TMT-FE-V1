@@ -19,6 +19,7 @@ import { Icon } from "@/components/ds/Icon";
 import { Spinner } from "@/components/ds/Feedback";
 import { Notice, Select, TextArea, TextInput } from "@/components/ds/Form";
 import { ImageField } from "@/components/ds/ImageField";
+import { StateSelect } from "@/components/ds/StateSelect";
 import { useToast } from "@/components/ds/Toast";
 import { useBankCode } from "@/components/account/BankCode";
 import { JoinPortal } from "@/components/shell/JoinPortal";
@@ -149,13 +150,13 @@ function Wizard({ store }: { store: OnboardingRestaurant }) {
 
   const done: Record<StepId, boolean> = {
     business: !!f.name && !!f.description,
-    location: !!f.address && !!f.phone,
+    location: !!f.address && !!f.phone && !!f.state,
     brand: !!f.logoUrl || !!f.coverImageUrl,
     documents: !!f.docs.govId && !!f.docs.regDoc,
     payouts: !!bankName,
     review: false,
   };
-  const flagged = (id: StepId) => Object.keys(notes).some((k) => ({ business: ["name", "description"], location: ["address", "phone", "email"], brand: ["logoUrl", "coverImageUrl", "openingHours"], documents: ["verificationDocs"], payouts: ["bank", "bankAccountNumber"], review: [] })[id].some((x) => k.includes(x)));
+  const flagged = (id: StepId) => Object.keys(notes).some((k) => ({ business: ["name", "description"], location: ["address", "state", "phone", "email"], brand: ["logoUrl", "coverImageUrl", "openingHours"], documents: ["verificationDocs"], payouts: ["bank", "bankAccountNumber"], review: [] })[id].some((x) => k.includes(x)));
 
   const persist = async () => {
     await withBankCode({ bankCode: f.bankCode, bankAccountNumber: f.bankAccountNumber }, saveDraft);
@@ -251,7 +252,7 @@ function Wizard({ store }: { store: OnboardingRestaurant }) {
             <TextInput label="Street address" icon="pin" value={f.address} onChange={(e) => set({ address: e.target.value })} />
             <div className="grid grid-cols-2 gap-4">
               <TextInput label="City" value={f.city} onChange={(e) => set({ city: e.target.value })} />
-              <TextInput label="State" value={f.state} onChange={(e) => set({ state: e.target.value })} />
+              <StateSelect value={f.state} onChange={(state) => set({ state })} />
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <TextInput label="Business phone" icon="phone" value={f.phone} onChange={(e) => set({ phone: e.target.value })} />

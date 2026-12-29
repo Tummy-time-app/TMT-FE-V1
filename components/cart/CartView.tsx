@@ -51,6 +51,7 @@ export function CartView() {
   const [checkCoverage, { isLoading: checking }] = useCheckCoverageMutation();
   const [placing, setPlacing] = useState(false);
   const [rawCoverage, setCoverage] = useState<CoverageResult | null>(null);
+  const [coverageFailed, setCoverageFailed] = useState(false);
   const [picked, setPicked] = useState<PayWith | null>(null);
   const [useBalance, setUseBalance] = useState(false);
   const [promoInput, setPromoInput] = useState("");
@@ -83,16 +84,25 @@ export function CartView() {
     }
   }, [addresses, addr.line1, updateProfile]);
 
-  useEffect(() => {
+  const runCoverage = useCallback(() => {
     if (!addr.line1) return;
     checkCoverage({ latitude: addr.lat ?? null, longitude: addr.lng ?? null, city: addr.city || null })
       .unwrap()
-      .then(setCoverage)
-      .catch(() => setCoverage(null));
+      .then((c) => {
+        setCoverage(c);
+        setCoverageFailed(false);
+      })
+      .catch(() => {
+        setCoverage(null);
+        setCoverageFailed(true);
+      });
   }, [addr.line1, addr.lat, addr.lng, addr.city, checkCoverage]);
+  useEffect(runCoverage, [runCoverage]);
 
   const coverage = addr.line1 ? rawCoverage : null;
-  const blocked = coverage && !coverage.deliverable;
+  // Without a zone the server can't tell the delivery fee or that the store is in the same state.
+  const covered = !!coverage?.deliverable;
+  const blocked = coverage && !covered;
   const zoneId = coverage?.deliverable ? (coverage.zone?.id ?? null) : null;
   const deliveryAddress = addr.city ? `${addr.line1}, ${addr.city}` : addr.line1;
 
@@ -471,9 +481,14 @@ export function CartView() {
           {quote?.promoError && <Notice tone="warn" className="mt-4">{quote.promoError}</Notice>}
           {problem && <Notice tone="warn" className="mt-4">{problem}</Notice>}
           {error && <Notice tone="error" className="mt-4">{error}</Notice>}
+          {coverageFailed && !coverage && !checking && addr.line1 && (
+            <Notice tone="error" className="mt-4">
+              We couldn’t check that we deliver to your address. <button className="font-semibold underline" onClick={runCoverage}>Try again</button>
+            </Notice>
+          )}
           {blocked && <Notice tone="warn" className="mt-4">{coverage?.message}</Notice>}
           {isAuthenticated ? (
-            <button onClick={placeOrder} disabled={placing || !quote || !!problem || !!quote.promoError || !!blocked || !addr.line1} className="btn btn-accent btn-lg btn-block mt-5">
+            <button onClick={placeOrder} disabled={placing || !quote || !!problem || !!quote.promoError || !covered || !addr.line1} className="btn btn-accent btn-lg btn-block mt-5">
               {placing ? <Spinner size={18} /> : (<>Place order {total !== null && <span className="t-num ml-1">{nairaExact(total)}</span>}</>)}
             </button>
           ) : (

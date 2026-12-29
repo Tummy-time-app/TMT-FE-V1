@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useMemo } from "react";
+import { useDeliveryArea } from "@/features/discovery/useDeliveryArea";
 import { useListRestaurantsQuery } from "@/features/restaurants/restaurantsApi";
 import { getErrorMessage } from "@/lib/utils/apiError";
 import { Icon } from "@/components/ds/Icon";
@@ -18,11 +19,14 @@ interface Market {
 
 /** One card per named market (stalls grouped by businessCategory). */
 export function MarketsIndex() {
-  const { data = [], isLoading, isError, error, refetch } = useListRestaurantsQuery({ businessType: "market" });
+  const { data = [], isLoading: loadingStores, isError, error, refetch } = useListRestaurantsQuery({ businessType: "market" });
+  const { state, isChecking } = useDeliveryArea();
+  const isLoading = loadingStores || isChecking;
 
   const markets = useMemo<Market[]>(() => {
     const by = new Map<string, Market>();
     for (const s of data) {
+      if (state && s.state !== state) continue;
       const name = s.businessCategory?.trim() || s.name;
       const m = by.get(name) ?? { name, stalls: 0, open: 0, imageUrl: s.imageUrl, cuisines: [] };
       m.stalls += 1;
@@ -32,7 +36,7 @@ export function MarketsIndex() {
       by.set(name, m);
     }
     return [...by.values()].sort((a, b) => b.open - a.open || b.stalls - a.stalls);
-  }, [data]);
+  }, [data, state]);
 
   return (
     <div>
@@ -51,7 +55,7 @@ export function MarketsIndex() {
         ) : isLoading ? (
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{[0, 1, 2].map((i) => <div key={i} className="skel aspect-[4/5] rounded-[28px]" />)}</div>
         ) : markets.length === 0 ? (
-          <Empty icon="basket" title="No markets live yet" body="As market stalls join TummyTime they’ll be grouped here by market." action={<Link href="/groceries" className="btn btn-primary">Shop groceries instead</Link>} />
+          <Empty icon="basket" title={state ? `No markets in ${state} yet` : "No markets live yet"} body="As market stalls join TummyTime they’ll be grouped here by market." action={<Link href="/groceries" className="btn btn-primary">Shop groceries instead</Link>} />
         ) : (
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {markets.map((m, i) => (

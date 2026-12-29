@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useListRestaurantsQuery } from "@/features/restaurants/restaurantsApi";
+import { useDeliveryArea } from "@/features/discovery/useDeliveryArea";
 import { useProfile } from "@/lib/ProfileContext";
 import { useMounted } from "@/lib/useMounted";
 import { getErrorMessage } from "@/lib/utils/apiError";
@@ -39,10 +40,13 @@ export function StorefrontDirectory({
   const params = useSearchParams();
   const mounted = useMounted();
   const { profile } = useProfile();
-  const { data: raw, isLoading, isError, error, refetch } = useListRestaurantsQuery(businessType ? { businessType } : undefined);
+  const area = useDeliveryArea();
+  const { data: raw, isLoading: loadingStores, isError, error, refetch } = useListRestaurantsQuery(businessType ? { businessType } : undefined);
+  const isLoading = loadingStores || area.isChecking;
+  const { state } = area;
   const data = useMemo(
-    () => (raw ?? []).filter((r) => !businessCategory || (r.businessCategory?.trim() || r.name) === businessCategory),
-    [raw, businessCategory],
+    () => (raw ?? []).filter((r) => (!state || r.state === state) && (!businessCategory || (r.businessCategory?.trim() || r.name) === businessCategory)),
+    [raw, businessCategory, state],
   );
   const [q, setQ] = useState(params.get("q") ?? "");
   const [cuisine, setCuisine] = useState<string | null>(null);
@@ -144,7 +148,7 @@ export function StorefrontDirectory({
         ) : list.length === 0 ? (
           <Empty
             icon={emptyIcon}
-            title={data.length === 0 ? `No ${noun}s here yet` : `Nothing matches that`}
+            title={data.length === 0 ? `No ${noun}s ${state ? `in ${state}` : "here"} yet` : `Nothing matches that`}
             body={data.length === 0 ? "We’re onboarding new places every week. Check back soon." : "Try another cuisine or clear your filters."}
             action={
               data.length > 0 && (

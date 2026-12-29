@@ -24,6 +24,7 @@ export interface RiderOnboarding {
   userId: string;
   vehicleType: VehicleType;
   plateNumber: string | null;
+  state: string | null;
   verificationStatus: "pending" | "verified" | "rejected";
   onboardingStatus: RiderOnboardingStatus;
   employmentType: EmploymentType | null;
@@ -44,6 +45,7 @@ export interface RiderOnboarding {
 export interface RiderOnboardingDraft {
   vehicleType?: VehicleType;
   plateNumber?: string | null;
+  state?: string;
   employmentType?: EmploymentType;
   emergencyContactName?: string | null;
   emergencyContactPhone?: string | null;

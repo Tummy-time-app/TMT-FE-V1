@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { useDeliveryArea } from "@/features/discovery/useDeliveryArea";
 import { useDiscoverFoodQuery } from "@/features/food/foodApi";
 import type { FoodListing } from "@/features/food/types";
 import { useCart } from "@/lib/CartContext";
@@ -75,7 +76,9 @@ function DishCard({ l, featured = false }: { l: FoodListing; featured?: boolean 
 }
 
 export function FoodDiscovery() {
-  const { data, isLoading, isError, error, refetch } = useDiscoverFoodQuery();
+  const { state, isChecking } = useDeliveryArea();
+  const { data, isLoading: loadingDishes, isError, error, refetch } = useDiscoverFoodQuery(state, { skip: isChecking });
+  const isLoading = isChecking || loadingDishes;
   const [q, setQ] = useState("");
   const [cuisine, setCuisine] = useState<string>("all");
   const [band, setBand] = useState<(typeof PRICE_BANDS)[number]["id"]>("all");
@@ -174,7 +177,7 @@ export function FoodDiscovery() {
             {list.length === 0 ? (
               <Empty
                 icon="utensils"
-                title={data?.length ? "Nothing matches that" : "No dishes listed yet"}
+                title={data?.length ? "Nothing matches that" : state ? `No dishes in ${state} yet` : "No dishes listed yet"}
                 body={data?.length ? "Loosen a filter or try another craving." : "As kitchens publish menus, every dish shows up here."}
                 action={data?.length ? <button className="btn btn-ghost" onClick={() => { setQ(""); setCuisine("all"); setBand("all"); setOpenOnly(false); }}>Clear filters</button> : undefined}
               />

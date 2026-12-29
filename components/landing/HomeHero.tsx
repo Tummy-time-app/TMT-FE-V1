@@ -4,17 +4,15 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { useCheckCoverageMutation, useGetHomeFeedQuery, type CoverageResult } from "@/features/discovery/discoveryApi";
-import { useProfile } from "@/lib/ProfileContext";
+import { useDeliveryArea } from "@/features/discovery/useDeliveryArea";
 import { Icon } from "@/components/ds/Icon";
 import { Spinner } from "@/components/ds/Feedback";
 import { CoverageVerdict } from "@/components/discovery/CoverageVerdict";
 import { openSearch } from "@/components/search/CommandPalette";
 
 export function HomeHero() {
-  const { profile } = useProfile();
-  const { data: feed } = useGetHomeFeedQuery(
-    profile.address.lat && profile.address.lng ? { lat: profile.address.lat, lng: profile.address.lng } : undefined,
-  );
+  const { feedArgs } = useDeliveryArea();
+  const { data: feed } = useGetHomeFeedQuery(feedArgs);
   const [city, setCity] = useState("");
   const [check, { isLoading }] = useCheckCoverageMutation();
   const [verdict, setVerdict] = useState<CoverageResult | null>(null);

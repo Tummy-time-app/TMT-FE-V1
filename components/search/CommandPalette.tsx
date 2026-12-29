@@ -4,6 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLazySearchQuery } from "@/features/discovery/discoveryApi";
+import { useDeliveryArea } from "@/features/discovery/useDeliveryArea";
 import { useListRestaurantsQuery } from "@/features/restaurants/restaurantsApi";
 import { useRecentSearches } from "@/lib/useRecentSearches";
 import { naira } from "@/lib/format";
@@ -48,7 +49,9 @@ export function CommandPalette() {
 
   const [runSearch, { data, isFetching, isError }] = useLazySearchQuery();
   // Fallback for mock mode / search outages: plain name match over the catalogue.
-  const { data: catalogue = [] } = useListRestaurantsQuery(undefined, { skip: !open || !isError });
+  const { state, zoneId } = useDeliveryArea();
+  const { data: allStores = [] } = useListRestaurantsQuery(undefined, { skip: !open || !isError });
+  const catalogue = useMemo(() => allStores.filter((r) => !state || r.state === state), [allStores, state]);
 
   useEffect(() => {
     const t = setTimeout(() => setDebounced(q.trim()), 180);
@@ -56,8 +59,8 @@ export function CommandPalette() {
   }, [q]);
 
   useEffect(() => {
-    if (open && debounced.length >= 2) void runSearch({ q: debounced, limit: 6 });
-  }, [debounced, open, runSearch]);
+    if (open && debounced.length >= 2) void runSearch({ q: debounced, zoneId, limit: 6 });
+  }, [debounced, open, runSearch, zoneId]);
 
   const close = useCallback(() => {
     setOpen(false);

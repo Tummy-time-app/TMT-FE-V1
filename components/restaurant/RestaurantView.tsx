@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useCart } from "@/lib/CartContext";
 import { useFavorites } from "@/lib/useFavorites";
+import { useDeliveryArea } from "@/features/discovery/useDeliveryArea";
 import { useGetMenuQuery, useGetRestaurantQuery } from "@/features/restaurants/restaurantsApi";
 import { useGetMenuDetailsQuery } from "@/features/discovery/discoveryApi";
 import type { MenuItem } from "@/features/restaurants/types";
@@ -13,6 +14,7 @@ import { getErrorMessage } from "@/lib/utils/apiError";
 import { cn } from "@/lib/utils/cn";
 import { Icon } from "@/components/ds/Icon";
 import { Empty, ErrorState, Stamp } from "@/components/ds/Feedback";
+import { Notice } from "@/components/ds/Form";
 import { useToast } from "@/components/ds/Toast";
 import { Cover } from "@/components/discovery/Cover";
 import { ItemSheet } from "./ItemSheet";
@@ -29,6 +31,7 @@ export function RestaurantView({ restaurantId }: { restaurantId: string }) {
   const { data: r, isLoading, isError, error, refetch } = useGetRestaurantQuery(restaurantId);
   const { data: menu = [], isLoading: menuLoading } = useGetMenuQuery(restaurantId);
   const { data: details } = useGetMenuDetailsQuery(restaurantId);
+  const area = useDeliveryArea();
   const { cart, addItem, updateNote } = useCart();
   const { isFavorite, toggle } = useFavorites();
   const [q, setQ] = useState("");
@@ -80,6 +83,7 @@ export function RestaurantView({ restaurantId }: { restaurantId: string }) {
   if (isError || !r) return <ErrorState title="We couldn’t open this kitchen" message={getErrorMessage(error)} onRetry={refetch} />;
 
   const isOpen = r.isOpen && (!r.storeStatus || r.storeStatus === "OPEN");
+  const tooFar = !area.delivers(r);
   const fav = isFavorite(r.id);
   const inCart = cart.restaurantId === r.id ? cart.entries : [];
   const cartQty = (id: string) => inCart.filter((e) => (e.item.baseId ?? e.item.id) === id).reduce((s, e) => s + e.qty, 0);
@@ -133,6 +137,12 @@ export function RestaurantView({ restaurantId }: { restaurantId: string }) {
           </div>
         </div>
       </Cover>
+
+      {tooFar && (
+        <Notice tone="warn" title={`${r.name} doesn’t deliver to ${area.state}`} className="mt-5">
+          {r.state ? `It’s in ${r.state}. ` : ""}Change your delivery address, or <Link href="/vendors/restaurants" className="font-semibold underline">see stores in {area.state}</Link>.
+        </Notice>
+      )}
 
       {/* Fact strip */}
       <div className="mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-[20px] border hairline bg-[var(--hair)] sm:grid-cols-4">
@@ -299,7 +309,7 @@ export function RestaurantView({ restaurantId }: { restaurantId: string }) {
         detail={open ? detailById.get(open.id) : undefined}
         open={!!open}
         onClose={() => setOpen(null)}
-        canOrder={isOpen}
+        unavailable={!isOpen ? "Kitchen is closed" : tooFar ? `Doesn’t deliver to ${area.state}` : null}
         onAdd={(line, qty, note) => {
           const switching = cart.restaurantId && cart.restaurantId !== r.id;
           addItem(r.id, r.name, line, qty);

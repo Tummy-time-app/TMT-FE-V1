@@ -28,6 +28,7 @@ import { Icon } from "@/components/ds/Icon";
 import { Empty, ErrorState, Spinner, Stamp } from "@/components/ds/Feedback";
 import { ConfirmDialog, Modal } from "@/components/ds/Modal";
 import { Notice, Select, TextInput } from "@/components/ds/Form";
+import { StateSelect } from "@/components/ds/StateSelect";
 import { useToast } from "@/components/ds/Toast";
 import { AdminHeader, SearchBox } from "./AdminKit";
 
@@ -218,6 +219,7 @@ function ZoneEditor({ zone, onClose }: { zone: DeliveryZone | null; onClose: () 
   const save = async () => {
     setError(null);
     if (!d.name.trim()) return setError("Name the zone.");
+    if (!d.state) return setError("Choose the state the zone is in.");
     if (!box) return setError("Set all four bounds (tap the map twice, or type them).");
     if (Number(d.minLat) >= Number(d.maxLat) || Number(d.minLng) >= Number(d.maxLng)) return setError("Minimums must be less than maximums.");
     const body: ZoneInput = {
@@ -267,7 +269,7 @@ function ZoneEditor({ zone, onClose }: { zone: DeliveryZone | null; onClose: () 
           <TextInput label="Zone name" value={d.name} onChange={(e) => set({ name: e.target.value })} placeholder="Lekki Phase 1" />
           <div className="grid grid-cols-2 gap-3">
             <TextInput label="City" value={d.city} onChange={(e) => set({ city: e.target.value })} />
-            <TextInput label="State" value={d.state} onChange={(e) => set({ state: e.target.value })} />
+            <StateSelect value={d.state} onChange={(state) => set({ state })} />
           </div>
           <div className="grid grid-cols-3 gap-3">
             <TextInput label="Delivery ₦" inputMode="numeric" className="t-num" value={d.deliveryFee} onChange={(e) => set({ deliveryFee: e.target.value.replace(/\D/g, "") })} />

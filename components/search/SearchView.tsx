@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { useSearchQuery, type SearchSort } from "@/features/discovery/discoveryApi";
+import { useDeliveryArea } from "@/features/discovery/useDeliveryArea";
 import { useListRestaurantsQuery } from "@/features/restaurants/restaurantsApi";
 import { useRecentSearches } from "@/lib/useRecentSearches";
 import { naira } from "@/lib/format";
@@ -56,16 +57,17 @@ export function SearchView() {
     router.replace(`${pathname}?${next.toString()}`, { scroll: false });
   };
 
+  const { state, zoneId, isChecking } = useDeliveryArea();
   const { data, isFetching, isError } = useSearchQuery(
-    { q, sort, openNow: openNow || undefined, minRating, maxPrice, maxDeliveryFee, page, limit: 24 },
-    { skip: q.trim().length < 2 },
+    { q, zoneId, sort, openNow: openNow || undefined, minRating, maxPrice, maxDeliveryFee, page, limit: 24 },
+    { skip: isChecking || q.trim().length < 2 },
   );
   // Fallback when the search service can't be reached: filter the plain catalogue.
   const catalogue = useListRestaurantsQuery(undefined, { skip: !isError });
   const fallback = useMemo(() => {
     const t = q.toLowerCase();
-    return (catalogue.data ?? []).filter((r) => `${r.name} ${r.cuisine ?? ""} ${r.address}`.toLowerCase().includes(t) && (!openNow || r.isOpen));
-  }, [catalogue.data, q, openNow]);
+    return (catalogue.data ?? []).filter((r) => (!state || r.state === state) && `${r.name} ${r.cuisine ?? ""} ${r.address}`.toLowerCase().includes(t) && (!openNow || r.isOpen));
+  }, [catalogue.data, q, openNow, state]);
 
   const places = useMemo(() => (isError ? fallback : data?.results.restaurants ?? []), [isError, fallback, data]);
   const meals = isError ? [] : data?.results.meals ?? [];

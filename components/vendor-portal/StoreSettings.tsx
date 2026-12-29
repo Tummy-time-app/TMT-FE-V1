@@ -12,6 +12,7 @@ import { Empty, ErrorState, Spinner } from "@/components/ds/Feedback";
 import { Notice, Select, TextArea, TextInput } from "@/components/ds/Form";
 import { ImageField } from "@/components/ds/ImageField";
 import { PayoutAccount } from "@/components/account/PayoutAccount";
+import { StateSelect } from "@/components/ds/StateSelect";
 import { useToast } from "@/components/ds/Toast";
 import { useManagedStores } from "./useVendorGuard";
 
@@ -197,7 +198,7 @@ export function StoreSettings({ storeId }: { storeId: string }) {
         <div className="grid gap-4 sm:grid-cols-3">
           <TextInput label="Landmark" value={f.landmark} onChange={(e) => set({ landmark: e.target.value })} />
           <TextInput label="City" value={f.city} onChange={(e) => set({ city: e.target.value })} />
-          <TextInput label="State" value={f.state} onChange={(e) => set({ state: e.target.value })} />
+          <StateSelect value={f.state} onChange={(state) => set({ state })} />
         </div>
         <TextArea label="Directions for riders" rows={2} value={f.additionalDirections} onChange={(e) => set({ additionalDirections: e.target.value })} />
         <div className="grid gap-4 sm:grid-cols-2">
