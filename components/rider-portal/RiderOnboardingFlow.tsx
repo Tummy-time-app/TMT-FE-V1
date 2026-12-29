@@ -19,7 +19,8 @@ import { ErrorState, Spinner } from "@/components/ds/Feedback";
 import { Notice, Select, TextInput } from "@/components/ds/Form";
 import { ImageField } from "@/components/ds/ImageField";
 import { useToast } from "@/components/ds/Toast";
-import { PortalLoading, WrongRole } from "@/components/shell/PortalShell";
+import { JoinPortal } from "@/components/shell/JoinPortal";
+import { PortalLoading } from "@/components/shell/PortalShell";
 import { StepHeader, WizardFrame } from "@/components/shell/WizardFrame";
 import { VEHICLES } from "./RiderProfileView";
 import { useRiderGuard } from "./useRiderGuard";
@@ -265,7 +266,7 @@ export function RiderOnboardingFlow() {
   const { isReady, isSessionLoading, isRider, isAdmin } = useRiderGuard();
   const { data, isLoading, isError, error, refetch } = useGetRiderOnboardingQuery(undefined, { skip: !isReady || !isRider || isAdmin });
   if (isSessionLoading || !isReady || isLoading) return <PortalLoading />;
-  if (!isRider || isAdmin) return <WrongRole accent="rider" title="Not a rider account" body="Sign up as a rider first." cta={{ href: "/rider/signup", label: "Become a rider" }} />;
+  if (!isRider || isAdmin) return <JoinPortal accent="rider" />;
   if (isError || !data)
     return (
       <div data-accent="rider" className="grid min-h-screen place-items-center bg-paper px-6">

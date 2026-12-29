@@ -23,6 +23,8 @@ export interface AdminUser {
   email: string;
   name: string;
   role: string;
+  /** Every role the account can use, including any added after signing up. */
+  roles?: string[];
   phone?: string | null;
   isEmailVerified?: boolean;
   createdAt?: string;

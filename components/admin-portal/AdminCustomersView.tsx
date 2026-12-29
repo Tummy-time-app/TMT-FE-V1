@@ -15,6 +15,9 @@ import { AdminHeader, Pager, ReasonDialog, SearchBox, TablePanel } from "./Admin
 
 const LIMIT = 20;
 
+/** "Customer, Rider" for an account with several roles. */
+const roleNames = (u: AdminUser) => (u.roles ?? [u.role]).map((r) => titleCase(r.replace(/_/g, " "))).join(", ");
+
 function Detail({ u, onClose }: { u: AdminUser; onClose: () => void }) {
   const masked = useGetAdminUserQuery(u.id);
   const [reveal] = useRevealPiiMutation();
@@ -26,7 +29,7 @@ function Detail({ u, onClose }: { u: AdminUser; onClose: () => void }) {
   const suspended = m?.accountStatus === "suspended";
 
   return (
-    <Modal open side onClose={onClose} eyebrow={titleCase(u.role.replace(/_/g, " "))} title={u.name}>
+    <Modal open side onClose={onClose} eyebrow={roleNames(u)} title={u.name}>
       <div className="space-y-6">
         <div className="flex items-center gap-4">
           <Avatar name={u.name} size={56} tone="accent" />
@@ -92,8 +95,8 @@ export function AdminCustomersView() {
   const [role, setRole] = useState("all");
   const [open, setOpen] = useState<AdminUser | null>(null);
   const { data, isLoading, isError, error, refetch } = useListUsersQuery({ page, limit: LIMIT });
-  const roles = useMemo(() => ["all", ...new Set((data?.data ?? []).map((u) => u.role))], [data]);
-  const list = (data?.data ?? []).filter((u) => (role === "all" || u.role === role) && `${u.name} ${u.email} ${u.phone ?? ""}`.toLowerCase().includes(q.toLowerCase()));
+  const roles = useMemo(() => ["all", ...new Set((data?.data ?? []).flatMap((u) => u.roles ?? [u.role]))], [data]);
+  const list = (data?.data ?? []).filter((u) => (role === "all" || (u.roles ?? [u.role]).includes(role)) && `${u.name} ${u.email} ${u.phone ?? ""}`.toLowerCase().includes(q.toLowerCase()));
   if (isError) return <ErrorState message={normalizeApiError(error as never).message} onRetry={refetch} />;
 
   return (
@@ -114,7 +117,7 @@ export function AdminCustomersView() {
                 <tr key={u.id} className="cursor-pointer" onClick={() => setOpen(u)}>
                   <td><div className="flex items-center gap-3"><Avatar name={u.name} size={30} /><span className="font-semibold">{u.name}</span></div></td>
                   <td className="t-num text-mute">{u.email}</td>
-                  <td>{titleCase(u.role.replace(/_/g, " "))}</td>
+                  <td>{roleNames(u)}</td>
                   <td>{u.isEmailVerified ? <Icon name="check" size={16} className="text-leaf" /> : <span className="text-mute-2">-</span>}</td>
                   <td className="text-mute">{u.createdAt ? dateShort(u.createdAt) : "-"}</td>
                 </tr>

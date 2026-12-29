@@ -7,6 +7,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { useRegisterMutation, type GooglePortal } from "@/features/auth/authApi";
 import { setCredentials } from "@/features/auth/authSlice";
+import { useAuth } from "@/features/auth/hooks";
 import { defaultRouteForRole } from "@/features/auth/roleHome";
 import { registerSchema, type RegisterFormValues } from "@/features/auth/schemas";
 import type { AuthResponse, RegisterPayload } from "@/features/auth/types";
@@ -49,6 +50,8 @@ export function RegisterForm({
   const [submittedEmail, setSubmittedEmail] = useState<string | null>(null);
   const [mode, setMode] = useState<"email" | "phone">("email");
   const [agreed, setAgreed] = useState(false);
+  const [accountExists, setAccountExists] = useState(false);
+  const { user, isAuthenticated } = useAuth();
 
   const {
     register,
@@ -65,19 +68,22 @@ export function RegisterForm({
       setError("root", { message: "Please accept the Terms and Privacy Policy to continue." });
       return;
     }
+    setAccountExists(false);
     try {
       const { confirmPassword: _c, ...rest } = values;
       await registerUser({ ...rest, role }).unwrap();
       setSubmittedEmail(values.email);
     } catch (err) {
-      setError("root", { message: normalizeApiError(err as never).message });
+      if ((err as { data?: { code?: string } } | undefined)?.data?.code === "ACCOUNT_ALREADY_EXISTS") setAccountExists(true);
+      else setError("root", { message: normalizeApiError(err as never).message });
     }
   };
 
   const googlePortal: GooglePortal = role === "rider" ? "rider" : role === "customer" ? "user" : "vendor";
   const finishGoogle = (result: GoogleSignInResult) => {
     dispatch(setCredentials(result));
-    router.push(googleSignInDestination(result, redirectTo ?? defaultRouteForRole(result.user.role)));
+    const fallback = redirectTo ?? defaultRouteForRole(result.user.role);
+    router.push(role === "customer" ? googleSignInDestination(result, fallback) : fallback);
   };
 
   const finishOtp = (r: AuthResponse) => {
@@ -106,6 +112,15 @@ export function RegisterForm({
   return (
     <>
       <AuthHeading title={heading} sub={sub} />
+
+      {isAuthenticated && user && role !== "customer" && (
+        <Notice tone="info" className="mb-6" title={`You’re signed in as ${user.name}`}>
+          You can use this account, no new sign-up needed.{" "}
+          <Link href={role === "rider" ? "/rider" : "/vendor"} className="t-link font-semibold">
+            Continue with this account
+          </Link>
+        </Notice>
+      )}
 
       <GoogleSignInButton portal={googlePortal} text="signup_with" onAuthenticated={finishGoogle} />
 
@@ -149,6 +164,15 @@ export function RegisterForm({
               <Link href="/help" className="t-link font-semibold text-ink">Privacy Policy</Link>.
             </span>
           </label>
+          {accountExists && (
+            <Notice tone="error" title="You already have an account">
+              This email or phone number is already on TummyTime.{" "}
+              <Link href={loginHref} className="t-link font-semibold">
+                Sign in
+              </Link>{" "}
+              {role === "customer" ? "to continue." : role === "rider" ? "with it and we’ll help you add riding to it." : "with it and we’ll help you add a store to it."}
+            </Notice>
+          )}
           {errors.root && <Notice tone="error">{errors.root.message}</Notice>}
           <button type="submit" className="btn btn-primary btn-lg btn-block !mt-6" disabled={isLoading}>
             {isLoading ? <Spinner size={18} /> : (<>Create account <Icon name="arrowRight" size={17} /></>)}
