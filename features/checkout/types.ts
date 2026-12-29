@@ -31,6 +31,8 @@ export interface Quote {
     discountAmount: number;
     deliveryFee: number;
     serviceFee: number;
+    vatRatePct?: number;
+    vatAmount?: number;
     totalAmount: number;
     expectedCashback: number;
     minimumOrder: number;
