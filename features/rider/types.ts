@@ -24,7 +24,8 @@ export interface RiderProfile {
 /* Earnings & payouts: order-service riderPayoutService.ts */
 export interface RiderDelivery {
   orderId: string;
-  amount: number;
+  /** Null for a delivery made as an admin, which isn’t paid. */
+  amount: number | null;
   deliveredAt: string;
 }
 

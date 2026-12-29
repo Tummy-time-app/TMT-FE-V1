@@ -21,7 +21,7 @@ export function RiderDashboard() {
   const today = useMemo(() => {
     const d = new Date().toDateString();
     const list = history.filter((h) => new Date(h.deliveredAt).toDateString() === d);
-    return { count: list.length, amount: list.reduce((s, h) => s + h.amount, 0) };
+    return { count: list.length, amount: list.reduce((s, h) => s + (h.amount ?? 0), 0) };
   }, [history]);
   const week = useMemo(() => {
     const days = Array.from({ length: 7 }, (_, i) => {
@@ -29,7 +29,7 @@ export function RiderDashboard() {
       d.setDate(d.getDate() - (6 - i));
       return d.toDateString();
     });
-    return days.map((d) => history.filter((h) => new Date(h.deliveredAt).toDateString() === d).reduce((s, h) => s + h.amount, 0));
+    return days.map((d) => history.filter((h) => new Date(h.deliveredAt).toDateString() === d).reduce((s, h) => s + (h.amount ?? 0), 0));
   }, [history]);
 
   return (

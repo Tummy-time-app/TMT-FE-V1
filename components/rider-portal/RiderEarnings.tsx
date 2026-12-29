@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMemo } from "react";
 import { useAuth } from "@/features/auth/hooks";
+import { canUseAllPortals } from "@/features/auth/roleHome";
 import { useGetRiderEarningsQuery } from "@/features/rider/riderEarningsApi";
 import { bankName } from "@/features/rider/riderOnboardingApi";
 import type { RiderDelivery } from "@/features/rider/types";
@@ -10,6 +11,7 @@ import { dateShort, naira, nairaExact, shortId, timeOnly } from "@/lib/format";
 import { normalizeApiError } from "@/lib/utils/apiError";
 import { cn } from "@/lib/utils/cn";
 import { Empty, ErrorState, Stamp } from "@/components/ds/Feedback";
+import { Notice } from "@/components/ds/Form";
 import { Stat } from "@/components/ds/Layout";
 
 function Bars({ data, labels }: { data: number[]; labels: string[] }) {
@@ -29,6 +31,15 @@ function Bars({ data, labels }: { data: number[]; labels: string[] }) {
   );
 }
 
+const Pay = ({ amount }: { amount: number | null }) =>
+  amount === null ? <span className="text-[13px] text-mute">Not paid</span> : <span className="t-num font-semibold text-leaf">+{nairaExact(amount)}</span>;
+
+function AdminNotice() {
+  const { user } = useAuth();
+  if (!canUseAllPortals(user?.role)) return null;
+  return <Notice tone="info" className="mb-6">You’re signed in as an admin. Deliveries you make are listed here, but only riders are paid for them.</Notice>;
+}
+
 const trips = (n: number) => `${n} ${n === 1 ? "delivery" : "deliveries"}`;
 
 export function RiderEarnings() {
@@ -37,7 +48,7 @@ export function RiderEarnings() {
   const { week, labels } = useMemo(() => {
     const days = Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - (6 - i)); return d; });
     return {
-      week: days.map((d) => (data?.deliveries ?? []).filter((r) => new Date(r.deliveredAt).toDateString() === d.toDateString()).reduce((a, r) => a + r.amount, 0)),
+      week: days.map((d) => (data?.deliveries ?? []).filter((r) => new Date(r.deliveredAt).toDateString() === d.toDateString()).reduce((a, r) => a + (r.amount ?? 0), 0)),
       labels: days.map((d) => d.toLocaleDateString("en-NG", { weekday: "short" })),
     };
   }, [data]);
@@ -46,6 +57,7 @@ export function RiderEarnings() {
   return (
     <div className="space-y-8">
       <h1 className="t-display text-[clamp(32px,4vw,48px)]">Earnings</h1>
+      <AdminNotice />
       {!data ? (
         <div className="grid gap-4 sm:grid-cols-2 2xl:grid-cols-4">{[0, 1, 2, 3].map((i) => <div key={i} className="skel h-[130px] rounded-[20px]" />)}</div>
       ) : (
@@ -96,7 +108,7 @@ export function RiderEarnings() {
                         <td>{dateShort(r.deliveredAt)}</td>
                         <td className="t-num text-mute">{timeOnly(r.deliveredAt)}</td>
                         <td className="t-num">{shortId(r.orderId)}</td>
-                        <td className="t-num whitespace-nowrap text-right font-semibold text-leaf">+{nairaExact(r.amount)}</td>
+                        <td className="whitespace-nowrap text-right"><Pay amount={r.amount} /></td>
                       </tr>
                     ))}
                   </tbody>
@@ -127,6 +139,7 @@ export function RiderHistory() {
   return (
     <div className="max-w-3xl">
       <h1 className="t-display mb-8 text-[clamp(32px,4vw,48px)]">History</h1>
+      <AdminNotice />
       {isLoading ? (
         <div className="skel h-64 rounded-[20px]" />
       ) : groups.length === 0 ? (
@@ -137,14 +150,14 @@ export function RiderHistory() {
             <section key={day}>
               <div className="mb-2 flex items-baseline justify-between">
                 <h2 className="t-eyebrow">{day}</h2>
-                <span className="t-num text-[13px] font-semibold">{trips(list.length)}, {nairaExact(list.reduce((a, r) => a + r.amount, 0))}</span>
+                <span className="t-num text-[13px] font-semibold">{trips(list.length)}, {nairaExact(list.reduce((a, r) => a + (r.amount ?? 0), 0))}</span>
               </div>
               <ul className="panel divide-y divide-[var(--line)]">
                 {list.map((r) => (
                   <li key={r.orderId} className="flex items-center gap-4 px-5 py-3.5">
                     <span className="t-num w-14 text-[13px] text-mute">{timeOnly(r.deliveredAt)}</span>
                     <span className="t-num flex-1">Order {shortId(r.orderId)}</span>
-                    <span className="t-num font-semibold text-leaf">+{nairaExact(r.amount)}</span>
+                    <Pay amount={r.amount} />
                   </li>
                 ))}
               </ul>
