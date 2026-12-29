@@ -7,7 +7,8 @@ import {
 } from "@reduxjs/toolkit/query/react";
 import { env } from "@/config/env";
 import { isApiUrlMissingInProduction } from "@/lib/dev/devMode";
-import { sessionExpired } from "@/features/auth/authSlice";
+import { sessionExpired, sessionRenewed } from "@/features/auth/authSlice";
+import { isStale, renewSession } from "@/features/auth/renewSession";
 import type { RootState } from "../index";
 
 /**
@@ -99,10 +100,19 @@ const rawBaseQuery = fetchBaseQuery({
   },
 });
 
+/** How long user-service's access tokens last. */
+export const ACCESS_TOKEN_TTL_MS = 15 * 60 * 1000;
+
+/** The server's words for a missing, expired or ended session, as opposed to, say, a wrong password. */
+function isSessionRefused(error: FetchBaseQueryError | undefined): boolean {
+  const reason = (error?.data as { error?: unknown } | undefined)?.error;
+  return error?.status === 401 && typeof reason === "string" && /^(Unauthorized|Authentication required)/.test(reason);
+}
+
 /**
- * Wraps the raw fetch base query so a 401 from ANY endpoint clears the
- * session centrally — individual feature endpoints never need to handle
- * auth expiry themselves (spec §50).
+ * Wraps the raw fetch base query so sessions look after themselves: an expired
+ * one is renewed and the request sent again, and only when the server refuses
+ * to renew it is the person signed out. Features never handle auth expiry.
  *
  * Also guards against the production-with-no-backend state: if no backend
  * URL at all was set at build/deploy time, every request short-circuits
@@ -124,11 +134,39 @@ const baseQueryWithReauth: BaseQueryFn<string | FetchArgs, unknown, FetchBaseQue
       } as FetchBaseQueryError,
     };
   }
-  const result = await rawBaseQuery(withResolvedUrl(args), api, extraOptions);
-  if (result.error?.status === 401) {
-    api.dispatch(sessionExpired());
-  }
-  return result;
+  const auth = () => (api.getState() as RootState).auth;
+  const send = () => rawBaseQuery(withResolvedUrl(args), api, extraOptions);
+  const { accountId } = auth();
+
+  /** Resolves to whether there is now a session worth sending a request with. */
+  const renew = async (usedToken: string): Promise<boolean> => {
+    if (!accountId) return false;
+    const renewal = await renewSession(accountId, usedToken, async (refreshToken) => {
+      const { data, error } = await rawBaseQuery(
+        withResolvedUrl({ url: "/api/users/refresh", method: "POST", body: { refreshToken }, timeout: 90_000 }),
+        // Not tied to this request: other requests and tabs may be waiting for the same answer.
+        { ...api, signal: new AbortController().signal },
+        extraOptions
+      );
+      if (error) return { status: error.status };
+      const tokens = data as { accessToken: string; refreshToken: string };
+      return { session: { accessToken: tokens.accessToken, refreshToken: tokens.refreshToken, expiresAt: Date.now() + ACCESS_TOKEN_TTL_MS } };
+    });
+    // Someone else may have signed in here meanwhile.
+    if (auth().accountId !== accountId) return false;
+    if (renewal.outcome === "renewed") api.dispatch(sessionRenewed({ session: renewal.session, accountId }));
+    if (renewal.outcome === "ended") api.dispatch(sessionExpired());
+    return renewal.outcome === "renewed";
+  };
+
+  // Renewing first matters: some endpoints treat an expired session as a guest instead of refusing it.
+  const before = auth().session;
+  const renewedEarly = before && isStale(before) ? await renew(before.accessToken) : undefined;
+
+  const used = auth().session?.accessToken;
+  const result = await send();
+  if (!used || renewedEarly !== undefined || !isSessionRefused(result.error)) return result;
+  return (await renew(used)) ? send() : result;
 };
 
 /**
