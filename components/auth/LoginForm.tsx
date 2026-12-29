@@ -7,19 +7,23 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { setCredentials } from "@/features/auth/authSlice";
 import { useLoginMutation, type GooglePortal } from "@/features/auth/authApi";
-import { defaultRouteForRole } from "@/features/auth/roleHome";
+import { canUseAllPortals, defaultRouteForRole } from "@/features/auth/roleHome";
 import { loginSchema, type LoginFormValues } from "@/features/auth/schemas";
-import type { AuthResponse, UnverifiedLoginError } from "@/features/auth/types";
+import type { AuthResponse, UnverifiedLoginError, User } from "@/features/auth/types";
 import { normalizeApiError } from "@/lib/utils/apiError";
 import { safeRedirectPath } from "@/lib/utils/safeRedirect";
 import { useAppDispatch } from "@/store/hooks";
 import { Notice, PasswordInput, TextInput } from "@/components/ds/Form";
 import { Spinner } from "@/components/ds/Feedback";
 import { Icon } from "@/components/ds/Icon";
+import { AdminCodeStep } from "./AdminCodeStep";
 import { AuthHeading } from "./AuthShell";
 import { GoogleSignInButton, googleSignInDestination, type GoogleSignInResult } from "./GoogleSignInButton";
 import { PhoneOtpFlow } from "./PhoneOtpFlow";
 import { ResendVerificationNotice } from "./ResendVerificationNotice";
+import { useAdminSignIn } from "./useAdminSignIn";
+
+const PORTAL_HOME: Record<GooglePortal, string> = { user: "/", vendor: "/vendor", rider: "/rider" };
 
 export function LoginForm({
   heading = "Welcome back",
@@ -41,7 +45,9 @@ export function LoginForm({
   const router = useRouter();
   const searchParams = useSearchParams();
   const dispatch = useAppDispatch();
-  const [login, { isLoading }] = useLoginMutation();
+  const [login, { isLoading: loggingIn }] = useLoginMutation();
+  const admin = useAdminSignIn();
+  const isLoading = loggingIn || admin.isLoading;
   const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null);
   const [mode, setMode] = useState<"password" | "phone">("password");
 
@@ -63,11 +69,25 @@ export function LoginForm({
     router.push(googleSignInDestination(result, fallback));
   };
 
+  /** Admins land in the portal they signed in from, if their role can use it. */
+  const finishAdmin = (user: User) => {
+    const home = PORTAL_HOME[googlePortal];
+    router.push(safeRedirectPath(searchParams.get("redirect"), home === "/" || canUseAllPortals(user.role) ? home : "/admin"));
+  };
+
   const onSubmit = async (values: LoginFormValues) => {
     try {
       finish(await login(values).unwrap());
     } catch (err) {
-      const data = (err as { data?: Partial<UnverifiedLoginError> } | undefined)?.data;
+      const data = (err as { data?: Partial<UnverifiedLoginError> & { code?: string } } | undefined)?.data;
+      if (data?.code === "USE_ADMIN_PORTAL") {
+        try {
+          await admin.start(values);
+        } catch (adminErr) {
+          setError("root", { message: normalizeApiError(adminErr as never).message });
+        }
+        return;
+      }
       if (data?.requiresVerification) {
         setUnverifiedEmail(data.email ?? values.email);
         return;
@@ -75,6 +95,8 @@ export function LoginForm({
       setError("root", { message: normalizeApiError(err as never).message });
     }
   };
+
+  if (admin.pending) return <AdminCodeStep pending={admin.pending} onSignedIn={finishAdmin} onCancel={admin.cancel} />;
 
   if (unverifiedEmail) {
     return (

@@ -2,16 +2,16 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { useAuth } from "@/features/auth/hooks";
-import { useGetRiderProfileQuery, useUpdateRiderProfileMutation } from "@/features/rider/riderProfileApi";
+import { useUpdateRiderProfileMutation } from "@/features/rider/riderProfileApi";
 import type { VehicleType } from "@/features/rider/types";
 import { normalizeApiError } from "@/lib/utils/apiError";
 import { cn } from "@/lib/utils/cn";
 import { Icon, type IconName } from "@/components/ds/Icon";
-import { Spinner, Stamp } from "@/components/ds/Feedback";
+import { Empty, Spinner, Stamp } from "@/components/ds/Feedback";
 import { TextInput } from "@/components/ds/Form";
 import { Avatar } from "@/components/ds/Layout";
 import { useToast } from "@/components/ds/Toast";
+import { useRiderGuard } from "./useRiderGuard";
 
 export const VEHICLES: { v: VehicleType; label: string; icon: IconName }[] = [
   { v: "bicycle", label: "Bicycle", icon: "bike" },
@@ -21,9 +21,8 @@ export const VEHICLES: { v: VehicleType; label: string; icon: IconName }[] = [
 ];
 
 export function RiderProfileView() {
-  const { user } = useAuth();
+  const { user, isAdmin, riderProfile: p } = useRiderGuard();
   const toast = useToast();
-  const { data: p } = useGetRiderProfileQuery(user?.id ?? "", { skip: !user });
   const [update, { isLoading }] = useUpdateRiderProfileMutation();
   const [vehicle, setVehicle] = useState<VehicleType>("motorcycle");
   const [plate, setPlate] = useState("");
@@ -33,6 +32,7 @@ export function RiderProfileView() {
     setVehicle(p.vehicleType);
     setPlate(p.plateNumber ?? "");
   }
+  if (isAdmin) return <Empty icon="user" title="No rider profile" body="Admin accounts don’t have one. Manage riders from the admin console." action={<Link href="/admin/riders" className="btn btn-primary">Open riders</Link>} />;
   if (!p || !user) return <div className="skel h-96 rounded-[24px]" />;
   const dirty = vehicle !== p.vehicleType || plate !== (p.plateNumber ?? "");
 

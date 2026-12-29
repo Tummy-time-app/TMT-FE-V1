@@ -262,10 +262,10 @@ function Wizard({ o }: { o: RiderOnboarding }) {
 }
 
 export function RiderOnboardingFlow() {
-  const { isReady, isSessionLoading, isRider } = useRiderGuard();
-  const { data, isLoading, isError, error, refetch } = useGetRiderOnboardingQuery(undefined, { skip: !isReady || !isRider });
+  const { isReady, isSessionLoading, isRider, isAdmin } = useRiderGuard();
+  const { data, isLoading, isError, error, refetch } = useGetRiderOnboardingQuery(undefined, { skip: !isReady || !isRider || isAdmin });
   if (isSessionLoading || !isReady || isLoading) return <PortalLoading />;
-  if (!isRider) return <WrongRole accent="rider" title="Not a rider account" body="Sign up as a rider first." cta={{ href: "/rider/signup", label: "Become a rider" }} />;
+  if (!isRider || isAdmin) return <WrongRole accent="rider" title="Not a rider account" body="Sign up as a rider first." cta={{ href: "/rider/signup", label: "Become a rider" }} />;
   if (isError || !data)
     return (
       <div data-accent="rider" className="grid min-h-screen place-items-center bg-paper px-6">

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import { useGetMyStoresQuery, useUpdateStoreStatusMutation } from "@/features/vendor/vendorApi";
+import { useUpdateStoreStatusMutation } from "@/features/vendor/vendorApi";
 import { useGetVendorDashboardQuery } from "@/features/vendor/vendorOrdersApi";
 import type { StoreStatus, VendorRestaurant } from "@/features/vendor/types";
 import { cn } from "@/lib/utils/cn";
@@ -11,7 +11,7 @@ import { Icon } from "@/components/ds/Icon";
 import { useToast } from "@/components/ds/Toast";
 import { normalizeApiError } from "@/lib/utils/apiError";
 import { PortalLoading, PortalShell, WrongRole, type PortalNavGroup } from "@/components/shell/PortalShell";
-import { useVendorGuard } from "./useVendorGuard";
+import { useManagedStores, useVendorGuard } from "./useVendorGuard";
 
 export type VendorSection =
   | "overview"
@@ -48,7 +48,7 @@ const STATUS: Record<StoreStatus, { label: string; dot: string }> = {
   CLOSED: { label: "Closed", dot: "bg-pepper" },
 };
 
-function StoreSwitcher({ stores, current }: { stores: VendorRestaurant[]; current?: VendorRestaurant }) {
+function StoreSwitcher({ stores, current, isAdmin }: { stores: VendorRestaurant[]; current?: VendorRestaurant; isAdmin: boolean }) {
   const [open, setOpen] = useState(false);
   const router = useRouter();
   return (
@@ -70,7 +70,7 @@ function StoreSwitcher({ stores, current }: { stores: VendorRestaurant[]; curren
       {open && (
         <>
           <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
-          <div className="absolute inset-x-0 z-20 mt-1.5 overflow-hidden rounded-[14px] border border-paper/10 bg-[#211b17] p-1 shadow-2xl">
+          <div className="absolute inset-x-0 z-20 mt-1.5 max-h-[60vh] overflow-y-auto rounded-[14px] border border-paper/10 bg-[#211b17] p-1 shadow-2xl">
             {stores.map((s) => (
               <button key={s.id} onClick={() => { setOpen(false); router.push(`/vendor/${s.id}`); }} className="flex w-full items-center gap-2 rounded-[10px] px-3 py-2 text-left text-[13.5px] hover:bg-paper/10">
                 <span className={cn("size-1.5 rounded-full", STATUS[s.storeStatus]?.dot)} />
@@ -78,8 +78,8 @@ function StoreSwitcher({ stores, current }: { stores: VendorRestaurant[]; curren
                 {s.id === current?.id && <Icon name="check" size={14} />}
               </button>
             ))}
-            <Link href="/vendor/onboarding?new=1" className="flex items-center gap-2 rounded-[10px] px-3 py-2 text-[13.5px] text-paper/60 hover:bg-paper/10 hover:text-paper">
-              <Icon name="plus" size={14} /> Add a store
+            <Link href={isAdmin ? "/vendor" : "/vendor/onboarding?new=1"} className="flex items-center gap-2 rounded-[10px] px-3 py-2 text-[13.5px] text-paper/60 hover:bg-paper/10 hover:text-paper">
+              <Icon name={isAdmin ? "search" : "plus"} size={14} /> {isAdmin ? "Find a store" : "Add a store"}
             </Link>
           </div>
         </>
@@ -113,8 +113,8 @@ function StatusControl({ store }: { store: VendorRestaurant }) {
 
 /** Every /vendor/[id]/* page: guard, store switcher, sections. */
 export function VendorStoreShell({ storeId, active, children }: { storeId: string; active: VendorSection; children: ReactNode }) {
-  const { user, isReady, isSessionLoading, isVendor } = useVendorGuard();
-  const { data: stores = [] } = useGetMyStoresQuery(user?.id ?? "", { skip: !isReady || !isVendor });
+  const { isReady, isSessionLoading, isVendor, isAdmin } = useVendorGuard();
+  const { data: stores = [] } = useManagedStores();
   const { data: dash } = useGetVendorDashboardQuery(storeId, { skip: !isReady || !isVendor, pollingInterval: 30000 });
   const store = stores.find((s) => s.id === storeId);
 
@@ -164,7 +164,7 @@ export function VendorStoreShell({ storeId, active, children }: { storeId: strin
       accent="vendor"
       role="Vendor"
       nav={nav}
-      switcher={<StoreSwitcher stores={stores} current={store} />}
+      switcher={<StoreSwitcher stores={stores} current={store} isAdmin={isAdmin} />}
       title={
         <span className="flex items-center gap-2">
           <span className="hidden text-mute sm:inline">{store?.name ?? "Store"}</span>
@@ -174,7 +174,7 @@ export function VendorStoreShell({ storeId, active, children }: { storeId: strin
       }
       actions={store ? <StatusControl store={store} /> : undefined}
       footer={
-        store?.verificationStatus && store.verificationStatus !== "VERIFIED" ? (
+        !isAdmin && store?.verificationStatus && store.verificationStatus !== "VERIFIED" ? (
           <Link href="/vendor/onboarding" className="block rounded-[14px] bg-[var(--accent)]/15 p-3 text-[12.5px] text-paper/80 hover:bg-[var(--accent)]/25">
             <b className="block text-[var(--accent)]">{store.verificationStatus === "REJECTED" ? "Verification needs changes" : "Verification pending"}</b>
             Finish onboarding to go live →

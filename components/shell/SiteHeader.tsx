@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/features/auth/hooks";
-import { defaultRouteForRole } from "@/features/auth/roleHome";
+import { canUseAllPortals, defaultRouteForRole, PORTALS } from "@/features/auth/roleHome";
 import { useLogoutCurrentMutation } from "@/features/account/accountApi";
 import { useCart } from "@/lib/CartContext";
 import { useMounted } from "@/lib/useMounted";
@@ -103,6 +103,7 @@ export function SiteHeader({ tone = "paper" }: { tone?: "paper" | "transparent" 
   };
 
   const portalHref = user ? defaultRouteForRole(user.role) : "/";
+  const portals = canUseAllPortals(user?.role) ? PORTALS : [{ href: portalHref, label: "Open your dashboard" }];
   const isCustomer = !user || portalHref === "/";
   const firstName = (user?.name ?? "").split(" ")[0];
   const locationLabel = (mounted && profile.address.line1) || "Set delivery location";
@@ -241,11 +242,12 @@ export function SiteHeader({ tone = "paper" }: { tone?: "paper" | "transparent" 
                         <p className="truncate text-[12.5px] text-mute">{user.email || user.phone}</p>
                       </div>
                     </div>
-                    {!isCustomer && (
-                      <Link href={portalHref} className="mt-1 flex items-center justify-between rounded-[12px] bg-ink px-3 py-2.5 text-[13.5px] font-semibold text-paper">
-                        Open your dashboard <Icon name="arrowUpRight" size={15} />
-                      </Link>
-                    )}
+                    {!isCustomer &&
+                      portals.map((p) => (
+                        <Link key={p.href} href={p.href} className="mt-1 flex items-center justify-between rounded-[12px] bg-ink px-3 py-2.5 text-[13.5px] font-semibold text-paper">
+                          {p.label} <Icon name="arrowUpRight" size={15} />
+                        </Link>
+                      ))}
                     <div className="mt-1 grid grid-cols-2 gap-1">
                       {ACCOUNT_LINKS.map((l) => (
                         <Link key={l.href} href={l.href} className="flex items-center gap-2 rounded-[12px] px-3 py-2.5 text-[13.5px] font-medium hover:bg-paper">
@@ -315,9 +317,13 @@ export function SiteHeader({ tone = "paper" }: { tone?: "paper" | "transparent" 
                 </Link>
               ))}
               {!isCustomer && (
-                <Link href={portalHref} className="mt-5 flex items-center justify-between rounded-[12px] bg-paper px-3 py-3 text-[14px] font-semibold text-ink">
-                  Open your dashboard <Icon name="arrowUpRight" size={15} />
-                </Link>
+                <div className="mt-5 space-y-2">
+                  {portals.map((p) => (
+                    <Link key={p.href} href={p.href} className="flex items-center justify-between rounded-[12px] bg-paper px-3 py-3 text-[14px] font-semibold text-ink">
+                      {p.label} <Icon name="arrowUpRight" size={15} />
+                    </Link>
+                  ))}
+                </div>
               )}
               {isAuthenticated && (
                 <div className="grid grid-cols-2 gap-2 py-5">
