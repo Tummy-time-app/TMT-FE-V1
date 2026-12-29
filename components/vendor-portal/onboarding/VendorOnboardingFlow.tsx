@@ -20,6 +20,7 @@ import { Spinner } from "@/components/ds/Feedback";
 import { Notice, Select, TextArea, TextInput } from "@/components/ds/Form";
 import { ImageField } from "@/components/ds/ImageField";
 import { useToast } from "@/components/ds/Toast";
+import { useBankCode } from "@/components/account/BankCode";
 import { JoinPortal } from "@/components/shell/JoinPortal";
 import { PortalLoading } from "@/components/shell/PortalShell";
 import { StepHeader, WizardFrame } from "@/components/shell/WizardFrame";
@@ -118,6 +119,7 @@ function Wizard({ store }: { store: OnboardingRestaurant }) {
   const [save, sv] = useSaveOnboardingDraftMutation();
   const [updateProfile] = useUpdateStoreProfileMutation();
   const [verify, vb] = useVerifyVendorBankMutation();
+  const { withBankCode, dialog } = useBankCode();
   const [submit, sb] = useSubmitVendorOnboardingMutation();
   const notes = store.correctionNotes ?? {};
   const docs0 = (store.verificationDocs ?? {}) as Partial<Docs>;
@@ -156,8 +158,16 @@ function Wizard({ store }: { store: OnboardingRestaurant }) {
   const flagged = (id: StepId) => Object.keys(notes).some((k) => ({ business: ["name", "description"], location: ["address", "phone", "email"], brand: ["logoUrl", "coverImageUrl", "openingHours"], documents: ["verificationDocs"], payouts: ["bank", "bankAccountNumber"], review: [] })[id].some((x) => k.includes(x)));
 
   const persist = async () => {
+    await withBankCode({ bankCode: f.bankCode, bankAccountNumber: f.bankAccountNumber }, saveDraft);
+    // Fields the draft endpoint doesn't take go through the profile endpoint.
+    await updateProfile({ id: store.id, patch: { businessType: f.businessType, businessCategory: f.businessCategory || undefined, cuisine: f.cuisine || undefined, city: f.city || undefined, state: f.state || undefined } })
+      .unwrap()
+      .catch(() => undefined);
+  };
+
+  const saveDraft = (bankChangeToken?: string) => {
     const openingHours = Object.fromEntries(DAYS.map((d) => [d, f.hours[d].open ? `${f.hours[d].from}-${f.hours[d].to}` : "closed"]));
-    await save({
+    return save({
       restaurantId: store.id,
       draft: {
         name: f.name || undefined,
@@ -171,12 +181,9 @@ function Wizard({ store }: { store: OnboardingRestaurant }) {
         verificationDocs: Object.values(f.docs).some(Boolean) ? f.docs : undefined,
         bankCode: f.bankCode || undefined,
         bankAccountNumber: f.bankAccountNumber || undefined,
+        bankChangeToken,
       },
     }).unwrap();
-    // Fields the draft endpoint doesn't take go through the profile endpoint.
-    await updateProfile({ id: store.id, patch: { businessType: f.businessType, businessCategory: f.businessCategory || undefined, cuisine: f.cuisine || undefined, city: f.city || undefined, state: f.state || undefined } })
-      .unwrap()
-      .catch(() => undefined);
   };
 
   const next = async () => {
@@ -367,6 +374,7 @@ function Wizard({ store }: { store: OnboardingRestaurant }) {
       )}
 
       {error && <Notice tone="error" className="mt-6">{error}</Notice>}
+      {dialog}
       {nav}
     </WizardFrame>
   );

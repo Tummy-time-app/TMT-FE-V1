@@ -43,6 +43,12 @@ export const CURRENT_PRIVACY_VERSION = "2026-01";
 
 const U = "/api/v1/user/auth";
 
+/** A payout bank account being saved. */
+export interface NewBank {
+  bankCode: string;
+  bankAccountNumber: string;
+}
+
 export const accountApi = baseApi.injectEndpoints({
   endpoints: (b) => ({
     requestOtp: b.mutation<OtpChallenge, { phone: string; purpose?: "login" | "register"; channel?: OtpChannel }>({
@@ -96,6 +102,16 @@ export const accountApi = baseApi.injectEndpoints({
       invalidatesTags: ["Sessions"],
     }),
 
+    /** Emails a code that approves this exact bank account and no other. */
+    requestBankChangeCode: b.mutation<{ email: string; expiresAt: string; cooldownSeconds: number }, NewBank>({
+      queryFn: v1((body) => ({ url: `${U}/bank-change/request`, method: "POST", body })),
+    }),
+
+    /** Swaps the emailed code for proof to send with the save. */
+    confirmBankChange: b.mutation<{ bankChangeToken: string; expiresInSeconds: number }, NewBank & { code: string }>({
+      queryFn: v1((body) => ({ url: `${U}/bank-change/confirm`, method: "POST", body })),
+    }),
+
     requestContactChange: b.mutation<
       { requestId: string; contactType: "phone" | "email"; expiresAt: string },
       { contactType: "phone" | "email"; newValue: string; currentPassword?: string }
@@ -134,6 +150,8 @@ export const {
   useRevokeSessionMutation,
   useLogoutCurrentMutation,
   useLogoutAllMutation,
+  useRequestBankChangeCodeMutation,
+  useConfirmBankChangeMutation,
   useRequestContactChangeMutation,
   useVerifyContactChangeMutation,
   useListConsentsQuery,
