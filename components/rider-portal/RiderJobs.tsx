@@ -8,7 +8,7 @@ import { useAcceptDeliveryMutation, useGetAvailableDeliveriesQuery } from "@/fea
 import { useListRestaurantsQuery } from "@/features/restaurants/restaurantsApi";
 import type { Order } from "@/features/orders/types";
 import type { Restaurant } from "@/features/restaurants/types";
-import { naira, relativeTime, shortId } from "@/lib/format";
+import { relativeTime, shortId } from "@/lib/format";
 import { normalizeApiError } from "@/lib/utils/apiError";
 import { Icon } from "@/components/ds/Icon";
 import { Empty, Spinner } from "@/components/ds/Feedback";
@@ -50,7 +50,7 @@ function JobCard({ o, r, onAccept, busy }: { o: Order; r?: Restaurant; onAccept:
       </ol>
       <div className="ticket-tear" />
       <div className="flex items-center justify-between text-[13px]">
-        <span className="text-mute">{items} item{items === 1 ? "" : "s"}, {o.paymentMethod === "wallet" ? "prepaid" : <b className="text-ink">collect {naira(Number(o.totalAmount))}</b>}</span>
+        <span className="text-mute">{items} item{items === 1 ? "" : "s"}, prepaid</span>
       </div>
       <button className="btn btn-accent btn-block mt-4" disabled={busy} onClick={onAccept}>{busy ? <Spinner size={16} /> : <>Accept job <Icon name="arrowRight" size={16} /></>}</button>
     </article>

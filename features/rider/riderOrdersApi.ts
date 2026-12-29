@@ -8,6 +8,7 @@ import {
   mockRiderPickup,
   mockRiderDeliver,
 } from "@/lib/mocks/riderOrders.mock";
+import { isPrepaid } from "@/features/orders/display";
 import type { Order, RiderInfo } from "@/features/orders/types";
 
 /**
@@ -22,10 +23,10 @@ export const riderOrdersApi = baseApi.injectEndpoints({
     getAvailableDeliveries: builder.query<Order[], void>({
       queryFn: async (_arg, _api, _extra, fetchWithBQ) => {
         try {
-          if (isDevMode) return { data: await mockListAvailableDeliveries() };
+          if (isDevMode) return { data: (await mockListAvailableDeliveries()).filter(isPrepaid) };
           const result = await fetchWithBQ("/api/rider/orders/available");
           if (result.error) return { error: result.error };
-          return { data: (result.data as { orders: Order[] }).orders };
+          return { data: (result.data as { orders: Order[] }).orders.filter(isPrepaid) };
         } catch (error) {
           return { error: toQueryError(error) };
         }

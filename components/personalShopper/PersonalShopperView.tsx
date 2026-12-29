@@ -142,7 +142,7 @@ export function PersonalShopperView() {
       <h1 className="t-display max-w-4xl text-[clamp(48px,8vw,112px)]">
         Send a list. <span className="t-serif text-pepper">We’ll do the run.</span>
       </h1>
-      <p className="mt-4 max-w-xl text-[16px] text-mute">A real person shops it, checks it, and brings it to your door. You pay for what’s bought.</p>
+      <p className="mt-4 max-w-xl text-[16px] text-mute">A real person shops it, checks it, and brings it to your door once you’ve paid.</p>
       <div className="mt-12"><AuthGate>{(u) => <Body user={u} />}</AuthGate></div>
     </div>
   );

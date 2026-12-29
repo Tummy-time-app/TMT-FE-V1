@@ -243,7 +243,7 @@ export function CartView() {
             <span className="t-num font-semibold">{nairaExact(placed.totalAmount)}</span>
           </div>
           <div className="mt-2 flex justify-between">
-            <span className="t-eyebrow">Cashback on delivery</span>
+            <span className="t-eyebrow">Cashback when delivered</span>
             <span className="t-num font-semibold text-leaf-bright">+{naira(placed.expectedCashback ?? 0)}</span>
           </div>
         </div>

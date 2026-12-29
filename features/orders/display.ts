@@ -6,6 +6,14 @@ export function itemLabel(item: OrderItem): string {
   return parts.length ? `${item.name} (${parts.join(", ")})` : item.name;
 }
 
+/**
+ * There is no pay on delivery: checkout only creates an order once it is paid
+ * for, whatever the method. Only orders from before online checkout can be unpaid.
+ */
+export function isPrepaid(order: Pick<Order, "paymentMethod">): boolean {
+  return order.paymentMethod === "wallet";
+}
+
 export function paymentLabel(order: Pick<Order, "paymentMethod">): string {
-  return order.paymentMethod === "wallet" ? "Prepaid" : "On delivery";
+  return isPrepaid(order) ? "Prepaid" : "Not paid";
 }
