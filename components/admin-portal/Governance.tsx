@@ -24,6 +24,7 @@ import { normalizeApiError } from "@/lib/utils/apiError";
 import { cn } from "@/lib/utils/cn";
 import { Icon } from "@/components/ds/Icon";
 import { Empty, ErrorState, Stamp } from "@/components/ds/Feedback";
+import { Select, TextInput } from "@/components/ds/Form";
 import { KV } from "@/components/ds/Layout";
 import { Modal } from "@/components/ds/Modal";
 import { useToast } from "@/components/ds/Toast";
@@ -146,28 +147,31 @@ export function ApprovalsView() {
 
 const ENTITY_TYPES = ["", "user", "rider", "restaurant", "order", "config", "rbac", "approval", "menu_item", "zone"];
 
+/** The start or end of a chosen day, on the admin's own clock, so both days are included. */
+const dayEdge = (day: string, time: string) => new Date(`${day}T${time}`).toISOString();
+
 export function AuditLogView() {
   const [q, setQ] = useState<AuditQuery>({ page: 1, limit: 25 });
   const [draft, setDraft] = useState({ entityType: "", entityId: "", actorId: "", action: "", from: "", to: "" });
   const [open, setOpen] = useState<AuditLog | null>(null);
   const { data, isLoading, isFetching, isError, error, refetch } = useSearchAuditLogsQuery(q);
-  const apply = () => setQ({ page: 1, limit: 25, ...Object.fromEntries(Object.entries(draft).filter(([, v]) => v).map(([k, v]) => [k, k === "from" || k === "to" ? new Date(v).toISOString() : v])) });
+  const apply = () => setQ({ page: 1, limit: 25, ...Object.fromEntries(Object.entries(draft).filter(([, v]) => v).map(([k, v]) => [k, k === "from" ? dayEdge(v, "00:00:00") : k === "to" ? dayEdge(v, "23:59:59.999") : v])) });
 
   return (
     <div>
       <AdminHeader title="Audit log" sub="Every privileged action, who did it, and why." />
-      <form className="panel mb-4 grid gap-3 p-4 sm:grid-cols-3 lg:grid-cols-6" onSubmit={(e) => { e.preventDefault(); apply(); }}>
-        <select className="input !h-10" value={draft.entityType} onChange={(e) => setDraft({ ...draft, entityType: e.target.value })}>
-          {ENTITY_TYPES.map((t) => <option key={t} value={t}>{t ? titleCase(t.replace(/_/g, " ")) : "Any entity"}</option>)}
-        </select>
-        <input className="input !h-10" placeholder="Entity ID" value={draft.entityId} onChange={(e) => setDraft({ ...draft, entityId: e.target.value })} />
-        <input className="input !h-10" placeholder="Actor ID" value={draft.actorId} onChange={(e) => setDraft({ ...draft, actorId: e.target.value })} />
-        <input className="input !h-10" placeholder="Action, e.g. pii.reveal" value={draft.action} onChange={(e) => setDraft({ ...draft, action: e.target.value })} />
-        <input className="input !h-10" type="date" value={draft.from} onChange={(e) => setDraft({ ...draft, from: e.target.value })} title="From" />
-        <div className="flex gap-2">
-          <input className="input !h-10" type="date" value={draft.to} onChange={(e) => setDraft({ ...draft, to: e.target.value })} title="To" />
-          <button className="btn btn-primary !h-10"><Icon name="filter" size={15} /></button>
+      <form className="panel mb-4 flex flex-col gap-3 p-4 lg:flex-row lg:items-end" onSubmit={(e) => { e.preventDefault(); apply(); }}>
+        <div className="grid min-w-0 flex-1 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <Select label="Entity" value={draft.entityType} onChange={(e) => setDraft({ ...draft, entityType: e.target.value })}>
+            {ENTITY_TYPES.map((t) => <option key={t} value={t}>{t ? titleCase(t.replace(/_/g, " ")) : "Any entity"}</option>)}
+          </Select>
+          <TextInput label="Entity ID" value={draft.entityId} onChange={(e) => setDraft({ ...draft, entityId: e.target.value })} />
+          <TextInput label="Actor ID" value={draft.actorId} onChange={(e) => setDraft({ ...draft, actorId: e.target.value })} />
+          <TextInput label="Action" placeholder="pii.reveal" value={draft.action} onChange={(e) => setDraft({ ...draft, action: e.target.value })} />
+          <TextInput label="From" type="date" max={draft.to || undefined} value={draft.from} onChange={(e) => setDraft({ ...draft, from: e.target.value })} />
+          <TextInput label="To" type="date" min={draft.from || undefined} value={draft.to} onChange={(e) => setDraft({ ...draft, to: e.target.value })} />
         </div>
+        <button className="btn btn-primary shrink-0"><Icon name="filter" size={15} /> Filter</button>
       </form>
       {isError ? (
         <ErrorState message={normalizeApiError(error as never).message} onRetry={refetch} />
