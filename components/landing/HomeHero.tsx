@@ -3,16 +3,12 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
-import { useCheckCoverageMutation, useGetHomeFeedQuery, type CoverageResult } from "@/features/discovery/discoveryApi";
-import { useDeliveryArea } from "@/features/discovery/useDeliveryArea";
+import { useCheckCoverageMutation, type CoverageResult } from "@/features/discovery/discoveryApi";
 import { Icon } from "@/components/ds/Icon";
 import { Spinner } from "@/components/ds/Feedback";
 import { CoverageVerdict } from "@/components/discovery/CoverageVerdict";
-import { openSearch } from "@/components/search/CommandPalette";
 
 export function HomeHero() {
-  const { feedArgs } = useDeliveryArea();
-  const { data: feed } = useGetHomeFeedQuery(feedArgs);
   const [city, setCity] = useState("");
   const [check, { isLoading }] = useCheckCoverageMutation();
   const [verdict, setVerdict] = useState<CoverageResult | null>(null);
@@ -53,11 +49,7 @@ export function HomeHero() {
     <section className="relative overflow-hidden lg:flex lg:flex-1 lg:items-center">
       <div className="mx-auto grid w-full max-w-[1320px] gap-10 px-4 pb-16 pt-10 sm:px-6 lg:grid-cols-[1.15fr_1fr] lg:items-center lg:py-12 short:py-6">
         <div className="relative z-10">
-          <div className="flex flex-wrap items-center gap-2 empty:hidden" style={{ animation: "rise .7s var(--ease-out-expo) both" }}>
-            {feed?.zone && <span className="stamp text-ink">{feed.zone.name}</span>}
-          </div>
-
-          <h1 className="t-display mt-6 text-[clamp(46px,7.2vw,108px)] short:mt-2 short:text-[clamp(44px,5.6vw,84px)]" style={{ animation: "rise .9s var(--ease-out-expo) 80ms both" }}>
+          <h1 className="t-display text-[clamp(46px,7.2vw,108px)] short:text-[clamp(44px,5.6vw,84px)]" style={{ animation: "rise .9s var(--ease-out-expo) 80ms both" }}>
             Fastest Delivery
             <br />
             &amp; <span className="t-serif font-normal tracking-[-0.03em] text-pepper">Easy Pickup</span>
@@ -85,12 +77,6 @@ export function HomeHero() {
               </button>
               <button onClick={runCity} disabled={isLoading || !city.trim()} className="btn btn-primary">
                 {isLoading ? <Spinner size={16} /> : "Check"}
-              </button>
-            </div>
-            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 pl-2 text-[13px] text-mute">
-              <span>Do we deliver to you?</span>
-              <button onClick={() => openSearch()} className="t-link font-semibold text-ink">
-                or just search a dish <span className="kbd ml-1">/</span>
               </button>
             </div>
             {verdict && (
