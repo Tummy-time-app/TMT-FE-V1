@@ -9,12 +9,12 @@ import { useCompleteDeliveryMutation, useConfirmPickupMutation, useGetDeliveryQu
 import { nairaExact, shortId } from "@/lib/format";
 import { normalizeApiError } from "@/lib/utils/apiError";
 import { isPrepaid, itemLabel } from "@/features/orders/display";
+import { storePin } from "@/lib/deliveryFee";
 import { cn } from "@/lib/utils/cn";
 import { Icon } from "@/components/ds/Icon";
 import { Empty, Spinner } from "@/components/ds/Feedback";
 import { Notice, OtpInput } from "@/components/ds/Form";
 import { useToast } from "@/components/ds/Toast";
-import { km } from "./RiderJobs";
 
 const Map = dynamic(() => import("@/components/maps/Map").then((m) => m.Map), { ssr: false, loading: () => <div className="skel h-full" /> });
 
@@ -49,11 +49,12 @@ export function RiderDeliveryDetail({ orderId }: { orderId: string }) {
     return <Empty icon="lock" title="This job isn’t yours" body="Another rider accepted it." action={<Link href="/rider/deliveries" className="btn btn-primary">Find jobs</Link>} />;
 
   const stage = stageOf(o.status);
-  const kitchen = r?.lat != null && r?.lng != null ? { lat: Number(r.lat), lng: Number(r.lng) } : null;
+  const kitchen = r ? storePin(r) : null;
   const drop = o.deliveryLat != null && o.deliveryLng != null ? { lat: Number(o.deliveryLat), lng: Number(o.deliveryLng) } : null;
   const target = stage < 2 ? kitchen : drop;
-  const dist = km(kitchen, drop);
-  const nav = target ? `https://www.google.com/maps/dir/?api=1&destination=${target.lat},${target.lng}` : null;
+  // Without a pin, the written address is the best there is.
+  const destination = target ? `${target.lat},${target.lng}` : (stage < 2 ? r?.address : o.deliveryAddress);
+  const nav = destination ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destination)}` : null;
   const run = async (fn: () => Promise<unknown>, msg: string) => {
     try {
       await fn();
@@ -76,7 +77,7 @@ export function RiderDeliveryDetail({ orderId }: { orderId: string }) {
               route={kitchen && drop ? [kitchen, drop] : undefined}
             />
           ) : (
-            <div className="grid h-full place-items-center bg-paper-2 text-mute">No coordinates for this job</div>
+            <div className="grid h-full place-items-center bg-paper-2 text-mute">No map for this job. Use the addresses.</div>
           )}
           {nav && stage < 3 && (
             <a href={nav} target="_blank" rel="noreferrer" className="btn btn-primary absolute bottom-4 right-4 shadow-xl"><Icon name="navigation" size={16} /> Navigate</a>
@@ -96,7 +97,7 @@ export function RiderDeliveryDetail({ orderId }: { orderId: string }) {
         <div className="ticket p-6">
           <div className="flex items-center justify-between">
             <span className="t-num text-[13px] text-mute">Job {shortId(o.id)}</span>
-            {dist != null && <span className="t-num text-[13px] font-bold">{dist.toFixed(1)} km trip</span>}
+            {o.distanceKm != null && <span className="t-num text-[13px] font-bold">{o.distanceKm.toFixed(1)} km trip</span>}
           </div>
           {o.riderPay != null && <p className="mt-2 text-[14px]">You earn <strong className="t-num text-[17px]">{nairaExact(o.riderPay)}</strong></p>}
           <div className="mt-4 space-y-4">
@@ -113,6 +114,7 @@ export function RiderDeliveryDetail({ orderId }: { orderId: string }) {
               <div className="min-w-0 flex-1">
                 <p className="font-semibold">Customer</p>
                 <p className="text-[13px] text-mute">{o.deliveryAddress}</p>
+                {drop && stage < 3 && <p className="mt-1 text-[13px]">The customer paid for delivery to the pin on the map. If they ask you to go further, contact support.</p>}
               </div>
             </div>
           </div>
