@@ -1,4 +1,5 @@
 import { baseApi } from "@/store/api/baseApi";
+import { v1 } from "@/store/api/v1";
 import { isDevMode } from "@/lib/dev/devMode";
 import { toQueryError } from "@/lib/utils/apiError";
 import { mockListRiders, mockVerifyRider } from "@/lib/mocks/adminRiders.mock";
@@ -21,6 +22,11 @@ export const adminRidersApi = baseApi.injectEndpoints({
       },
       providesTags: (result) =>
         result ? [...result.data.map((r) => ({ type: "RiderProfile" as const, id: r.userId })), { type: "RiderProfile", id: "LIST" }] : [{ type: "RiderProfile", id: "LIST" }],
+    }),
+
+    getRiderDocuments: builder.query<Record<string, string>, string>({
+      queryFn: v1((id) => ({ url: `/api/v1/admin/riders/${id}/documents` }), (d) => (d as { documents: Record<string, string> }).documents),
+      keepUnusedDataFor: 0,
     }),
 
     // Keyed by the rider profile's own `id` (AdminRider.id), matching the
@@ -46,4 +52,4 @@ export const adminRidersApi = baseApi.injectEndpoints({
   overrideExisting: false,
 });
 
-export const { useListRidersQuery, useVerifyRiderMutation } = adminRidersApi;
+export const { useLazyGetRiderDocumentsQuery, useListRidersQuery, useVerifyRiderMutation } = adminRidersApi;

@@ -84,18 +84,6 @@ export interface MenuItemPatch {
   reason?: string;
 }
 
-export type MediaFolder = "vendor-logos" | "vendor-covers" | "menu-items" | "verification-docs";
-
-export interface SignedUpload {
-  success: boolean;
-  uploadUrl?: string;
-  publicUrl?: string;
-  fields?: Record<string, string>;
-  headers?: Record<string, string>;
-  method?: string;
-  error?: string;
-}
-
 const V = "/api/v1/vendor/restaurants";
 
 export const vendorOpsApi = baseApi.injectEndpoints({
@@ -150,9 +138,6 @@ export const vendorOpsApi = baseApi.injectEndpoints({
       queryFn: v1((id) => ({ url: `${V}/${id}/onboarding/submit`, method: "POST" }), (d) => (d as { restaurant: OnboardingRestaurant }).restaurant),
       invalidatesTags: ["VendorStores"],
     }),
-    requestSignedUpload: b.mutation<SignedUpload, { folder: MediaFolder; contentType: string; sizeBytes: number }>({
-      queryFn: v1((body) => ({ url: `${V}/media/signed-upload`, method: "POST", body })),
-    }),
   }),
   overrideExisting: false,
 });
@@ -169,5 +154,4 @@ export const {
   useSaveOnboardingDraftMutation,
   useVerifyVendorBankMutation,
   useSubmitVendorOnboardingMutation,
-  useRequestSignedUploadMutation,
 } = vendorOpsApi;

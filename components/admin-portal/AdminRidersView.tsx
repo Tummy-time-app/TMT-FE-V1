@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useListRidersQuery, useVerifyRiderMutation } from "@/features/admin/adminRidersApi";
+import { useLazyGetRiderDocumentsQuery, useListRidersQuery, useVerifyRiderMutation } from "@/features/admin/adminRidersApi";
 import { useCreateApprovalMutation, useReviewRiderOnboardingMutation } from "@/features/admin/governanceApi";
 import type { AdminRider } from "@/features/admin/types";
 import { dateShort, titleCase } from "@/lib/format";
@@ -12,9 +12,24 @@ import { Avatar, KV } from "@/components/ds/Layout";
 import { Modal } from "@/components/ds/Modal";
 import { useToast } from "@/components/ds/Toast";
 import { AdminHeader, Pager, ReasonDialog, SearchBox, TablePanel } from "./AdminKit";
+import { Documents } from "./Documents";
 import { OnboardingReview } from "./OnboardingReview";
 
 const LIMIT = 20;
+
+/** Fetched only when asked for, because each look goes in the audit log. */
+function RiderDocuments({ riderId }: { riderId: string }) {
+  const [load, { data, isFetching, isError, error }] = useLazyGetRiderDocumentsQuery();
+  if (data) return Object.values(data).some(Boolean) ? <Documents docs={data} /> : <p className="text-[14px] text-mute">This rider hasn’t added their ID yet.</p>;
+  return (
+    <div>
+      <p className="field-label mb-2">Documents</p>
+      <button className="btn btn-soft btn-sm" disabled={isFetching} onClick={() => load(riderId)}><Icon name="eye" size={14} /> {isFetching ? "Opening…" : "Show ID details"}</button>
+      <p className="mt-2 text-[12.5px] text-mute">Opening a rider’s ID is recorded in the audit log.</p>
+      {isError && <p className="field-error">{normalizeApiError(error as never).message}</p>}
+    </div>
+  );
+}
 
 function Drawer({ r, onClose }: { r: AdminRider; onClose: () => void }) {
   const [review] = useReviewRiderOnboardingMutation();
@@ -41,6 +56,7 @@ function Drawer({ r, onClose }: { r: AdminRider; onClose: () => void }) {
           <KV k="Rating" v={Number(r.rating).toFixed(1)} />
           <KV k="Joined" v={r.createdAt ? dateShort(r.createdAt) : "-"} />
         </div>
+        <RiderDocuments riderId={r.id} />
         <section className="rounded-[18px] border hairline p-4">
           <p className="mb-3 font-semibold">Onboarding decision</p>
           <OnboardingReview

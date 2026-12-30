@@ -13,6 +13,7 @@ import { KV } from "@/components/ds/Layout";
 import { useToast } from "@/components/ds/Toast";
 import { Cover } from "@/components/discovery/Cover";
 import { AdminHeader, Pager, SearchBox, TablePanel } from "./AdminKit";
+import { Documents } from "./Documents";
 import { OnboardingReview } from "./OnboardingReview";
 
 const LIMIT = 20;
@@ -24,7 +25,6 @@ function Drawer({ v, onClose }: { v: V; onClose: () => void }) {
   const [del, d] = useDeleteVendorMutation();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const toast = useToast();
-  const docs = Object.entries(v.verificationDocs ?? {}).filter(([, x]) => typeof x === "string" && x);
 
   return (
     <Modal open side size="lg" onClose={onClose} eyebrow={titleCase(v.businessType ?? "vendor")} title={v.name}>
@@ -43,18 +43,7 @@ function Drawer({ v, onClose }: { v: V; onClose: () => void }) {
           <KV k="Bank" v={v.bankVerified ? `Verified, ${v.bankAccountName}` : "Not verified"} />
           <KV k="Joined" v={v.createdAt ? dateShort(v.createdAt) : "-"} />
         </div>
-        {docs.length > 0 && (
-          <div>
-            <p className="field-label mb-2">Documents</p>
-            <div className="grid grid-cols-2 gap-2">
-              {docs.map(([k, url]) => (
-                <a key={k} href={String(url)} target="_blank" rel="noreferrer" className="panel lift flex items-center gap-2 p-3 text-[13px] font-semibold capitalize">
-                  <Icon name="doc" size={16} /> {k.replace(/([A-Z])/g, " $1")} <Icon name="arrowUpRight" size={13} className="ml-auto" />
-                </a>
-              ))}
-            </div>
-          </div>
-        )}
+        <Documents docs={v.verificationDocs} />
         <section className="rounded-[18px] border hairline p-4">
           <p className="mb-3 font-semibold">Onboarding decision</p>
           <OnboardingReview
