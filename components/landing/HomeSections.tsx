@@ -71,7 +71,7 @@ function Rail({ title, items, href }: { title: string; items: FeedRestaurant[]; 
           </Link>
         }
       />
-      <div className="scroll-x -mx-4 flex gap-5 px-4 pb-2 sm:-mx-6 sm:px-6">
+      <div className="scroll-x -mx-4 flex gap-5 px-4 pb-2 scroll-px-4 sm:-mx-6 sm:px-6 sm:scroll-px-6">
         {items.map((r, i) => (
           <RestaurantCard key={r.id} restaurant={r} index={i} className="w-[280px] shrink-0 sm:w-[320px]" />
         ))}

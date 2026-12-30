@@ -548,6 +548,7 @@
 
   .scroll-x { overflow-x: auto; scrollbar-width: none; scroll-snap-type: x mandatory; }
   .scroll-x::-webkit-scrollbar { display: none; }
+  /* Snapping ignores padding: a scroll-x row with px-* needs matching scroll-px-* or its first card snaps flush to the edge. */
   .scroll-x > * { scroll-snap-align: start; }
 
   .kbd {

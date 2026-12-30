@@ -93,7 +93,7 @@ export function AccountFrame({ title, actions, children }: { title: ReactNode; a
       </aside>
 
       <div className="min-w-0">
-        <nav className="scroll-x -mx-4 mb-6 flex gap-2 px-4 lg:hidden">
+        <nav className="scroll-x -mx-4 mb-6 flex gap-2 px-4 scroll-px-4 lg:hidden">
           {NAV.flatMap((g) => g.items).map((i) => (
             <Link key={i.href} href={i.href} className="chip" data-active={pathname === i.href || undefined}>
               <Icon name={i.icon} size={14} /> {i.label}
