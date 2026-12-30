@@ -44,7 +44,7 @@
   width: 30px;
   height: 30px;
   border-radius: 50% 50% 50% 0;
-  transform: rotate(45deg);
+  transform: rotate(-45deg);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -52,7 +52,7 @@
 }
 
 .tmt-map-pin__glyph {
-  transform: rotate(-45deg);
+  transform: rotate(45deg);
   display: flex;
   color: #fff;
 }

@@ -69,9 +69,11 @@ export interface Order {
   /** Identifies the payment's receipt. Missing on orders placed before online checkout. */
   paymentReference?: string | null;
   deliveryAddress?: string;
-  /** Not in the backend doc's order-service schema yet — added frontend-side for the map feature (components/maps/); absent means no tracking map to show. */
+  /** The spot the customer paid for delivery to. Only sent to the rider who accepted the order, until it’s delivered. */
   deliveryLat?: number | null;
   deliveryLng?: number | null;
+  /** Only sent to riders: how far the drop-off is from the store. */
+  distanceKm?: number | null;
   /** Shown to the customer once out for delivery, given to the rider to confirm drop-off (features/rider/riderOrdersApi.ts's deliver mutation). */
   deliveryPin?: string | null;
   deliveredAt?: string | null;

@@ -46,9 +46,9 @@ export function markerIcon(kind: MarkerKind): L.DivIcon {
       </span>
       <span class="tmt-map-pin__point" style="border-top-color:${COLORS[kind]}"></span>
     `,
-    iconSize: [34, 42],
-    iconAnchor: [17, 42],
-    popupAnchor: [0, -40],
+    iconSize: [34, 36],
+    iconAnchor: [17, 36],
+    popupAnchor: [0, -34],
   });
   cache.set(kind, icon);
   return icon;

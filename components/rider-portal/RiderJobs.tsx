@@ -18,15 +18,6 @@ import { OnlineToggle } from "./RiderPortalShell";
 import { useRiderGuard } from "./useRiderGuard";
 import { useRouter } from "next/navigation";
 
-export function km(a?: { lat?: number | null; lng?: number | null } | null, b?: { lat?: number | null; lng?: number | null } | null) {
-  if (a?.lat == null || a?.lng == null || b?.lat == null || b?.lng == null) return null;
-  const R = 6371;
-  const dLat = ((b.lat - a.lat) * Math.PI) / 180;
-  const dLng = ((b.lng - a.lng) * Math.PI) / 180;
-  const x = Math.sin(dLat / 2) ** 2 + Math.cos((a.lat * Math.PI) / 180) * Math.cos((b.lat * Math.PI) / 180) * Math.sin(dLng / 2) ** 2;
-  return 2 * R * Math.asin(Math.sqrt(x));
-}
-
 /** Where an accepted job has got to. The one being delivered now comes first. */
 const STAGE: Partial<Record<Order["status"], { rank: number; label: string; action: string }>> = {
   out_for_delivery: { rank: 0, label: "Delivering now", action: "Continue delivery" },
@@ -39,14 +30,13 @@ const rank = (o: Order) => STAGE[o.status]?.rank ?? 3;
 /** With `onAccept`, a job still on offer. Without it, one this rider has accepted. */
 function JobCard({ o, r, onAccept, busy }: { o: Order; r?: Restaurant; onAccept?: () => void; busy?: boolean }) {
   const stage = STAGE[o.status];
-  const dist = km(r ? { lat: r.lat, lng: r.lng } : null, { lat: o.deliveryLat, lng: o.deliveryLng });
   const items = o.items.reduce((s, i) => s + i.quantity, 0);
   return (
     <article className={cn("ticket reveal flex flex-col p-5", !onAccept && rank(o) === 0 && "ring-2 ring-[var(--accent)]")} data-shown>
       {!onAccept && <p className="mb-3 text-[13px] font-semibold text-[var(--accent-deep)]">{stage?.label}</p>}
       <div className="flex items-start justify-between">
         <span className="t-num text-[13px] text-mute">{shortId(o.id)}, {o.createdAt ? relativeTime(o.createdAt) : ""}</span>
-        {dist != null && <span className="t-num rounded-full bg-[var(--accent-soft)] px-2.5 py-1 text-[12.5px] font-bold">{dist.toFixed(1)} km</span>}
+        {o.distanceKm != null && <span className="t-num rounded-full bg-[var(--accent-soft)] px-2.5 py-1 text-[12.5px] font-bold">{o.distanceKm.toFixed(1)} km</span>}
       </div>
       <ol className="relative mt-4 space-y-4 border-l-2 border-dashed border-paper-3 pl-5">
         <li className="relative">
