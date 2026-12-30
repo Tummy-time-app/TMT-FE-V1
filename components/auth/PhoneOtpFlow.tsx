@@ -9,6 +9,9 @@ import { Notice, OtpInput, TextInput } from "@/components/ds/Form";
 import { Icon } from "@/components/ds/Icon";
 import { Spinner } from "@/components/ds/Feedback";
 
+/** Off for now: customers sign in and sign up with email or Google. Set to true to bring phone codes back. */
+export const PHONE_CODES_ENABLED: boolean = false;
+
 /**
  * Phone + OTP sign in / sign up (ONB-003..ONB-006). Nigerian numbers in any
  * common shape (080…, +234…) — the backend normalises them. A first-time

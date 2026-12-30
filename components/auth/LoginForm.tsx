@@ -19,7 +19,7 @@ import { Icon } from "@/components/ds/Icon";
 import { AdminCodeStep } from "./AdminCodeStep";
 import { AuthHeading } from "./AuthShell";
 import { GoogleSignInButton, googleSignInDestination, type GoogleSignInResult } from "./GoogleSignInButton";
-import { PhoneOtpFlow } from "./PhoneOtpFlow";
+import { PHONE_CODES_ENABLED, PhoneOtpFlow } from "./PhoneOtpFlow";
 import { ResendVerificationNotice } from "./ResendVerificationNotice";
 import { useAdminSignIn } from "./useAdminSignIn";
 
@@ -31,7 +31,7 @@ export function LoginForm({
   signupHref = "/signup",
   signupPrompt = "New to TummyTime?",
   signupLabel = "Create an account",
-  allowPhone = true,
+  allowPhone = PHONE_CODES_ENABLED,
   googlePortal = "user",
 }: {
   heading?: string;

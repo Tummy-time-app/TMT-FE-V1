@@ -19,7 +19,7 @@ import { Icon } from "@/components/ds/Icon";
 import { cn } from "@/lib/utils/cn";
 import { AuthHeading } from "./AuthShell";
 import { GoogleSignInButton, googleSignInDestination, type GoogleSignInResult } from "./GoogleSignInButton";
-import { PhoneOtpFlow } from "./PhoneOtpFlow";
+import { PHONE_CODES_ENABLED, PhoneOtpFlow } from "./PhoneOtpFlow";
 import { ResendVerificationNotice } from "./ResendVerificationNotice";
 
 function strength(pw: string): number {
@@ -124,7 +124,7 @@ export function RegisterForm({
 
       <GoogleSignInButton portal={googlePortal} text="signup_with" onAuthenticated={finishGoogle} />
 
-      {role === "customer" && (
+      {PHONE_CODES_ENABLED && role === "customer" && (
         <div className="segmented mb-6 w-full">
           <button type="button" className="flex-1" data-active={mode === "email"} onClick={() => setMode("email")}>
             With email
