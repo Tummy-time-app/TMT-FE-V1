@@ -5,7 +5,7 @@ import { useListShopperRequestsQuery, useUpdateShopperRequestStatusMutation } fr
 import type { ShopperRequest, ShopperRequestStatus } from "@/features/personalShopper/types";
 import { naira, relativeTime, shortId } from "@/lib/format";
 import { normalizeApiError } from "@/lib/utils/apiError";
-import { Empty, ErrorState, Spinner, Stamp } from "@/components/ds/Feedback";
+import { Empty, ErrorState, Spinner } from "@/components/ds/Feedback";
 import { useToast } from "@/components/ds/Toast";
 import { AdminHeader, Pager } from "./AdminKit";
 
@@ -82,7 +82,14 @@ export function AdminShopperRequestsView() {
           })}
         </div>
       )}
-      {cancelled.length > 0 && <p className="mt-6 text-[13px] text-mute"><Stamp status="cancelled">{cancelled.length} cancelled</Stamp></p>}
+      {cancelled.length > 0 && (
+        <section className="mt-4 rounded-[22px] bg-paper-2 p-3">
+          <h2 className="flex items-center justify-between px-2 pb-3 pt-1 font-display text-[17px] font-bold">
+            {LABEL.cancelled} <span className="t-num rounded-full bg-ink px-2 text-[12px] text-paper">{cancelled.length}</span>
+          </h2>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{cancelled.map((r) => <Card key={r.id} r={r} />)}</div>
+        </section>
+      )}
       {data && <div className="mt-6"><Pager page={page} totalPages={data.pagination.totalPages} total={data.pagination.total} onChange={setPage} /></div>}
     </div>
   );
